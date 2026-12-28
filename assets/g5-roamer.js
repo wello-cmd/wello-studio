@@ -31,17 +31,25 @@
     @keyframes g5rPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-95%) scale(1.16) rotate(4deg)}100%{opacity:0;transform:translate(-50%,-165%) scale(.86) rotate(-3deg)}}
     .g5r-star{position:fixed;pointer-events:none;z-index:95;width:10px;height:10px;background:#ffe98a;clip-path:polygon(50% 0%,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0% 50%,38% 36%);animation:g5rStar .75s ease-out forwards}
     @keyframes g5rStar{0%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15) rotate(220deg)}}
-    /* Minimal discreet toggle button — invites click to summon guide when asleep, expands smoothly on hover! */
-    .g5r-dock{position:fixed;bottom:14px;left:14px;z-index:97;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;background:rgba(12,13,18,.68);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);color:#fff6cc;font:600 11px/1 "Plus Jakarta Sans",system-ui,sans-serif;opacity:.76;transition:opacity .25s,gap .25s,padding .25s,border-color .25s,transform .2s;overflow:hidden;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.32)}
-    .g5r-dock:hover{opacity:1;border-color:rgba(255,230,148,.48);transform:translateY(-1px)}
-    .g5r-dock.active{gap:0;padding:0 9px;opacity:.48}
-    .g5r-dock.active:hover{opacity:.98;gap:8px;padding:0 12px}
-    .g5r-dock .ic{font-size:12px;line-height:1;cursor:pointer}
-    .g5r-dock .ext{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .25s ease}
-    .g5r-dock.active .ext{max-width:0;opacity:0}
-    .g5r-dock.active:hover .ext{max-width:140px;opacity:1}
-    .g5r-dock a{color:#ffe694;text-decoration:none}
-    .g5r-dock button{all:unset;cursor:pointer;color:rgba(255,255,255,.88);font-size:11px;font-weight:600;padding:0 2px}
+    /* Sleek floating circular Gear 5 portrait badge on the side edge — click to summon! */
+    .g5r-dock{position:fixed;bottom:18px;left:16px;z-index:97;display:flex;align-items:center;gap:0;height:48px;padding:0;border-radius:999px;background:radial-gradient(circle at 38% 28%,rgba(38,42,58,.92),rgba(14,15,22,.92));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid rgba(255,246,214,.38);color:#fff6cc;font:600 11.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;pointer-events:auto;box-shadow:0 0 0 3px rgba(255,240,190,.12),0 10px 28px rgba(0,0,0,.44);transition:transform .24s cubic-bezier(.22,1.4,.36,1),padding .26s ease,gap .24s ease,border-color .22s ease,box-shadow .22s ease,opacity .25s ease}
+    .g5r-dock:hover{transform:translateY(-2px) scale(1.03);border-color:rgba(255,232,148,.82);box-shadow:0 0 0 5px rgba(255,232,148,.18),0 14px 32px rgba(0,0,0,.52);padding-right:13px;gap:8px}
+    .g5r-dock.sleeping{animation:g5rOrbFloat 3.6s ease-in-out infinite}
+    .g5r-dock.sleeping:hover{animation:none}
+    @keyframes g5rOrbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .g5r-dock.active{height:38px;opacity:.76;border-color:rgba(255,255,255,.22);box-shadow:0 8px 22px rgba(0,0,0,.38)}
+    .g5r-dock.active:hover{opacity:1;border-color:rgba(255,232,148,.70);padding-right:12px;gap:8px}
+    .g5r-av{position:relative;width:45px;height:45px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:transparent;padding:0}
+    .g5r-dock.active .g5r-av{width:35px;height:35px}
+    .g5r-av img{position:absolute;left:50%;top:10px;width:190%;height:190%;max-width:none;transform:translate(-50%,-18%);pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+    .g5r-dock.active .g5r-av img{top:7px}
+    .g5r-av-dot{position:absolute;right:2px;bottom:2px;width:9px;height:9px;border-radius:50%;background:#ffe07a;border:1.5px solid #10121b;box-shadow:0 0 8px rgba(255,224,122,.85);pointer-events:none}
+    .g5r-dock.active .g5r-av-dot{background:#46e09a;box-shadow:0 0 8px rgba(70,224,154,.85);width:7.5px;height:7.5px}
+    .g5r-dock .ext{display:flex;align-items:center;gap:8px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .22s ease}
+    .g5r-dock:hover .ext{max-width:165px;opacity:1}
+    .g5r-dock a{color:#ffe694;text-decoration:none;font-weight:700}
+    .g5r-dock a:hover{color:#fff}
+    .g5r-dock button{all:unset;cursor:pointer;color:rgba(255,255,255,.92);font-size:11.5px;font-weight:700;padding:0 2px}
     .g5r-dock button:hover{color:#ffe694}
     /* Authentic Swirling Fluffy Steam-Cloud Tip Bubble (layered SVG lobes + spiral wisps!) */
     .g5r-tip{position:fixed;z-index:96;width:236px;min-height:80px;padding:18px 28px 22px;display:flex;align-items:center;justify-content:center;text-align:center;color:#181b28;font:700 11.5px/1.3 "Plus Jakarta Sans","Cairo",system-ui,sans-serif;cursor:pointer;pointer-events:auto;opacity:0;transform:translateY(8px) scale(.86);transition:opacity .32s ease,transform .36s cubic-bezier(.2,1.3,.35,1);filter:drop-shadow(0 12px 24px rgba(10,14,32,.26)) drop-shadow(0 0 12px rgba(255,244,205,.38))}
@@ -129,9 +137,23 @@
   };
   const syncDock = () => {
     dock.classList.toggle("active", !hidden);
+    dock.classList.toggle("sleeping", hidden);
+    const avHtml = `<button type="button" class="g5r-av" id="g5rAv" aria-label="${hidden ? "Wake companion guide" : "Open guide cloud"}" title="${hidden ? "Wake companion" : "Ask guide"}"><img src="${ASSET_BASE}g5-pose-idle.png" alt="Guide icon" /><span class="g5r-av-dot" aria-hidden="true"></span></button>`;
     dock.innerHTML = hidden
-      ? `<span class="ic" title="Wake guide">&#10022;</span><div class="ext"><button type="button" id="g5rTog">Wake Guide</button></div>`
-      : `<span class="ic" title="Ask portfolio guide">&#10022;</span><div class="ext"><button type="button" id="g5rAsk">Ask</button><a href="${ARENA_URL}">Arena &rarr;</a><button type="button" id="g5rTog" title="Hide">&times;</button></div>`;
+      ? `${avHtml}<div class="ext"><button type="button" id="g5rTog">Summon</button></div>`
+      : `${avHtml}<div class="ext"><button type="button" id="g5rAsk">Ask</button><a href="${ARENA_URL}">Arena &rarr;</a><button type="button" id="g5rTog" title="Hide">&times;</button></div>`;
+    const avBtn = dock.querySelector("#g5rAv");
+    if (avBtn) avBtn.onclick = e => {
+      e.stopPropagation();
+      if (hidden) {
+        wakeGuide();
+        const r = dock.getBoundingClientRect();
+        puffAt(r.left + r.width * 0.5, r.top + r.height * 0.5, 68);
+        burstStars(r.left + r.width * 0.5, r.top + r.height * 0.5, 6);
+      } else {
+        openCloud();
+      }
+    };
     const askBtn = dock.querySelector("#g5rAsk");
     if (askBtn) askBtn.onclick = e => { e.stopPropagation(); openCloud(); };
     const btn = dock.querySelector("#g5rTog");
