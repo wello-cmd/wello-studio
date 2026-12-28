@@ -31,37 +31,38 @@
     @keyframes g5rPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-95%) scale(1.16) rotate(4deg)}100%{opacity:0;transform:translate(-50%,-165%) scale(.86) rotate(-3deg)}}
     .g5r-star{position:fixed;pointer-events:none;z-index:95;width:10px;height:10px;background:#ffe98a;clip-path:polygon(50% 0%,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0% 50%,38% 36%);animation:g5rStar .75s ease-out forwards}
     @keyframes g5rStar{0%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15) rotate(220deg)}}
-    /* Sleek 3D floating glass medallion orb — rich dark sapphire sphere + golden bevel so glowing 3D bust POPS! */
-    .g5r-dock{position:fixed;bottom:18px;left:18px;z-index:97;display:flex;align-items:center;gap:0;height:56px;padding:0;border-radius:999px;background:radial-gradient(circle at 30% 22%,#343d59 0%,#151926 56%,#090b12 100%);border:1.5px solid rgba(255,232,152,.58);color:#fff6cc;font:600 11.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;pointer-events:auto;box-shadow:inset 0 2px 5px rgba(255,255,255,.36),inset 0 -8px 16px rgba(0,0,0,.72),0 0 0 1px rgba(255,224,132,.20),0 14px 32px rgba(0,0,0,.52),0 6px 20px rgba(245,196,76,.18);transform-style:preserve-3d;perspective:420px;transition:transform .22s cubic-bezier(.22,1.35,.36,1),padding .26s ease,gap .24s ease,border-color .22s ease,box-shadow .22s ease,opacity .25s ease}
-    .g5r-dock::before{content:"";position:absolute;inset:2px;border-radius:999px;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.04) 36%,rgba(255,232,162,.0) 58%,rgba(255,224,130,.14) 100%);z-index:2;mix-blend-mode:screen}
-    .g5r-dock:hover{border-color:rgba(255,234,154,.92);box-shadow:inset 0 2px 5px rgba(255,255,255,.46),inset 0 -8px 16px rgba(0,0,0,.64),0 0 0 4px rgba(255,232,148,.22),0 18px 38px rgba(0,0,0,.58),0 6px 26px rgba(255,222,126,.30);padding-right:14px;gap:8px}
-    .g5r-dock.sleeping{animation:g5rOrbFloat 3.8s ease-in-out infinite}
-    .g5r-dock.sleeping:hover{animation:none}
-    @keyframes g5rOrbFloat{0%,100%{transform:translateY(0) rotateZ(0deg)}50%{transform:translateY(-4px) rotateZ(-1.2deg)}}
-    .g5r-dock.active{height:46px;opacity:.92;border-color:rgba(255,238,178,.42);box-shadow:inset 0 1.5px 3px rgba(255,255,255,.32),inset 0 -6px 12px rgba(0,0,0,.62),0 10px 26px rgba(0,0,0,.46)}
-    .g5r-dock.active:hover{opacity:1;border-color:rgba(255,232,148,.82);padding-right:12px;gap:8px}
-    .g5r-dock.in-home{left:22px;right:auto}
-    .g5r-av{position:relative;width:53px;height:53px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:radial-gradient(circle at 38% 28%,#2f3954 0%,#141826 58%,#080a10 100%);padding:0;margin:0;outline:none;transform-style:preserve-3d;z-index:1}
-    .g5r-dock.active .g5r-av{width:43px;height:43px}
-    .g5r-av img{position:absolute;left:50%;top:50%;width:108%;height:auto;max-width:none;transform:translate(-50%,-49%) translateZ(12px);pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.68)) contrast(1.08) saturate(1.12);transition:transform .2s ease}
-    .g5r-dock:hover .g5r-av img{transform:translate(-50%,-50%) scale(1.06) translateZ(16px)}
-    .g5r-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at var(--gx,30%) var(--gy,24%),rgba(255,255,255,.52) 0%,rgba(255,244,210,.16) 26%,rgba(255,255,255,0) 60%);z-index:3;opacity:.75;transition:opacity .2s ease}
-    .g5r-av-dot{position:absolute;right:3px;bottom:3px;width:9.5px;height:9.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5c0,#f0b323);border:1.5px solid #10121b;box-shadow:0 0 9px rgba(255,224,122,.92);pointer-events:none;z-index:4}
-    .g5r-dock.active .g5r-av-dot{background:radial-gradient(circle at 35% 30%,#b8ffda,#28c77b);box-shadow:0 0 9px rgba(70,224,154,.92);width:8px;height:8px}
-    .g5r-dock .ext{display:flex;align-items:center;gap:8px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;position:relative;z-index:3;transition:max-width .28s ease,opacity .22s ease}
-    .g5r-dock:hover .ext{max-width:165px;opacity:1}
-    .g5r-dock a{color:#ffe694;text-decoration:none;font-weight:700}
-    .g5r-dock a:hover{color:#fff}
-    .g5r-dock .ext button{all:unset;cursor:pointer;color:rgba(255,255,255,.92);font-size:11.5px;font-weight:700;padding:0 2px}
-    .g5r-dock .ext button:hover{color:#ffe694}
+    /* Whisper-sleek right-edge pull-tab drawer — hides cleanly off-edge so the website breathes 100%! */
+    .g5r-drawer{position:fixed;right:0;top:56%;z-index:97;display:flex;align-items:stretch;transform:translate3d(calc(100% - 20px),-50%,0);transition:transform .34s cubic-bezier(.22,1.18,.32,1);touch-action:pan-y;user-select:none;-webkit-user-select:none;pointer-events:auto;will-change:transform}
+    .g5r-drawer.dragging{transition:none}
+    .g5r-drawer.open{transform:translate3d(0,-50%,0)}
+    .g5r-handle{all:unset;box-sizing:border-box;cursor:grab;width:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px 0 0 14px;background:rgba(16,18,26,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,232,152,.34);border-right:0;box-shadow:-6px 0 24px rgba(0,0,0,.28),inset 1px 0 0 rgba(255,255,255,.16);color:rgba(255,238,184,.82);transition:width .2s ease,background .2s ease,border-color .2s ease}
+    .g5r-handle:active{cursor:grabbing}
+    .g5r-drawer:not(.open):hover .g5r-handle{background:rgba(20,24,36,.92);border-color:rgba(255,232,152,.72);color:#fff2be}
+    .g5r-handle-bar{width:3px;height:26px;border-radius:999px;background:linear-gradient(180deg,rgba(255,242,190,.92),rgba(242,184,75,.68));box-shadow:0 0 10px rgba(255,224,122,.55);transition:background .25s ease,box-shadow .25s ease}
+    .g5r-drawer.active .g5r-handle-bar{background:linear-gradient(180deg,#aaffd2,#28c77b);box-shadow:0 0 10px rgba(70,224,154,.65)}
+    .g5r-handle-chev{display:block;width:10px;height:10px;transition:transform .28s cubic-bezier(.22,1.18,.32,1)}
+    .g5r-drawer.open .g5r-handle-chev{transform:rotate(180deg)}
+    .g5r-drawer.sleeping:not(.open) .g5r-handle{animation:g5rTabPulse 3.6s ease-in-out infinite}
+    @keyframes g5rTabPulse{0%,100%{box-shadow:-6px 0 22px rgba(0,0,0,.26),inset 1px 0 0 rgba(255,255,255,.16)}50%{box-shadow:-8px 0 26px rgba(242,184,75,.28),inset 1px 0 0 rgba(255,240,185,.42)}}
+    .g5r-tray{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;background:rgba(15,17,24,.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,232,152,.32);border-bottom:1px solid rgba(255,232,152,.32);box-shadow:-14px 12px 34px rgba(0,0,0,.44);color:#f8f5ea;font:600 12px/1 "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}
+    .g5r-tray-pic{width:38px;height:38px;border-radius:10px;overflow:hidden;flex-shrink:0;background:radial-gradient(circle at 40% 28%,#2f3954 0%,#121520 75%);border:1px solid rgba(255,232,152,.38);position:relative}
+    .g5r-tray-pic img{position:absolute;left:50%;top:50%;width:118%;height:auto;max-width:none;transform:translate(-50%,-48%);filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+    .g5r-tray-meta{display:flex;flex-direction:column;gap:3px;padding-right:2px}
+    .g5r-tray-meta strong{font-size:12px;font-weight:700;letter-spacing:-.01em;color:#fffdf6}
+    .g5r-tray-meta small{font-size:10px;font-weight:500;color:rgba(248,245,234,.58)}
+    .g5r-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#ffe286,#e6a828);color:#14120c;box-shadow:0 4px 14px rgba(242,184,75,.32);transition:transform .14s ease,filter .14s ease}
+    .g5r-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+    .g5r-btn:active{transform:scale(.95)}
+    .g5r-btn.sec{background:rgba(255,255,255,.10);color:#f8f5ea;box-shadow:none;border:1px solid rgba(255,255,255,.16);padding:0 10px}
+    .g5r-btn.sec:hover{background:rgba(255,255,255,.18)}
+    .g5r-btn.hide{background:rgba(255,255,255,.06);color:rgba(255,255,255,.72);box-shadow:none;border:1px solid rgba(255,255,255,.10);padding:0 9px;font-size:14px}
+    .g5r-btn.hide:hover{background:rgba(200,40,32,.36);color:#fff;border-color:rgba(255,102,82,.55)}
+    .g5r-tray a.g5r-btn{text-decoration:none}
     @media (max-width:780px){
-      .g5r-dock{height:46px;bottom:14px;padding:0 !important}
-      .g5r-dock.in-home{left:auto;right:14px;bottom:16px}
-      .g5r-dock.in-lab{left:14px;right:auto;bottom:14px}
-      .g5r-dock.active{height:40px}
-      .g5r-av{width:43px;height:43px}
-      .g5r-dock.active .g5r-av{width:37px;height:37px}
-      .g5r-dock .ext{display:none}
+      .g5r-drawer{top:62%}
+      .g5r-handle{width:18px;min-height:74px;border-radius:12px 0 0 12px}
+      .g5r-tray{padding:9px 12px 9px 9px;gap:8px}
+      .g5r-tray-meta small{display:none}
     }
     /* Dynamic Steam-Puff Bridge emerging physically straight out of the character into the cloud/tip! */
     .g5r-tether{position:fixed;inset:0;pointer-events:none;z-index:97;opacity:0;transition:opacity .22s ease}
@@ -124,23 +125,18 @@
   try { hidden = localStorage.getItem(STORAGE_KEY) !== "1"; } catch (e) {}
   let glCanvas = null, hitBtn = null;
 
-  const dock = document.createElement("div");
-  dock.className = `g5r-dock ${inLab ? "in-lab" : "in-home"}`;
-  dock.addEventListener("pointermove", e => {
-    const r = dock.getBoundingClientRect();
-    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
-    const rx = (0.5 - py) * 20;
-    const ry = (px - 0.5) * 20;
-    dock.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
-    dock.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
-    dock.style.transform = `perspective(420px) translateY(-2px) scale(1.04) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
-  });
-  dock.addEventListener("pointerleave", () => {
+  // Right-edge pull-tab drawer — starts tucked flush against the edge so the portfolio stays 100% open!
+  const dock = document.createElement("aside");
+  dock.className = "g5r-drawer";
+  dock.setAttribute("aria-label", "Companion guide tab");
+  let drawerOpen = false;
+  const setDrawer = next => {
+    drawerOpen = !!next;
     dock.style.transform = "";
-    dock.style.setProperty("--gx", "30%");
-    dock.style.setProperty("--gy", "24%");
-  });
+    dock.classList.toggle("open", drawerOpen);
+    const hBtn = dock.querySelector("#g5rHandle");
+    if (hBtn) hBtn.setAttribute("aria-expanded", String(drawerOpen));
+  };
   const wakeGuide = () => {
     hidden = false;
     try { localStorage.setItem(STORAGE_KEY, "1"); } catch (err) {}
@@ -154,6 +150,9 @@
       if (hitBtn) hitBtn.style.display = "block";
     }
     syncDock();
+    setDrawer(false);
+    puffAt(innerWidth - 52, innerHeight * 0.56, 78);
+    burstStars(innerWidth - 52, innerHeight * 0.56, 7);
   };
   const sleepGuide = () => {
     hidden = true;
@@ -167,37 +166,65 @@
     if (glCanvas) glCanvas.style.display = "none";
     if (hitBtn) hitBtn.style.display = "none";
     syncDock();
+    setDrawer(false);
   };
   const syncDock = () => {
     dock.classList.toggle("active", !hidden);
     dock.classList.toggle("sleeping", hidden);
-    const avHtml = `<button type="button" class="g5r-av" id="g5rAv" aria-label="${hidden ? "Wake companion guide" : "Open guide cloud"}" title="${hidden ? "Wake companion" : "Ask guide"}"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="3D guide orb" /><span class="g5r-shine" aria-hidden="true"></span><span class="g5r-av-dot" aria-hidden="true"></span></button>`;
-    dock.innerHTML = hidden
-      ? `${avHtml}<div class="ext"><button type="button" id="g5rTog">Summon</button></div>`
-      : `${avHtml}<div class="ext"><button type="button" id="g5rAsk">Ask</button><a href="${ARENA_URL}">Arena &rarr;</a><button type="button" id="g5rTog" title="Hide">&times;</button></div>`;
-    const avBtn = dock.querySelector("#g5rAv");
-    if (avBtn) avBtn.onclick = e => {
-      e.stopPropagation();
-      if (hidden) {
-        wakeGuide();
-        const r = dock.getBoundingClientRect();
-        puffAt(r.left + r.width * 0.5, r.top + r.height * 0.5, 68);
-        burstStars(r.left + r.width * 0.5, r.top + r.height * 0.5, 6);
-      } else {
-        openCloud();
-      }
-    };
+    const handleHtml = `<button type="button" class="g5r-handle" id="g5rHandle" aria-label="${drawerOpen ? "Tuck guide tab" : "Pull out guide"}" aria-expanded="${drawerOpen}"><svg class="g5r-handle-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2L4 6l4 4"/></svg><span class="g5r-handle-bar" aria-hidden="true"></span></button>`;
+    const trayHtml = hidden
+      ? `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide preview" /></div><div class="g5r-tray-meta"><strong>Guide</strong><small>Pull to summon</small></div><button type="button" class="g5r-btn" id="g5rTog">Summon</button></div>`
+      : `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide active" /></div><button type="button" class="g5r-btn" id="g5rAsk">Ask</button><a class="g5r-btn sec" href="${ARENA_URL}">Arena &rarr;</a><button type="button" class="g5r-btn hide" id="g5rTog" title="Hide guide">&times;</button></div>`;
+    dock.innerHTML = `${handleHtml}${trayHtml}`;
     const askBtn = dock.querySelector("#g5rAsk");
-    if (askBtn) askBtn.onclick = e => { e.stopPropagation(); openCloud(); };
+    if (askBtn) askBtn.onclick = e => { e.stopPropagation(); setDrawer(false); openCloud(); };
     const btn = dock.querySelector("#g5rTog");
     if (btn) btn.onclick = e => {
       e.stopPropagation();
       if (hidden) wakeGuide();
       else sleepGuide();
     };
+    wireHandleDrag(dock.querySelector("#g5rHandle"));
   };
-  dock.addEventListener("click", e => {
-    if (hidden && !e.target.closest("button,a")) wakeGuide();
+  function wireHandleDrag(handle) {
+    if (!handle) return;
+    let pid = null, startX = 0, baseShift = 0, moved = false, trayW = 200;
+    handle.addEventListener("pointerdown", e => {
+      pid = e.pointerId; startX = e.clientX; moved = false;
+      trayW = Math.max(120, dock.getBoundingClientRect().width - 20);
+      baseShift = drawerOpen ? 0 : trayW;
+      dock.classList.add("dragging");
+      try { handle.setPointerCapture(pid); } catch (err) {}
+    });
+    handle.addEventListener("pointermove", e => {
+      if (pid === null || e.pointerId !== pid) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 5) moved = true;
+      if (!moved) return;
+      const shift = Math.max(0, Math.min(trayW, baseShift + dx));
+      dock.style.transform = `translate3d(${shift.toFixed(1)}px,-50%,0)`;
+    });
+    const finish = e => {
+      if (pid === null || e.pointerId !== pid) return;
+      const dx = e.clientX - startX;
+      dock.classList.remove("dragging");
+      dock.style.transform = "";
+      try { handle.releasePointerCapture(pid); } catch (err) {}
+      pid = null;
+      if (!moved) { setDrawer(!drawerOpen); return; }
+      if (!drawerOpen) {
+        if (dx < -40) setDrawer(true);
+        else setDrawer(false);
+      } else {
+        if (dx > 36) setDrawer(false);
+        else setDrawer(true);
+      }
+    };
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+  }
+  document.addEventListener("click", e => {
+    if (drawerOpen && !dock.contains(e.target)) setDrawer(false);
   });
   document.body.appendChild(dock);
   if (hidden) layer.style.display = "none";

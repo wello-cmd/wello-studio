@@ -145,7 +145,7 @@ img { display: block; max-width: 100%; }
 .helmet-src-preload { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
 .helmet-mask-canvas { z-index: 3; }
 .minimal-hero-ui { padding: 0 clamp(68px, 6vw, 84px) clamp(20px, 3.2vh, 34px) clamp(22px, 3.2vw, 44px); align-items: flex-end; }
-.telemetry-card.compact { margin: 0 0 64px 0; width: 138px; padding: 12px 13px; border-radius: 12px; text-align: center; align-items: center; }
+.telemetry-card.compact { margin: 0; width: 138px; padding: 12px 13px; border-radius: 12px; text-align: center; align-items: center; }
 .telemetry-card.compact .tc-track { width: 76px; height: 34px; }
 .telemetry-card.compact strong { font-size: 13.5px; }
 .telemetry-card.compact small { font-size: 9.5px; letter-spacing: 0.04em; }
