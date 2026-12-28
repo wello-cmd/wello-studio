@@ -1,0 +1,2569 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Log Pose · Oceanic Compass 3D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="../assets/window-transition.js?v=m26"></script>
+  <style>
+    html, body { background: #040a18; overflow: hidden; }
+    .stage { position: fixed; inset: 0; }
+    #c3d { width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+    #c3d:active { cursor: grabbing; }
+    .b-loader {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 600 11.5px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(235, 224, 194, 0.78); pointer-events: none; z-index: 12; transition: opacity 0.45s ease;
+    }
+    .b-loader.hide { opacity: 0; }
+    .chip-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+    }
+    .chip-grid .chip {
+      padding: 6px 4px; text-align: center; font-size: 11px; letter-spacing: 0.01em;
+    }
+    .chip-grid .chip.active {
+      background: linear-gradient(180deg, #f4dca0 0%, #c89d47 100%);
+      color: #161005; border-color: rgba(255, 234, 178, 0.85);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.7), 0 4px 14px rgba(214, 168, 72, 0.28);
+    }
+    .ctrl-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 2px;
+    }
+    .ctrl-hint {
+      font-size: 10.5px; color: var(--muted); letter-spacing: 0.01em;
+    }
+    #resetBtn {
+      min-width: 74px; padding: 7px 14px; font-size: 12px; border-radius: 10px;
+    }
+    .ctrl-head b.accent-gold { color: #f4dca0; }
+    .webgl-err {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; color: #dbe6f6; font-size: 13px; z-index: 20;
+      background: radial-gradient(circle at 50% 35%, #112445 0%, #040914 70%);
+    }
+    body.clean-shot .lab-topbar, body.clean-shot .hud-title, body.clean-shot .controls { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies" id="labNav"></nav>
+  </header>
+
+  <div class="stage"><canvas id="c3d" aria-label="Interactive 3D moonlit ocean compass"></canvas></div>
+  <div class="b-loader" id="loader">Initializing Oceanic Compass&hellip;</div>
+  <div class="webgl-err" id="webglErr">WebGL is unavailable in this browser. Enable hardware acceleration to explore the 3D compass.</div>
+
+  <div class="hud-title">
+    <span class="tag">Three.js WebGL &middot; Moonlit Navigation</span>
+    <h1>Log Pose &middot; Oceanic Compass 3D</h1>
+    <p>Choose a horizon heading to deflect the damped magnetic needle inside a stabilized brass-gimbal glass sphere drifting over moonlit swells.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Locked Heading</span><b id="destLbl" class="accent-gold">North</b></div>
+      <div class="chip-grid" id="dests">
+        <button class="chip active" data-i="0">North</button>
+        <button class="chip" data-i="1">East</button>
+        <button class="chip" data-i="2">Storm</button>
+        <button class="chip" data-i="3">Harbor</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Bearing</span><b id="brgOut">000&deg; N</b></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Swell</span><b id="swellVal">Calm &middot; 1.0</b></div>
+      <input type="range" id="swellRng" min="0.2" max="2.2" step="0.05" value="1.0" />
+    </div>
+    <div class="ctrl-footer">
+      <span class="ctrl-hint">Drag to orbit &middot; Scroll to zoom</span>
+      <button class="action-btn sec" id="resetBtn" type="button">Reset</button>
+    </div>
+  </aside>
+
+  <script src="lab-nav.js?v=20261228n1"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const canvas = document.getElementById("c3d");
+    const loaderEl = document.getElementById("loader");
+    const errEl = document.getElementById("webglErr");
+    const destLbl = document.getElementById("destLbl");
+    const brgOut = document.getElementById("brgOut");
+    const swellVal = document.getElementById("swellVal");
+    const swellRng = document.getElementById("swellRng");
+    const resetBtn = document.getElementById("resetBtn");
+    const chipEls = Array.from(document.querySelectorAll("#dests .chip"));
+
+    if (new URLSearchParams(location.search).has("clean")) {
+      document.body.classList.add("clean-shot");
+    }
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: "high-performance"
+      });
+    } catch (e) {
+      loaderEl.classList.add("hide");
+      errEl.style.display = "flex";
+      throw e;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#050c1d");
+    scene.fog = new THREE.FogExp2("#08142b", 0.0095);
+
+    // Camera framed slightly elevated so both glass sphere silhouette, horizontal needle & moonlit ocean sing
+    const HERO_CAM_POS = new THREE.Vector3(-0.95, 2.55, 6.25);
+    const HERO_TARGET = new THREE.Vector3(0, 1.32, 0);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 280);
+    camera.position.copy(HERO_CAM_POS);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.target.copy(HERO_TARGET);
+    controls.minDistance = 3.85;
+    controls.maxDistance = 13.5;
+    controls.minPolarAngle = 0.22;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.enablePan = false;
+    controls.update();
+
+    const MOON_POS = new THREE.Vector3(41, 8.2, -76);
+    const MOON_DIR = MOON_POS.clone().normalize();
+    const OCEAN_Y = -1.42;
+
+    const HEADINGS = [
+      { id: "north",  name: "North",  angle: 0,   color: 0x89dbff, tremor: 0.9, label: "N" },
+      { id: "east",   name: "East",   angle: 90,  color: 0xf4cf76, tremor: 1.0, label: "E" },
+      { id: "storm",  name: "Storm",  angle: 218, color: 0xb788ff, tremor: 2.35, label: "SW" },
+      { id: "harbor", name: "Harbor", angle: 312, color: 0xffa45b, tremor: 0.75, label: "NW" }
+    ];
+
+    let activeIdx = 0;
+    let targetAngle = HEADINGS[0].angle;
+    let needleAngle = HEADINGS[0].angle;
+    let needleVel = 0;
+    let markerAngle = HEADINGS[0].angle;
+    let swell = 1.0;
+    let swellSmooth = 1.0;
+    let simTime = 0;
+    let lockPulse = 0;
+    let lockSettle = 0;
+    let awaitingLock = false;
+    let settleElapsed = 0;
+    let clickPulse = 0;
+    const baseChevronColor = new THREE.Color(HEADINGS[0].color);
+    const GOLD_LOCK_COL = new THREE.Color(0xffe194);
+    const CRIMSON_GLOW_COL = new THREE.Color(0xff4a36);
+    const tmpLightCol = new THREE.Color();
+    const tmpEmissiveCol = new THREE.Color();
+    let resetLerp = 0;
+    let resetFromPos = new THREE.Vector3();
+    let resetFromTarget = new THREE.Vector3();
+
+    // Stop camera reset glide immediately if user grabs the scene
+    controls.addEventListener("start", () => { resetLerp = 0; });
+
+    function cardinalFor(deg) {
+      const d = ((deg % 360) + 360) % 360;
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      return dirs[Math.round(d / 45) % 8];
+    }
+
+    function formatBearing(deg) {
+      const d = Math.round(((deg % 360) + 360) % 360) % 360;
+      return `${String(d).padStart(3, "0")}° ${cardinalFor(d)}`;
+    }
+
+    function swellLabel(val) {
+      if (val < 0.55) return "Glass";
+      if (val < 1.15) return "Calm";
+      if (val < 1.7) return "Choppy";
+      return "Heavy";
+    }
+
+    function playLockChime(isStorm) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        const o1 = ac.createOscillator();
+        const o2 = ac.createOscillator();
+        const g = ac.createGain();
+        o1.type = "triangle";
+        o2.type = "sine";
+        const base = isStorm ? 520 : 880;
+        o1.frequency.setValueAtTime(base, ac.currentTime);
+        o1.frequency.exponentialRampToValueAtTime(base * 0.62, ac.currentTime + 0.16);
+        o2.frequency.setValueAtTime(base * 2.02, ac.currentTime);
+        o2.frequency.exponentialRampToValueAtTime(base * 1.48, ac.currentTime + 0.12);
+        g.gain.setValueAtTime(0.028, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.24);
+        o1.connect(g);
+        o2.connect(g);
+        g.connect(ac.destination);
+        o1.start();
+        o2.start();
+        o1.stop(ac.currentTime + 0.26);
+        o2.stop(ac.currentTime + 0.26);
+      } catch (_) {}
+    }
+
+    // ---------- Procedural Moonlit Environment Map (for rich brushed brass & glass reflections) ----------
+    function createMoonlitEnvMap() {
+      const w = 512, h = 256;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0.0, "#091734");
+      grad.addColorStop(0.28, "#18335c");
+      grad.addColorStop(0.46, "#3a5f8e");
+      grad.addColorStop(0.50, "#10213d");
+      grad.addColorStop(0.75, "#081428");
+      grad.addColorStop(1.0, "#030712");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft studio-grade rim ribbons so antique brass always reads with sculpted curvature
+      const drawRibbon = (x, y, rx, ry, col, a) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(rx, ry);
+        const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        rg.addColorStop(0, col.replace("A", String(a)));
+        rg.addColorStop(0.45, col.replace("A", String(a * 0.45)));
+        rg.addColorStop(1, col.replace("A", "0"));
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      // Primary bright moon disc + halo in env space
+      drawRibbon(w * 0.62, h * 0.36, 48, 36, "rgba(232,243,255,A)", 0.95);
+      drawRibbon(w * 0.62, h * 0.36, 16, 14, "rgba(255,255,255,A)", 1.0);
+      // Warm champagne brass-fill reflector opposite the moon for golden richness
+      drawRibbon(w * 0.24, h * 0.42, 72, 24, "rgba(255,214,142,A)", 0.58);
+      drawRibbon(w * 0.50, h * 0.14, 150, 26, "rgba(180,210,255,A)", 0.38);
+      // Shimmering ocean bounce strip on lower hemisphere
+      drawRibbon(w * 0.62, h * 0.66, 95, 16, "rgba(135,186,245,A)", 0.42);
+      drawRibbon(w * 0.28, h * 0.72, 85, 18, "rgba(195,158,92,A)", 0.25);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envRT = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      pmrem.dispose();
+      return envRT.texture;
+    }
+
+    scene.environment = createMoonlitEnvMap();
+
+    // ---------- Procedural Brushed Brass Textures ----------
+    function createBrushedMetalMaps() {
+      const s = 512;
+      const bumpCv = document.createElement("canvas");
+      bumpCv.width = s; bumpCv.height = s;
+      const bctx = bumpCv.getContext("2d");
+      bctx.fillStyle = "#808080";
+      bctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 4200; i++) {
+        const y = Math.random() * s;
+        const v = Math.floor(96 + Math.random() * 68);
+        bctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+        bctx.fillRect(0, y, s, 1);
+      }
+      // Faint fine patina pitting
+      for (let i = 0; i < 650; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const r = 0.6 + Math.random() * 2.2;
+        bctx.fillStyle = Math.random() > 0.5 ? "rgba(55,55,55,0.16)" : "rgba(190,190,190,0.12)";
+        bctx.beginPath();
+        bctx.arc(x, y, r, 0, Math.PI * 2);
+        bctx.fill();
+      }
+      const bumpTex = new THREE.CanvasTexture(bumpCv);
+      bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+      bumpTex.repeat.set(3, 1);
+
+      const roughCv = document.createElement("canvas");
+      roughCv.width = s; roughCv.height = s;
+      const rctx = roughCv.getContext("2d");
+      rctx.fillStyle = "#484848";
+      rctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 2400; i++) {
+        const y = Math.random() * s;
+        const v = Math.floor(42 + Math.random() * 68);
+        rctx.fillStyle = `rgba(${v},${v},${v},0.25)`;
+        rctx.fillRect(0, y, s, 1.5);
+      }
+      const roughTex = new THREE.CanvasTexture(roughCv);
+      roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+      roughTex.repeat.set(3, 1);
+      return { bumpTex, roughTex };
+    }
+
+    const metalMaps = createBrushedMetalMaps();
+
+    const antiqueBrass = new THREE.MeshStandardMaterial({
+      color: 0xd9ad58,
+      metalness: 0.94,
+      roughness: 0.25,
+      bumpMap: metalMaps.bumpTex,
+      bumpScale: 0.008,
+      roughnessMap: metalMaps.roughTex,
+      envMapIntensity: 1.45
+    });
+
+    const brightBrass = new THREE.MeshStandardMaterial({
+      color: 0xf0d285,
+      metalness: 0.96,
+      roughness: 0.16,
+      bumpMap: metalMaps.bumpTex,
+      bumpScale: 0.004,
+      envMapIntensity: 1.75
+    });
+
+    const darkBronze = new THREE.MeshStandardMaterial({
+      color: 0x6f4e1f,
+      metalness: 0.88,
+      roughness: 0.38,
+      bumpMap: metalMaps.bumpTex,
+      bumpScale: 0.011,
+      envMapIntensity: 1.15
+    });
+
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0xd7e1ef,
+      metalness: 0.95,
+      roughness: 0.22,
+      envMapIntensity: 1.5
+    });
+
+    // ---------- Lighting Rig ----------
+    scene.add(new THREE.HemisphereLight(0x88b3f2, 0x16243d, 0.72));
+
+    const moonLight = new THREE.DirectionalLight(0xd9e9ff, 2.8);
+    moonLight.position.copy(MOON_POS);
+    scene.add(moonLight);
+
+    const warmRimLight = new THREE.DirectionalLight(0xf6ca78, 1.35);
+    warmRimLight.position.set(-14, 7, 12);
+    scene.add(warmRimLight);
+
+    const fillLight = new THREE.PointLight(0x5292d8, 2.2, 26, 1.6);
+    fillLight.position.set(0, -0.3, 4.2);
+    scene.add(fillLight);
+
+    const needleGlowLight = new THREE.PointLight(0xff4a36, 0.9, 5.2, 2.0);
+    needleGlowLight.position.set(0, 1.5, 0);
+    scene.add(needleGlowLight);
+
+    // ---------- Starry Sky Dome ----------
+    const skyGeo = new THREE.SphereGeometry(185, 48, 32);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uMoonDir: { value: MOON_DIR.clone() },
+        uTime: { value: 0 },
+        uStormMix: { value: 0 }
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uMoonDir;
+        uniform float uTime;
+        uniform float uStormMix;
+        varying vec3 vDir;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+        float fbm(vec2 p) {
+          float s = 0.0, a = 0.5;
+          mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            s += a * vnoise(p);
+            p = m * p * 2.04 + vec2(1.7, 9.2);
+            a *= 0.5;
+          }
+          return s;
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, 0.0, 1.0);
+
+          vec3 zenith = mix(vec3(0.012, 0.025, 0.070), vec3(0.020, 0.016, 0.055), uStormMix);
+          vec3 midSky = mix(vec3(0.032, 0.072, 0.165), vec3(0.045, 0.055, 0.125), uStormMix);
+          vec3 horizon = mix(vec3(0.082, 0.155, 0.285), vec3(0.072, 0.105, 0.210), uStormMix);
+
+          vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.26, h));
+          col = mix(col, zenith, smoothstep(0.20, 0.85, h));
+
+          // Moonlight atmospheric scatter glow
+          float mDot = max(dot(d, normalize(uMoonDir)), 0.0);
+          col += vec3(0.32, 0.48, 0.78) * pow(mDot, 8.0) * 0.42;
+          col += vec3(0.68, 0.80, 0.98) * pow(mDot, 48.0) * 0.55;
+          col += vec3(0.95, 0.98, 1.00) * pow(mDot, 420.0) * 0.85;
+
+          // Silver-edged moonlit cloud wisps drifting lazily
+          if (d.y > 0.01) {
+            vec2 cuv = d.xz / (d.y + 0.18) * 1.45;
+            cuv += vec2(uTime * 0.0085, -uTime * 0.004);
+            float n = fbm(cuv * 1.25);
+            float cMask = smoothstep(0.46, 0.84, n) * smoothstep(0.01, 0.16, d.y) * smoothstep(0.95, 0.28, d.y);
+            vec3 cCol = mix(vec3(0.05, 0.09, 0.18), vec3(0.36, 0.48, 0.70), pow(mDot, 3.0) * 0.85 + 0.15);
+            col = mix(col, cCol, cMask * (0.36 + uStormMix * 0.22));
+          }
+
+          // Horizon mist band joining sea seamlessly
+          float mist = exp(-abs(d.y) * 16.0);
+          col = mix(col, horizon * 1.08, mist * 0.55);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Crisp twinkling starfield points
+    function createStars() {
+      const count = 1900;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const sizes = new Float32Array(count);
+      const phases = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const elev = Math.asin(0.055 + Math.pow(Math.random(), 0.78) * 0.94);
+        const r = 152 + Math.random() * 18;
+        pos[i * 3] = Math.cos(elev) * Math.cos(theta) * r;
+        pos[i * 3 + 1] = Math.sin(elev) * r;
+        pos[i * 3 + 2] = Math.cos(elev) * Math.sin(theta) * r;
+
+        const tint = Math.random();
+        const brightness = 0.55 + Math.random() * 0.45;
+        if (tint < 0.22) {
+          col[i * 3] = 0.76 * brightness; col[i * 3 + 1] = 0.88 * brightness; col[i * 3 + 2] = 1.0 * brightness;
+        } else if (tint < 0.36) {
+          col[i * 3] = 1.0 * brightness; col[i * 3 + 1] = 0.92 * brightness; col[i * 3 + 2] = 0.76 * brightness;
+        } else {
+          col[i * 3] = brightness; col[i * 3 + 1] = brightness * 0.99; col[i * 3 + 2] = brightness * 1.0;
+        }
+        sizes[i] = 1.1 + Math.pow(Math.random(), 3.2) * 3.8;
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+        },
+        vertexShader: /* glsl */ `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aPhase;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            vColor = aColor;
+            vTwinkle = 0.58 + 0.42 * sin(uTime * (0.9 + fract(aPhase) * 1.4) + aPhase);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (0.85 + 0.25 * vTwinkle);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vColor;
+          varying float vTwinkle;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float core = smoothstep(0.5, 0.02, d);
+            core = pow(core, 2.2);
+            gl_FragColor = vec4(vColor, core * vTwinkle * 0.92);
+          }
+        `
+      });
+      return { pts: new THREE.Points(geo, mat), mat };
+    }
+    const stars = createStars();
+    scene.add(stars.pts);
+
+    // ---------- Glowing Cratered Moon + Volumetric Halo ----------
+    function createMoonTexture() {
+      const s = 512;
+      const cv = document.createElement("canvas");
+      cv.width = s; cv.height = s;
+      const ctx = cv.getContext("2d");
+
+      const base = ctx.createRadialGradient(s * 0.42, s * 0.40, s * 0.05, s * 0.5, s * 0.5, s * 0.65);
+      base.addColorStop(0, "#ffffff");
+      base.addColorStop(0.58, "#e6edf9");
+      base.addColorStop(1, "#b4c3dc");
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, s, s);
+
+      // Soft lunar maria & subtle craters
+      for (let i = 0; i < 16; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const r = 24 + Math.random() * 68;
+        const mg = ctx.createRadialGradient(x, y, 0, x, y, r);
+        mg.addColorStop(0, "rgba(138, 154, 184, 0.24)");
+        mg.addColorStop(1, "rgba(138, 154, 184, 0)");
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const r = 3 + Math.random() * 14;
+        ctx.strokeStyle = "rgba(116, 130, 158, 0.16)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(4.15, 48, 36),
+      new THREE.MeshBasicMaterial({ map: createMoonTexture(), fog: false, color: 0xf4f8ff })
+    );
+    moonMesh.position.copy(MOON_POS);
+    scene.add(moonMesh);
+
+    // Additive soft halo sprite around the moon
+    function createGlowSprite(innerHex, outerRgba, size) {
+      const s = 256;
+      const cv = document.createElement("canvas");
+      cv.width = s; cv.height = s;
+      const ctx = cv.getContext("2d");
+      const g = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+      g.addColorStop(0.0, innerHex);
+      g.addColorStop(0.24, outerRgba);
+      g.addColorStop(0.62, outerRgba.replace(/[\d.]+\)$/, "0.10)"));
+      g.addColorStop(1.0, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      const tex = new THREE.CanvasTexture(cv);
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(size, size, 1);
+      return sp;
+    }
+
+    const moonHalo = createGlowSprite("rgba(255,255,255,0.78)", "rgba(155,198,255,0.34)", 26);
+    moonHalo.position.copy(MOON_POS);
+    scene.add(moonHalo);
+
+    // ---------- Shader-Animated Dark Sapphire Moonlit Ocean ----------
+    const oceanGeo = new THREE.PlaneGeometry(260, 260, 180, 180);
+    oceanGeo.rotateX(-Math.PI / 2);
+
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uSwell: { value: 1.0 },
+        uMoonDir: { value: MOON_DIR.clone() },
+        uBeaconDir: { value: new THREE.Vector3(0, 0, -1) },
+        uBeaconColor: { value: new THREE.Color(HEADINGS[0].color) },
+        uBeaconIntensity: { value: 1.0 },
+        uFogColor: { value: new THREE.Color("#08142b") },
+        uFogDensity: { value: 0.0095 }
+      },
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uSwell;
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+        varying float vCrest;
+        varying float vSlope;
+        varying float vFogDepth;
+
+        // Multi-directional swells returning height and analytical slope partials (dx, dz)
+        vec3 waveSum(vec2 p, float t, float ampScale) {
+          float h = 0.0;
+          float dx = 0.0;
+          float dz = 0.0;
+
+          vec2 d1 = normalize(vec2(0.84, 0.54));
+          vec2 d2 = normalize(vec2(-0.56, 0.83));
+          vec2 d3 = normalize(vec2(0.24, -0.97));
+          vec2 d4 = normalize(vec2(-0.91, -0.41));
+          vec2 d5 = normalize(vec2(0.65, -0.76));
+
+          float f1 = 0.24, a1 = 0.16 * ampScale, s1 = 1.08;
+          float p1 = dot(p, d1) * f1 + t * s1;
+          h += sin(p1) * a1;
+          float c1 = cos(p1) * a1 * f1;
+          dx += c1 * d1.x; dz += c1 * d1.y;
+
+          float f2 = 0.37, a2 = 0.11 * ampScale, s2 = 1.42;
+          float p2 = dot(p, d2) * f2 + t * s2;
+          h += sin(p2) * a2;
+          float c2 = cos(p2) * a2 * f2;
+          dx += c2 * d2.x; dz += c2 * d2.y;
+
+          float f3 = 0.62, a3 = 0.062 * ampScale, s3 = 1.95;
+          float p3 = dot(p, d3) * f3 + t * s3;
+          h += sin(p3) * a3;
+          float c3 = cos(p3) * a3 * f3;
+          dx += c3 * d3.x; dz += c3 * d3.y;
+
+          float f4 = 1.05, a4 = 0.032 * ampScale, s4 = 2.45;
+          float p4 = dot(p, d4) * f4 + t * s4;
+          h += sin(p4) * a4;
+          float c4 = cos(p4) * a4 * f4;
+          dx += c4 * d4.x; dz += c4 * d4.y;
+
+          float f5 = 1.65, a5 = 0.016 * ampScale, s5 = 3.1;
+          float p5 = dot(p, d5) * f5 + t * s5;
+          h += sin(p5) * a5;
+          float c5 = cos(p5) * a5 * f5;
+          dx += c5 * d5.x; dz += c5 * d5.y;
+
+          return vec3(h, dx, dz);
+        }
+
+        void main() {
+          vec3 pos = position;
+          float r = length(pos.xz);
+          // Slightly soften far edge amplitude to prevent horizon aliasing
+          float damp = smoothstep(130.0, 26.0, r);
+          float amp = mix(0.28, 1.38, clamp((uSwell - 0.2) / 2.0, 0.0, 1.0)) * damp;
+
+          vec3 w = waveSum(pos.xz, uTime, amp);
+          pos.y += w.x;
+
+          // Subtle concentric ripple ring around floating compass center
+          float ringEnv = exp(-r * 0.24) * 0.035;
+          pos.y += sin(r * 2.8 - uTime * 2.4) * ringEnv;
+
+          vec3 n = normalize(vec3(-w.y, 1.0, -w.z));
+          vec4 wp = modelMatrix * vec4(pos, 1.0);
+          vWorldPos = wp.xyz;
+          vNormalW = normalize(mat3(modelMatrix) * n);
+          vCrest = clamp(w.x / (0.34 * max(amp, 0.15)) * 0.5 + 0.5, 0.0, 1.0);
+          vSlope = length(vec2(w.y, w.z)) / max(amp, 0.12);
+
+          vec4 mv = viewMatrix * wp;
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uSwell;
+        uniform vec3 uMoonDir;
+        uniform vec3 uBeaconDir;
+        uniform vec3 uBeaconColor;
+        uniform float uBeaconIntensity;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+        varying float vCrest;
+        varying float vSlope;
+        varying float vFogDepth;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
+        // Fast multi-scale ripple normal perturbation for sparkling moonlight water
+        float waveNoise(vec2 p, float detailFade) {
+          float n = 0.0;
+          n += sin(p.x * 1.9 + uTime * 1.7) * cos(p.y * 1.6 - uTime * 1.2);
+          n += 0.55 * sin(p.x * 3.8 - p.y * 2.9 + uTime * 2.6);
+          n += 0.30 * cos(p.x * 7.2 + p.y * 6.1 - uTime * 3.4);
+          // Rotated fine capillary octave attenuated with distance to prevent aliasing
+          vec2 q = vec2(p.x * 0.78 - p.y * 0.62, p.x * 0.62 + p.y * 0.78);
+          n += detailFade * (0.24 * sin(q.x * 11.4 + uTime * 3.8) * cos(q.y * 9.8 - uTime * 2.9));
+          return n;
+        }
+
+        // Organic lacy web noise for crest foam ribbons
+        float foamPattern(vec2 p) {
+          vec2 d1 = p * 0.58 + vec2(uTime * 0.22, -uTime * 0.14);
+          vec2 d2 = vec2(p.x * 0.80 + p.y * 0.60, -p.x * 0.60 + p.y * 0.80) * 1.35 + vec2(-uTime * 0.18, uTime * 0.26);
+          float a = vnoise(d1);
+          float b = vnoise(d2 + (a - 0.5) * 1.15);
+          float ridge = max(1.0 - abs(b * 2.0 - 1.0), 0.0);
+          return clamp(a * 0.48 + pow(ridge, 1.8) * 0.62, 0.0, 1.0);
+        }
+
+        void main() {
+          vec2 p = vWorldPos.xz;
+          float eps = 0.14;
+          float detailFade = 1.0 - smoothstep(14.0, 105.0, vFogDepth);
+          float hC = waveNoise(p * 0.65, detailFade);
+          float hX = waveNoise((p + vec2(eps, 0.0)) * 0.65, detailFade);
+          float hZ = waveNoise((p + vec2(0.0, eps)) * 0.65, detailFade);
+          float ripAmp = 0.058 + 0.058 * clamp(uSwell, 0.2, 2.2);
+          vec3 N = normalize(vNormalW + vec3((hC - hX) * ripAmp, 0.0, (hC - hZ) * ripAmp));
+
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uMoonDir);
+          vec3 H = normalize(L + V);
+
+          float ndv = max(dot(N, V), 0.0);
+          float fresnel = 0.04 + 0.96 * pow(1.0 - ndv, 4.2);
+
+          // Dark sapphire trough to luminous midnight teal crest
+          vec3 deepCol = vec3(0.006, 0.022, 0.064);
+          vec3 midCol  = vec3(0.022, 0.074, 0.172);
+          vec3 crestCol = vec3(0.088, 0.235, 0.388);
+          vec3 waterCol = mix(deepCol, midCol, smoothstep(0.16, 0.66, vCrest));
+          waterCol = mix(waterCol, crestCol, smoothstep(0.64, 1.0, vCrest) * 0.82);
+
+          // Subtle subsurface aquamarine scatter inside sunlit/moonlit upper wave faces
+          float sssView = pow(clamp(dot(V, -L + N * 0.6), 0.0, 1.0), 3.0);
+          float sssCrest = smoothstep(0.52, 0.95, vCrest) * (0.45 + 0.55 * clamp(uSwell * 0.7, 0.2, 1.4));
+          waterCol += vec3(0.045, 0.24, 0.34) * sssCrest * (0.35 + sssView * 0.85);
+
+          // Sky reflection tinted by midnight slate-blue
+          vec3 R = reflect(-V, N);
+          float skyH = clamp(R.y, 0.0, 1.0);
+          vec3 reflSky = mix(vec3(0.085, 0.165, 0.305), vec3(0.015, 0.035, 0.095), smoothstep(0.0, 0.55, skyH));
+          vec3 col = mix(waterCol, reflSky, clamp(fresnel * 0.82, 0.0, 0.85));
+
+          // Moonlight specular shimmer path (broad silky + crisp sparkling micro-glints)
+          float ndh = max(dot(N, H), 0.0);
+          float broadSpec = pow(ndh, 30.0) * 0.76;
+          float sharpSpec = pow(ndh, 240.0) * 2.15;
+          float sparkleGate = smoothstep(0.32, 1.38, abs(hC)) * pow(ndh, 62.0) * 1.15;
+          col += vec3(0.72, 0.84, 1.00) * broadSpec;
+          col += vec3(0.96, 0.98, 1.00) * (sharpSpec + sparkleGate);
+
+          // Colored shimmer reflecting from active locked horizon landmark (responds to lightning & beams)
+          vec3 Lb = normalize(vec3(uBeaconDir.x, 0.085, uBeaconDir.z));
+          vec3 Hb = normalize(Lb + V);
+          float bSpec = pow(max(dot(N, Hb), 0.0), 42.0) * 0.52;
+          float bSpark = pow(max(dot(N, Hb), 0.0), 170.0) * 0.82;
+          col += uBeaconColor * (bSpec + bSpark) * uBeaconIntensity;
+
+          // Soft ambient caustic/brass warmth pool & delicate waterline foam ring beneath compass sphere
+          float distOrigin = length(p);
+          float centerGlow = exp(-distOrigin * distOrigin * 0.19);
+          float ringWave = smoothstep(0.60, 1.0, sin(distOrigin * 3.1 - uTime * 2.3)) * exp(-distOrigin * 0.40);
+          col += vec3(0.24, 0.40, 0.60) * centerGlow * 0.24;
+          col += vec3(0.64, 0.82, 0.98) * ringWave * 0.22;
+
+          // Moonlit lacy white-cyan wave crest foam driven by wave height, steepness & Swell slider
+          float swellNorm = clamp((uSwell - 0.2) / 2.0, 0.0, 1.0);
+          float swellFoamAmt = mix(0.26, 1.0, smoothstep(0.0, 0.85, swellNorm));
+          float crestZone = smoothstep(0.58 - swellNorm * 0.10, 0.90 - swellNorm * 0.06, vCrest);
+          float slopeZone = smoothstep(0.20, 0.52, vSlope);
+          float lace = foamPattern(p);
+          float laceDetail = smoothstep(0.26, 0.86, lace + vCrest * 0.22 - (1.0 - swellNorm) * 0.08);
+          float foamPeak = smoothstep(0.76, 0.96, vCrest) * smoothstep(0.32, 0.78, lace + 0.16);
+          float foamFade = 1.0 - smoothstep(18.0, 108.0, vFogDepth);
+          float ringFoam = ringWave * smoothstep(0.34, 0.82, lace) * 0.55;
+          float totalFoam = clamp((crestZone * 0.62 + slopeZone * crestZone * 0.45) * laceDetail * swellFoamAmt + foamPeak * swellFoamAmt * 0.36 + ringFoam, 0.0, 1.0) * foamFade;
+          vec3 foamCol = mix(vec3(0.46, 0.76, 0.92), vec3(0.86, 0.95, 1.00), clamp(foamPeak * 1.4 + pow(max(dot(N, L), 0.0), 2.0) * 0.35, 0.0, 1.0));
+          col = mix(col, foamCol, totalFoam * 0.62);
+
+          // Match scene exponential squared fog into midnight horizon
+          float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+          col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.y = OCEAN_Y;
+    scene.add(oceanMesh);
+
+    // ---------- 4 Atmospheric Horizon Landmarks (Soft Feathered Silhouettes & Shaders) ----------
+    const BEACON_RADIUS = 60;
+
+    function createCurvedPlaneGeo(w, h, segX = 24, curve = 0.0085) {
+      const geo = new THREE.PlaneGeometry(w, h, segX, 1);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        pos.setZ(i, -(x * x) * curve);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Feathered silhouette mask canvas helper so island bases dissolve gently into night mist
+    function applyBottomMistAndSideFeather(ctx, w, h, mistHeightFrac = 0.24, sideFrac = 0.14) {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-in";
+      const sideGrad = ctx.createLinearGradient(0, 0, w, 0);
+      sideGrad.addColorStop(0.0, "rgba(255,255,255,0)");
+      sideGrad.addColorStop(sideFrac, "rgba(255,255,255,1)");
+      sideGrad.addColorStop(1 - sideFrac, "rgba(255,255,255,1)");
+      sideGrad.addColorStop(1.0, "rgba(255,255,255,0)");
+      ctx.fillStyle = sideGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      const botGrad = ctx.createLinearGradient(0, h, 0, h * (1 - mistHeightFrac));
+      botGrad.addColorStop(0.0, "rgba(255,255,255,0.0)");
+      botGrad.addColorStop(0.45, "rgba(255,255,255,0.72)");
+      botGrad.addColorStop(1.0, "rgba(255,255,255,1.0)");
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function createMistVeilTexture(r, g, b, alphaCenter = 0.34) {
+      const w = 512, h = 128;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      const gr = ctx.createRadialGradient(w / 2, h * 0.72, 6, w / 2, h * 0.72, w * 0.50);
+      gr.addColorStop(0.0, `rgba(${r},${g},${b},${alphaCenter})`);
+      gr.addColorStop(0.45, `rgba(${r},${g},${b},${alphaCenter * 0.45})`);
+      gr.addColorStop(1.0, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, w, h);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSoftHorizonSilhouetteMat(tex, opacity = 0.92) {
+      return new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uMap: { value: tex },
+          uOpacity: { value: opacity },
+          uActive: { value: 0.35 },
+          uFlash: { value: 0.0 },
+          uRimCol: { value: new THREE.Color(0x9ecaff) },
+          uMistCol: { value: new THREE.Color("#08142b") }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uMap;
+          uniform float uOpacity;
+          uniform float uActive;
+          uniform float uFlash;
+          uniform vec3 uRimCol;
+          uniform vec3 uMistCol;
+          varying vec2 vUv;
+          void main() {
+            vec4 tex = texture2D(uMap, vUv);
+            if (tex.a < 0.004) discard;
+            // Atmospheric horizon haze settling softly over the waterline
+            float mist = 1.0 - smoothstep(0.0, 0.40, vUv.y);
+            vec3 col = mix(tex.rgb, uMistCol, mist * 0.65);
+            // Active heading receives faint cool/warm atmospheric lift + storm flash sheen
+            col += uRimCol * tex.a * (0.04 + 0.08 * uActive + uFlash * 0.28) * smoothstep(0.12, 0.92, vUv.y);
+            float alpha = tex.a * uOpacity * mix(0.68, 1.0, uActive);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+    }
+
+    // 1) NORTH — Snowy peaked volcanic island silhouette + soft polar aurora & moon halo glow
+    function buildNorthLandmark(group) {
+      const w = 1024, h = 512;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+
+      // Distant volcanic island silhouette with dramatic sweeping slopes & central caldera saddle
+      const drawRidge = (pts, topCol, botCol) => {
+        const g = ctx.createLinearGradient(0, h * 0.14, 0, h * 0.96);
+        g.addColorStop(0.0, topCol);
+        g.addColorStop(0.65, botCol);
+        g.addColorStop(1.0, "#08142b");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        pts.forEach(([x, y]) => ctx.lineTo(x * w, y * h));
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      // Faint secondary flank shoulder behind main cone
+      drawRidge(
+        [[0.08, 0.98], [0.20, 0.80], [0.29, 0.68], [0.37, 0.56], [0.43, 0.62], [0.60, 0.52], [0.71, 0.62], [0.81, 0.78], [0.92, 0.98]],
+        "rgba(24, 46, 78, 0.78)",
+        "rgba(9, 22, 46, 0.85)"
+      );
+
+      // Main snowy volcanic cone
+      drawRidge(
+        [[0.12, 0.99], [0.25, 0.86], [0.36, 0.66], [0.44, 0.42], [0.478, 0.24], [0.505, 0.21], [0.532, 0.26], [0.558, 0.23], [0.62, 0.44], [0.71, 0.69], [0.82, 0.87], [0.90, 0.99]],
+        "#12243f",
+        "#071227"
+      );
+
+      // Soft moonlit snowcap & glacial flank streaks along eastern-facing ridges
+      const snowGrad = ctx.createLinearGradient(w * 0.45, h * 0.20, w * 0.64, h * 0.66);
+      snowGrad.addColorStop(0.0, "rgba(218, 244, 255, 0.92)");
+      snowGrad.addColorStop(0.32, "rgba(154, 212, 242, 0.56)");
+      snowGrad.addColorStop(0.70, "rgba(84, 138, 186, 0.16)");
+      snowGrad.addColorStop(1.0, "rgba(40, 82, 130, 0.0)");
+      ctx.fillStyle = snowGrad;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.505, h * 0.21);
+      ctx.lineTo(w * 0.532, h * 0.26);
+      ctx.lineTo(w * 0.558, h * 0.23);
+      ctx.lineTo(w * 0.628, h * 0.47);
+      ctx.lineTo(w * 0.598, h * 0.45);
+      ctx.lineTo(w * 0.580, h * 0.56);
+      ctx.lineTo(w * 0.548, h * 0.40);
+      ctx.lineTo(w * 0.520, h * 0.49);
+      ctx.lineTo(w * 0.495, h * 0.36);
+      ctx.lineTo(w * 0.468, h * 0.50);
+      ctx.lineTo(w * 0.450, h * 0.38);
+      ctx.lineTo(w * 0.422, h * 0.48);
+      ctx.lineTo(w * 0.478, h * 0.24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Faint cool-silver rim on left ridge
+      const rimGrad = ctx.createLinearGradient(w * 0.36, h * 0.66, w * 0.50, h * 0.21);
+      rimGrad.addColorStop(0, "rgba(130, 198, 236, 0)");
+      rimGrad.addColorStop(0.6, "rgba(155, 224, 255, 0.30)");
+      rimGrad.addColorStop(1, "rgba(220, 248, 255, 0.55)");
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.36, h * 0.66);
+      ctx.lineTo(w * 0.44, h * 0.42);
+      ctx.lineTo(w * 0.478, h * 0.24);
+      ctx.lineTo(w * 0.505, h * 0.21);
+      ctx.stroke();
+
+      applyBottomMistAndSideFeather(ctx, w, h, 0.22, 0.14);
+
+      const silTex = new THREE.CanvasTexture(cv);
+      silTex.colorSpace = THREE.SRGBColorSpace;
+      const silMat = createSoftHorizonSilhouetteMat(silTex, 0.94);
+      silMat.uniforms.uRimCol.value.setHex(0x8fe1ff);
+      const silMesh = new THREE.Mesh(createCurvedPlaneGeo(42, 13.8, 28, 0.006), silMat);
+      silMesh.position.y = 6.2;
+      silMesh.renderOrder = -1;
+      group.add(silMesh);
+
+      // Soft lunar/polar halo behind the snowy peak
+      const halo = createGlowSprite("rgba(195,244,255,0.48)", "rgba(92,190,248,0.22)", 26);
+      halo.position.set(0, 8.8, -2.5);
+      halo.renderOrder = -2;
+      group.add(halo);
+
+      // Gentle drifting aurora curtain ribbon arching above the caldera
+      const auroraMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uActive: { value: 1.0 }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform float uActive;
+          varying vec2 vUv;
+          float wave(float x, float t) {
+            return sin(x * 6.5 + t * 0.55) * 0.11 + sin(x * 13.2 - t * 0.85) * 0.045 + sin(x * 23.0 + t * 1.2) * 0.018;
+          }
+          void main() {
+            vec2 uv = vUv;
+            float arch = 0.24 + 0.14 * sin(uv.x * 3.14159) + wave(uv.x, uTime);
+            float yRel = uv.y - arch;
+            // Soft bottom ribbon edge rising gracefully into vertical feathered curtains
+            float baseGlow = smoothstep(-0.08, 0.05, yRel) * exp(-max(yRel, 0.0) * 3.4);
+            float fold1 = 0.55 + 0.45 * sin(uv.x * 19.0 + sin(uTime * 0.35 + uv.x * 5.0) * 2.4 + uTime * 0.22);
+            float fold2 = 0.60 + 0.40 * sin(uv.x * 34.0 - uTime * 0.42 + uv.y * 4.5);
+            float sideFade = smoothstep(0.0, 0.22, uv.x) * (1.0 - smoothstep(0.78, 1.0, uv.x));
+            float topFade = 1.0 - smoothstep(0.68, 1.0, uv.y);
+            float botFade = smoothstep(0.0, 0.16, uv.y);
+            float mask = baseGlow * fold1 * fold2 * sideFade * topFade * botFade;
+
+            vec3 lowCol = vec3(0.32, 0.88, 0.96);
+            vec3 midCol = vec3(0.24, 0.76, 0.78);
+            vec3 topCol = vec3(0.46, 0.44, 0.92);
+            vec3 col = mix(lowCol, midCol, smoothstep(0.0, 0.32, max(yRel, 0.0)));
+            col = mix(col, topCol, smoothstep(0.24, 0.62, max(yRel, 0.0)));
+
+            float alpha = mask * mix(0.20, 0.62, uActive);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+      const auroraMesh = new THREE.Mesh(createCurvedPlaneGeo(52, 16.5, 32, 0.0055), auroraMat);
+      auroraMesh.position.set(0, 10.6, -2.0);
+      auroraMesh.renderOrder = -2;
+      group.add(auroraMesh);
+
+      // Low horizon glacial mist bank softening waterline contact
+      const mistMat = new THREE.SpriteMaterial({
+        map: createMistVeilTexture(120, 185, 232, 0.30),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const mist = new THREE.Sprite(mistMat);
+      mist.scale.set(42, 6.2, 1);
+      mist.position.set(0, 1.3, 1.5);
+      mist.renderOrder = 0;
+      group.add(mist);
+
+      let act = 1.0;
+      return {
+        update(dt, now, sTime, isAct) {
+          act += ((isAct ? 1.0 : 0.0) - act) * Math.min(1, dt * 3.8);
+          auroraMat.uniforms.uTime.value = sTime;
+          auroraMat.uniforms.uActive.value = act;
+          silMat.uniforms.uActive.value = act;
+          const haloScale = 23 + act * 7.5 + Math.sin(now * 0.0022) * 1.4;
+          halo.scale.set(haloScale * 1.25, haloScale * 0.9, 1);
+          halo.material.opacity = 0.24 + act * 0.42;
+          mist.material.opacity = 0.30 + act * 0.28;
+          return 0.72 + act * 0.42;
+        }
+      };
+    }
+
+    // 2) EAST — Coastal lighthouse headland with softly rotating warm beam
+    function buildEastLandmark(group) {
+      const w = 1024, h = 512;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+
+      // Dark basalt headland bluff sloping gently down to sea mist on right
+      const cliffG = ctx.createLinearGradient(0, h * 0.50, 0, h * 0.98);
+      cliffG.addColorStop(0.0, "#15233a");
+      cliffG.addColorStop(0.55, "#0a1528");
+      cliffG.addColorStop(1.0, "#071021");
+      ctx.fillStyle = cliffG;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(w * 0.09, h * 0.89);
+      ctx.lineTo(w * 0.20, h * 0.74);
+      ctx.lineTo(w * 0.31, h * 0.65);
+      ctx.lineTo(w * 0.42, h * 0.59);
+      ctx.lineTo(w * 0.54, h * 0.57);
+      ctx.lineTo(w * 0.63, h * 0.60);
+      ctx.lineTo(w * 0.69, h * 0.69);
+      ctx.lineTo(w * 0.76, h * 0.84);
+      ctx.lineTo(w * 0.88, h * 0.97);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle moonlit edge rim along grassy bluff crest
+      ctx.strokeStyle = "rgba(182, 200, 224, 0.22)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.20, h * 0.74);
+      ctx.lineTo(w * 0.42, h * 0.59);
+      ctx.lineTo(w * 0.54, h * 0.57);
+      ctx.lineTo(w * 0.63, h * 0.60);
+      ctx.stroke();
+
+      // Keeper's cottage silhouette beside tower with one tiny warm window
+      ctx.fillStyle = "#0e1a2d";
+      ctx.fillRect(w * 0.415, h * 0.548, w * 0.048, h * 0.046);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.408, h * 0.550);
+      ctx.lineTo(w * 0.439, h * 0.518);
+      ctx.lineTo(w * 0.470, h * 0.550);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 208, 120, 0.92)";
+      ctx.fillRect(w * 0.431, h * 0.562, 6, 8);
+
+      // Tapered coastal stone lighthouse tower silhouette
+      const tx = w * 0.50;
+      const baseY = h * 0.58;
+      const topY = h * 0.275;
+      const twG = ctx.createLinearGradient(tx - 18, 0, tx + 18, 0);
+      twG.addColorStop(0.0, "#101b2d");
+      twG.addColorStop(0.55, "#23344d");
+      twG.addColorStop(1.0, "#0b1424");
+      ctx.fillStyle = twG;
+      ctx.beginPath();
+      ctx.moveTo(tx - 21, baseY);
+      ctx.lineTo(tx - 11.5, topY + 28);
+      ctx.lineTo(tx + 11.5, topY + 28);
+      ctx.lineTo(tx + 21, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gallery deck & slim domed cupola
+      ctx.fillStyle = "#0c1525";
+      ctx.fillRect(tx - 16.5, topY + 22, 33, 6.5);
+      ctx.fillStyle = "rgba(255, 232, 174, 0.92)";
+      ctx.fillRect(tx - 9.5, topY + 5, 19, 17);
+      ctx.fillStyle = "#0d1626";
+      ctx.beginPath();
+      ctx.arc(tx, topY + 5, 11.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(tx - 1.5, topY - 14, 3, 12);
+
+      // Soft warm light wash on upper bluff from the lighthouse above
+      const bounce = ctx.createRadialGradient(tx, topY + 12, 4, tx, baseY - 12, 120);
+      bounce.addColorStop(0.0, "rgba(255, 214, 132, 0.22)");
+      bounce.addColorStop(1.0, "rgba(255, 200, 110, 0.0)");
+      ctx.fillStyle = bounce;
+      ctx.fillRect(0, 0, w, h);
+
+      applyBottomMistAndSideFeather(ctx, w, h, 0.24, 0.14);
+
+      const silTex = new THREE.CanvasTexture(cv);
+      silTex.colorSpace = THREE.SRGBColorSpace;
+      const silMat = createSoftHorizonSilhouetteMat(silTex, 0.95);
+      silMat.uniforms.uRimCol.value.setHex(0xf4cf76);
+      const silW = 36, silH = 12.6, silY = 5.4;
+      const silMesh = new THREE.Mesh(createCurvedPlaneGeo(silW, silH, 24, 0.006), silMat);
+      silMesh.position.y = silY;
+      silMesh.renderOrder = -1;
+      group.add(silMesh);
+
+      // Exact lantern height aligned with canvas topY + 13px
+      const lanternY = silY + (0.5 - ((topY + 13) / h)) * silH;
+
+      // Rotating volumetric warm beam pair emanating from lantern room
+      const beamPivot = new THREE.Group();
+      beamPivot.position.set(0, lanternY, 0.15);
+      group.add(beamPivot);
+
+      const beamMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uIntensity: { value: 0.55 },
+          uColor: { value: new THREE.Color(0xffd98a) }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uIntensity;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            // u = 0 at lantern tip -> 1 at outer mist end
+            float dist = vUv.x;
+            float spread = mix(0.08, 0.46, dist);
+            float yOff = (vUv.y - 0.5) / spread;
+            float radial = exp(-yOff * yOff * 4.2);
+            float along = smoothstep(0.0, 0.06, dist) * exp(-dist * 2.15) * (1.0 - smoothstep(0.65, 1.0, dist));
+            float alpha = radial * along * uIntensity;
+            vec3 col = mix(vec3(1.0, 0.96, 0.86), uColor, smoothstep(0.0, 0.55, dist));
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+
+      const beamLen = 22;
+      const beamH = 6.2;
+      // Add two opposite beam arms, each crossed slightly vertically so beam stays volumetric from elevated angles
+      [0, Math.PI].forEach((ang) => {
+        const arm = new THREE.Group();
+        arm.rotation.y = ang;
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(beamLen, beamH), beamMat);
+        p1.position.x = beamLen * 0.5;
+        p1.renderOrder = 1;
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(beamLen, beamH), beamMat);
+        p2.rotation.x = Math.PI * 0.42;
+        p2.position.x = beamLen * 0.5;
+        p2.renderOrder = 1;
+        arm.add(p1, p2);
+        beamPivot.add(arm);
+      });
+
+      const lampGlow = createGlowSprite("rgba(255,248,220,0.95)", "rgba(255,198,92,0.48)", 4.6);
+      lampGlow.position.set(0, lanternY, 0.25);
+      lampGlow.renderOrder = 2;
+      group.add(lampGlow);
+
+      const mist = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: createMistVeilTexture(168, 152, 128, 0.22),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      mist.scale.set(36, 5.2, 1);
+      mist.position.set(0, 1.1, 1.3);
+      mist.renderOrder = 0;
+      group.add(mist);
+
+      let act = 0.0;
+      let sweep = 0.35;
+      return {
+        update(dt, now, sTime, isAct) {
+          act += ((isAct ? 1.0 : 0.0) - act) * Math.min(1, dt * 3.8);
+          sweep += dt * 0.48;
+          beamPivot.rotation.y = sweep;
+          // Gently brighten lamp flare whenever either sweeping beam aligns toward the compass (+Z)
+          const align = Math.pow(Math.abs(Math.sin(sweep)), 5.0);
+          beamMat.uniforms.uIntensity.value = mixNum(0.16, 0.58, act) * (0.85 + 0.3 * align);
+          const lScale = (2.4 + act * 2.2) * (0.9 + align * 1.15);
+          lampGlow.scale.set(lScale, lScale, 1);
+          lampGlow.material.opacity = 0.52 + act * 0.35 + align * 0.28;
+          silMat.uniforms.uActive.value = act;
+          mist.material.opacity = 0.26 + act * 0.24;
+          return 0.55 + act * (0.35 + align * 0.95);
+        }
+      };
+    }
+
+    function mixNum(a, b, t) { return a + (b - a) * t; }
+
+    // 3) STORM — Brooding layered storm cloud bank with occasional subtle distant lightning flash
+    function buildStormLandmark(group) {
+      const makeCloudMat = (seed, darkTone, rimTone) => new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uSeed: { value: seed },
+          uActive: { value: 0 },
+          uFlash: { value: 0 },
+          uFlashX: { value: 0.5 },
+          uDarkCol: { value: new THREE.Color(darkTone) },
+          uRimCol: { value: new THREE.Color(rimTone) }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform float uSeed;
+          uniform float uActive;
+          uniform float uFlash;
+          uniform float uFlashX;
+          uniform vec3 uDarkCol;
+          uniform vec3 uRimCol;
+          varying vec2 vUv;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+              mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+              f.y
+            );
+          }
+          float fbm(vec2 p) {
+            float s = 0.0, a = 0.5;
+            mat2 m = mat2(0.8, -0.6, 0.6, 0.8);
+            for (int i = 0; i < 4; i++) {
+              s += a * vnoise(p);
+              p = m * p * 2.02 + vec2(1.4, 5.2);
+              a *= 0.5;
+            }
+            return s;
+          }
+
+          void main() {
+            vec2 uv = vUv;
+            vec2 p = vec2(uv.x * 4.2 + uSeed + uTime * 0.04, uv.y * 2.5);
+            float n = fbm(p);
+            float envX = smoothstep(0.0, 0.24, uv.x) * (1.0 - smoothstep(0.76, 1.0, uv.x));
+            float envY = smoothstep(0.0, 0.28, uv.y) * (1.0 - smoothstep(0.26, 1.0, uv.y));
+            float cloudShape = smoothstep(0.32, 0.74, n + envY * 0.34) * envX * smoothstep(0.0, 0.14, uv.y);
+
+            // Silver-violet moonlight top rims, brooding indigo-slate bellies
+            float topLight = smoothstep(0.26, 0.84, uv.y + (n - 0.5) * 0.35);
+            vec3 col = mix(uDarkCol, uRimCol, topLight * (0.48 + 0.32 * uActive));
+
+            // Soft distant sheet lightning bloom inside the storm anvil
+            float flashDist = length(vec2((uv.x - uFlashX) * 2.2, (uv.y - 0.42) * 1.4));
+            float sheet = exp(-flashDist * flashDist * 5.2) * uFlash;
+            col += vec3(0.76, 0.68, 1.0) * sheet * (0.65 + 0.7 * topLight);
+
+            float alpha = cloudShape * mix(0.46, 0.88, uActive);
+            alpha = clamp(alpha + sheet * cloudShape * 0.35, 0.0, 0.94);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+
+      const backMat = makeCloudMat(1.7, 0x0b0f22, 0x453d6e);
+      const backMesh = new THREE.Mesh(createCurvedPlaneGeo(58, 22, 28, 0.005), backMat);
+      backMesh.position.set(0, 8.8, -2.5);
+      backMesh.renderOrder = -2;
+      group.add(backMesh);
+
+      const frontMat = makeCloudMat(8.3, 0x060a18, 0x2d3258);
+      const frontMesh = new THREE.Mesh(createCurvedPlaneGeo(48, 17, 26, 0.006), frontMat);
+      frontMesh.position.set(0, 7.2, 0.8);
+      frontMesh.renderOrder = -1;
+      group.add(frontMesh);
+
+      // Soft feathered distant rain-curtain mist underneath cloud base
+      const rainMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: { uTime: { value: 0 }, uActive: { value: 0 }, uFlash: { value: 0 } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+        fragmentShader: /* glsl */ `
+          uniform float uTime; uniform float uActive; uniform float uFlash; varying vec2 vUv;
+          void main(){
+            float sx = vUv.x + vUv.y * 0.08;
+            float s = 0.55 + 0.45 * sin(sx * 90.0 + uTime * 0.3) * sin(sx * 43.0 - uTime * 0.5);
+            float mask = smoothstep(0.0, 0.30, vUv.x) * (1.0 - smoothstep(0.70, 1.0, vUv.x)) * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.18, 1.0, vUv.y));
+            float a = mask * s * (0.045 + uActive * 0.075 + uFlash * 0.16);
+            vec3 col = mix(vec3(0.28, 0.36, 0.62), vec3(0.76, 0.68, 1.0), uFlash);
+            gl_FragColor = vec4(col, a);
+          }
+        `
+      });
+      const rainMesh = new THREE.Mesh(createCurvedPlaneGeo(36, 9.2, 16, 0.006), rainMat);
+      rainMesh.position.set(0, 3.6, 1.6);
+      rainMesh.renderOrder = 0;
+      group.add(rainMesh);
+
+      // Soft forked distant lightning bolt texture (only flashed briefly inside cloud belly)
+      function makeBoltTex() {
+        const cv = document.createElement("canvas");
+        cv.width = 256; cv.height = 512;
+        const ctx = cv.getContext("2d");
+        const pts = [[128, 22], [116, 92], [142, 162], [118, 240], [136, 318], [108, 410], [122, 478]];
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const strokeBolt = (w, col) => {
+          ctx.strokeStyle = col; ctx.lineWidth = w;
+          ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+          // Faint branch
+          ctx.beginPath(); ctx.moveTo(142, 162); ctx.lineTo(176, 228); ctx.lineTo(188, 300); ctx.stroke();
+        };
+        ctx.shadowColor = "rgba(182, 148, 255, 0.95)";
+        ctx.shadowBlur = 22;
+        strokeBolt(14, "rgba(165, 130, 255, 0.32)");
+        ctx.shadowBlur = 8;
+        strokeBolt(5, "rgba(224, 210, 255, 0.85)");
+        ctx.shadowBlur = 0;
+        strokeBolt(2.2, "rgba(255, 252, 255, 1.0)");
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+
+      const boltMat = new THREE.SpriteMaterial({
+        map: makeBoltTex(),
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const boltSprite = new THREE.Sprite(boltMat);
+      boltSprite.scale.set(5.5, 9.8, 1);
+      boltSprite.position.set(0, 4.9, 1.2);
+      boltSprite.renderOrder = 1;
+      group.add(boltSprite);
+
+      const flashGlow = createGlowSprite("rgba(225,205,255,0.75)", "rgba(148,108,245,0.34)", 26);
+      flashGlow.position.set(0, 6.2, -0.5);
+      flashGlow.material.opacity = 0;
+      flashGlow.renderOrder = 0;
+      group.add(flashGlow);
+
+      let act = 0.0;
+      let nextBoltIn = 2.6;
+      let flashVal = 0.0;
+      let flashX = 0.5;
+      let secondaryPending = -1;
+      return {
+        update(dt, now, sTime, isAct) {
+          act += ((isAct ? 1.0 : 0.0) - act) * Math.min(1, dt * 3.2);
+          nextBoltIn -= dt;
+          if (nextBoltIn <= 0) {
+            flashVal = 0.85 + Math.random() * 0.25;
+            flashX = 0.30 + Math.random() * 0.40;
+            const worldX = (flashX - 0.5) * 30;
+            boltSprite.position.x = worldX;
+            boltSprite.material.rotation = (Math.random() - 0.5) * 0.22;
+            flashGlow.position.x = worldX;
+            secondaryPending = 0.14 + Math.random() * 0.08;
+            nextBoltIn = isAct ? (3.2 + Math.random() * 3.8) : (6.8 + Math.random() * 7.5);
+          }
+          if (secondaryPending > 0) {
+            secondaryPending -= dt;
+            if (secondaryPending <= 0) {
+              flashVal = Math.max(flashVal, 0.55 + Math.random() * 0.28);
+            }
+          }
+          flashVal *= Math.pow(0.03, dt); // snappy natural atmospheric decay
+          if (flashVal < 0.01) flashVal = 0;
+
+          backMat.uniforms.uTime.value = sTime;
+          backMat.uniforms.uActive.value = act;
+          backMat.uniforms.uFlash.value = flashVal;
+          backMat.uniforms.uFlashX.value = flashX;
+          frontMat.uniforms.uTime.value = sTime * 1.15;
+          frontMat.uniforms.uActive.value = act;
+          frontMat.uniforms.uFlash.value = flashVal * 0.85;
+          frontMat.uniforms.uFlashX.value = flashX;
+          rainMat.uniforms.uTime.value = sTime;
+          rainMat.uniforms.uActive.value = act;
+          rainMat.uniforms.uFlash.value = flashVal;
+
+          boltMat.opacity = Math.pow(flashVal, 1.8) * (0.35 + 0.65 * act);
+          flashGlow.material.opacity = flashVal * (0.28 + 0.55 * act);
+          return 0.52 + act * 0.42 + flashVal * 1.65;
+        }
+      };
+    }
+
+    // 4) HARBOR — Terraced port headland with tiny warm twinkling harbor lanterns
+    function buildHarborLandmark(group) {
+      const w = 1024, h = 512;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+
+      // Distant soft coastal amphitheater headland silhouette curving around the harbor cove
+      const hillG = ctx.createLinearGradient(0, h * 0.34, 0, h * 0.98);
+      hillG.addColorStop(0.0, "#14223a");
+      hillG.addColorStop(0.55, "#0b1629");
+      hillG.addColorStop(1.0, "#071020");
+      ctx.fillStyle = hillG;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(w * 0.08, h * 0.90);
+      ctx.lineTo(w * 0.18, h * 0.68);
+      ctx.lineTo(w * 0.30, h * 0.50);
+      ctx.lineTo(w * 0.42, h * 0.44);
+      ctx.lineTo(w * 0.54, h * 0.49);
+      ctx.lineTo(w * 0.65, h * 0.58);
+      ctx.lineTo(w * 0.76, h * 0.66);
+      ctx.lineTo(w * 0.87, h * 0.84);
+      ctx.lineTo(w * 0.94, h * 0.98);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Stepped harbor terraces & faint dark village rooflines tucked along hillside
+      const houses = [
+        [0.29, 0.78, 16, 16], [0.32, 0.76, 18, 22], [0.35, 0.74, 15, 18], [0.38, 0.72, 22, 24],
+        [0.42, 0.70, 20, 26], [0.46, 0.72, 18, 20], [0.50, 0.73, 24, 24], [0.54, 0.75, 17, 19],
+        [0.58, 0.76, 20, 20], [0.62, 0.77, 16, 17], [0.66, 0.79, 18, 16],
+        [0.34, 0.63, 16, 18], [0.37, 0.61, 18, 20], [0.41, 0.58, 20, 22], [0.45, 0.59, 16, 18],
+        [0.49, 0.62, 18, 20], [0.53, 0.64, 15, 17], [0.40, 0.49, 14, 26], // small harbor bell tower
+      ];
+      ctx.fillStyle = "#0b1424";
+      houses.forEach(([fx, fy, bw, bh]) => {
+        const px = fx * w, py = fy * h;
+        ctx.fillRect(px - bw / 2, py - bh, bw, bh + 18);
+        ctx.beginPath();
+        ctx.moveTo(px - bw / 2 - 2, py - bh);
+        ctx.lineTo(px, py - bh - 9);
+        ctx.lineTo(px + bw / 2 + 2, py - bh);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Low breakwater stone jetty extending rightwards across foreground cove
+      ctx.fillStyle = "#0a1322";
+      ctx.fillRect(w * 0.60, h * 0.875, w * 0.24, h * 0.055);
+      // Tiny moored vessel masts rising faintly above the quay
+      ctx.strokeStyle = "rgba(18, 30, 50, 0.85)";
+      ctx.lineWidth = 2;
+      [[0.26, 0.84], [0.67, 0.85], [0.73, 0.84]].forEach(([mx, my]) => {
+        ctx.beginPath();
+        ctx.moveTo(w * mx, h * my);
+        ctx.lineTo(w * mx, h * (my - 0.10));
+        ctx.stroke();
+      });
+
+      // Soft warm coastal haze pooling over the terraced village
+      const haze = ctx.createRadialGradient(w * 0.46, h * 0.78, 12, w * 0.46, h * 0.78, 240);
+      haze.addColorStop(0.0, "rgba(255, 156, 78, 0.18)");
+      haze.addColorStop(0.5, "rgba(255, 134, 62, 0.06)");
+      haze.addColorStop(1.0, "rgba(255, 120, 48, 0)");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, w, h);
+
+      applyBottomMistAndSideFeather(ctx, w, h, 0.16, 0.14);
+
+      const silTex = new THREE.CanvasTexture(cv);
+      silTex.colorSpace = THREE.SRGBColorSpace;
+      const silMat = createSoftHorizonSilhouetteMat(silTex, 0.94);
+      silMat.uniforms.uRimCol.value.setHex(0xffa45b);
+      const silW = 42, silH = 12.2, silY = 5.3;
+      const silMesh = new THREE.Mesh(createCurvedPlaneGeo(silW, silH, 28, 0.006), silMat);
+      silMesh.position.y = silY;
+      silMesh.renderOrder = -1;
+      group.add(silMesh);
+
+      // Map tiny warm twinkling harbor lanterns directly onto the curved terraced headland!
+      const lanternUVs = [
+        // Quay & waterline promenade
+        [0.24, 0.86, 1.0], [0.28, 0.85, 0.9], [0.31, 0.84, 1.15], [0.35, 0.83, 0.95], [0.39, 0.84, 1.2],
+        [0.43, 0.84, 1.0], [0.47, 0.83, 1.3], [0.51, 0.85, 1.0], [0.55, 0.85, 1.1], [0.59, 0.86, 1.0],
+        [0.64, 0.865, 1.1], [0.70, 0.868, 0.95], [0.76, 0.87, 1.0], [0.835, 0.868, 1.85], // Pier tip beacon
+        // Mid village terrace
+        [0.30, 0.77, 0.95], [0.33, 0.75, 1.1], [0.36, 0.73, 0.85], [0.39, 0.72, 1.25], [0.43, 0.70, 1.0],
+        [0.47, 0.72, 0.95], [0.50, 0.73, 1.2], [0.53, 0.74, 0.9], [0.57, 0.75, 1.15], [0.61, 0.77, 0.95],
+        [0.65, 0.78, 0.9],
+        // Upper hillside cottages & bell tower
+        [0.34, 0.63, 0.9], [0.37, 0.61, 1.15], [0.41, 0.58, 1.05], [0.45, 0.60, 0.9], [0.48, 0.62, 1.0],
+        [0.52, 0.64, 0.85], [0.40, 0.495, 1.45] // Warm belfry lantern
+      ];
+
+      const lPos = new Float32Array(lanternUVs.length * 3);
+      const lSize = new Float32Array(lanternUVs.length);
+      const lPhase = new Float32Array(lanternUVs.length);
+      const lCol = new Float32Array(lanternUVs.length * 3);
+
+      lanternUVs.forEach(([fx, fy, scale], idx) => {
+        const lx = (fx - 0.5) * silW;
+        const ly = silY + (0.5 - fy) * silH;
+        const lz = -(lx * lx) * 0.006 + 0.25;
+        lPos[idx * 3] = lx;
+        lPos[idx * 3 + 1] = ly;
+        lPos[idx * 3 + 2] = lz;
+        lSize[idx] = 16.0 * scale;
+        lPhase[idx] = idx * 1.73 + Math.random() * 2.5;
+        // Mix warm honey, lantern amber & cozy apricot tones
+        const tint = (idx % 3 === 0) ? [1.0, 0.76, 0.42] : (idx % 3 === 1) ? [1.0, 0.64, 0.34] : [1.0, 0.86, 0.58];
+        lCol[idx * 3] = tint[0];
+        lCol[idx * 3 + 1] = tint[1];
+        lCol[idx * 3 + 2] = tint[2];
+      });
+
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute("position", new THREE.BufferAttribute(lPos, 3));
+      lGeo.setAttribute("aSize", new THREE.BufferAttribute(lSize, 1));
+      lGeo.setAttribute("aPhase", new THREE.BufferAttribute(lPhase, 1));
+      lGeo.setAttribute("aColor", new THREE.BufferAttribute(lCol, 3));
+
+      const lMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uActive: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+        },
+        vertexShader: /* glsl */ `
+          attribute float aSize;
+          attribute float aPhase;
+          attribute vec3 aColor;
+          uniform float uTime;
+          uniform float uActive;
+          uniform float uPixelRatio;
+          varying vec3 vCol;
+          varying float vTw;
+          void main() {
+            vCol = aColor;
+            vTw = 0.62 + 0.38 * sin(uTime * (2.1 + fract(aPhase) * 2.2) + aPhase);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (0.8 + 0.45 * uActive) * (0.85 + 0.25 * vTw) * (58.0 / max(-mv.z, 10.0));
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vCol;
+          varying float vTw;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float glowFall = 1.0 - smoothstep(0.0, 0.5, d);
+            float core = pow(glowFall, 2.6);
+            float halo = pow(glowFall, 1.3) * 0.42;
+            gl_FragColor = vec4(vCol, (core + halo) * vTw);
+          }
+        `
+      });
+      const lanternPts = new THREE.Points(lGeo, lMat);
+      lanternPts.renderOrder = 2;
+      group.add(lanternPts);
+
+      // Soft warm harbor cove mist & subtle lantern shimmer reflecting on calm cove water
+      const coveGlow = createGlowSprite("rgba(255,190,115,0.42)", "rgba(255,126,52,0.16)", 22);
+      coveGlow.position.set(-1.2, 2.2, -0.8);
+      coveGlow.renderOrder = -2;
+      group.add(coveGlow);
+
+      const mist = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: createMistVeilTexture(230, 146, 86, 0.26),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      mist.scale.set(34, 4.4, 1);
+      mist.position.set(-0.5, 0.8, 1.4);
+      mist.renderOrder = 0;
+      group.add(mist);
+
+      let act = 0.0;
+      return {
+        update(dt, now, sTime, isAct) {
+          act += ((isAct ? 1.0 : 0.0) - act) * Math.min(1, dt * 3.8);
+          lMat.uniforms.uTime.value = now * 0.001;
+          lMat.uniforms.uActive.value = act;
+          lMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+          silMat.uniforms.uActive.value = act;
+          coveGlow.material.opacity = 0.22 + act * 0.38;
+          mist.material.opacity = 0.22 + act * 0.32;
+          return 0.65 + act * 0.45;
+        }
+      };
+    }
+
+    const landmarkBuilders = {
+      north: buildNorthLandmark,
+      east: buildEastLandmark,
+      storm: buildStormLandmark,
+      harbor: buildHarborLandmark
+    };
+
+    const beaconRefs = [];
+    HEADINGS.forEach((h) => {
+      const rad = THREE.MathUtils.degToRad(h.angle);
+      const bx = Math.sin(rad) * BEACON_RADIUS;
+      const bz = -Math.cos(rad) * BEACON_RADIUS;
+
+      const group = new THREE.Group();
+      group.position.set(bx, OCEAN_Y - 0.14, bz);
+      // Orient local +Z inward straight toward the compass center
+      group.rotation.y = -rad;
+
+      const controller = landmarkBuilders[h.id](group);
+      scene.add(group);
+
+      beaconRefs.push({
+        group,
+        update: controller.update,
+        color: new THREE.Color(h.color),
+        dir: new THREE.Vector3(Math.sin(rad), 0, -Math.cos(rad))
+      });
+    });
+
+    // ---------- Procedural High-Res Compass Rose Dial Texture ----------
+    function createCompassDialTexture() {
+      const s = 1024;
+      const cv = document.createElement("canvas");
+      cv.width = s; cv.height = s;
+      const ctx = cv.getContext("2d");
+      const cx = s / 2, cy = s / 2;
+
+      ctx.clearRect(0, 0, s, s);
+
+      // Translucent smoked sapphire glass annulus backing so brass typography pops clearly
+      const ringBg = ctx.createRadialGradient(cx, cy, s * 0.28, cx, cy, s * 0.495);
+      ringBg.addColorStop(0.0, "rgba(8, 22, 46, 0.0)");
+      ringBg.addColorStop(0.28, "rgba(10, 26, 54, 0.34)");
+      ringBg.addColorStop(0.84, "rgba(12, 30, 62, 0.56)");
+      ringBg.addColorStop(0.95, "rgba(240, 210, 132, 0.42)");
+      ringBg.addColorStop(1.0, "rgba(240, 210, 132, 0.0)");
+      ctx.fillStyle = ringBg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.492, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Concentric gold hairline rings
+      [0.478, 0.452, 0.392, 0.312].forEach((rf, idx) => {
+        ctx.strokeStyle = idx === 0 || idx === 2 ? "rgba(246, 222, 152, 0.78)" : "rgba(246, 222, 152, 0.36)";
+        ctx.lineWidth = idx === 0 ? 4.5 : idx === 2 ? 2.5 : 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * rf, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Faint inner 8-point filigree star watermark
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 4);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(246, 222, 152, 0.22)" : "rgba(180, 208, 248, 0.14)";
+        ctx.beginPath();
+        ctx.moveTo(0, -(i % 2 === 0 ? s * 0.30 : s * 0.23));
+        ctx.lineTo(s * 0.028, 0);
+        ctx.lineTo(0, -s * 0.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = i % 2 === 0 ? "rgba(148, 114, 52, 0.18)" : "rgba(96, 128, 178, 0.12)";
+        ctx.beginPath();
+        ctx.moveTo(0, -(i % 2 === 0 ? s * 0.30 : s * 0.23));
+        ctx.lineTo(-s * 0.028, 0);
+        ctx.lineTo(0, -s * 0.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 72 degree graduation ticks around outer ring
+      for (let i = 0; i < 72; i++) {
+        const deg = i * 5;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const isCard = deg % 90 === 0;
+        const isMid = deg % 30 === 0;
+        const isTen = deg % 10 === 0;
+        const rIn = s * (isCard ? 0.398 : isMid ? 0.412 : isTen ? 0.428 : 0.438);
+        const rOut = s * 0.452;
+
+        ctx.strokeStyle = isCard
+          ? (deg === 0 ? "#ff6854" : "#f8e2a2")
+          : isMid ? "rgba(248, 226, 162, 0.88)" : "rgba(220, 200, 152, 0.50)";
+        ctx.lineWidth = isCard ? 5.2 : isMid ? 3.2 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+        ctx.lineTo(cx + Math.cos(rad) * rOut, cy + Math.sin(rad) * rOut);
+        ctx.stroke();
+
+        // Subtle degree numerals every 30 deg excluding cardinal letters
+        if (isMid && !isCard) {
+          ctx.save();
+          ctx.translate(cx + Math.cos(rad) * s * 0.354, cy + Math.sin(rad) * s * 0.354);
+          ctx.rotate(rad + Math.PI / 2);
+          ctx.fillStyle = "rgba(242, 222, 168, 0.78)";
+          ctx.font = '600 26px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(deg).padStart(3, "0"), 0, 0);
+          ctx.restore();
+        }
+      }
+
+      // Bold luminous cardinal letters N / E / S / W (North accented crimson-gold!)
+      const cardinals = [
+        ["N", -90, "#ff7d66"],
+        ["E", 0,   "#f9e5aa"],
+        ["S", 90,  "#f9e5aa"],
+        ["W", 180, "#f9e5aa"]
+      ];
+      cardinals.forEach(([txt, aDeg, col]) => {
+        const rad = (aDeg * Math.PI) / 180;
+        const dist = s * 0.352;
+        ctx.save();
+        ctx.translate(cx + Math.cos(rad) * dist, cy + Math.sin(rad) * dist);
+        ctx.shadowColor = txt === "N" ? "rgba(255, 76, 52, 0.75)" : "rgba(0, 0, 0, 0.85)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = col;
+        ctx.font = '700 54px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(txt, 0, 2);
+        ctx.restore();
+      });
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // ---------- Sculpted 3D Faceted Magnetic Needle Geometry ----------
+    function buildNeedleHalf(lengthZ, width, height, signZ) {
+      // signZ = -1 for North (-Z), +1 for South (+Z)
+      const tip = [0, 0, signZ * lengthZ];
+      const u = [0, height, 0];
+      const d = [0, -height, 0];
+      const r = [width, 0, 0];
+      const l = [-width, 0, 0];
+      const back = [0, 0, -signZ * 0.08];
+
+      // Choose triangle winding so face normals strictly point outward
+      const tris = signZ < 0
+        ? [
+            tip, u, r,
+            tip, r, d,
+            tip, d, l,
+            tip, l, u,
+            back, r, u,
+            back, d, r,
+            back, l, d,
+            back, u, l
+          ]
+        : [
+            tip, r, u,
+            tip, d, r,
+            tip, l, d,
+            tip, u, l,
+            back, u, r,
+            back, r, d,
+            back, d, l,
+            back, l, u
+          ];
+
+      const arr = new Float32Array(tris.length * 3);
+      for (let i = 0; i < tris.length; i++) {
+        arr[i * 3] = tris[i][0];
+        arr[i * 3 + 1] = tris[i][1];
+        arr[i * 3 + 2] = tris[i][2];
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // ---------- Floating 3D Brass-Gimbal Glass Sphere Compass ----------
+    const compassRoot = new THREE.Group();
+    compassRoot.position.set(0, 1.38, 0);
+    scene.add(compassRoot);
+
+    // 1. Outer binnacle cradle ring & lower curved keel yoke (rides the wave pitch/roll directly)
+    const cradleRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.60, 0.056, 20, 96),
+      antiqueBrass
+    );
+    cradleRing.rotation.x = Math.PI / 2;
+    compassRoot.add(cradleRing);
+
+    // Inner chamfered accent lip on outer cradle ring
+    const cradleTrim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.545, 0.014, 12, 96),
+      brightBrass
+    );
+    cradleTrim.rotation.x = Math.PI / 2;
+    compassRoot.add(cradleTrim);
+
+    // Lower U-shaped brass mounting yoke cradling the gimbal sphere
+    const yokeArc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.60, 0.048, 16, 64, Math.PI),
+      antiqueBrass
+    );
+    yokeArc.rotation.z = Math.PI;
+    compassRoot.add(yokeArc);
+
+    // Turned brass decorative plummet keel hanging from base of yoke
+    const keelPts = [
+      new THREE.Vector2(0.002, -0.46),
+      new THREE.Vector2(0.052, -0.34),
+      new THREE.Vector2(0.115, -0.18),
+      new THREE.Vector2(0.095, -0.06),
+      new THREE.Vector2(0.145, 0.0),
+      new THREE.Vector2(0.12, 0.06),
+      new THREE.Vector2(0.002, 0.06)
+    ];
+    const keel = new THREE.Mesh(new THREE.LatheGeometry(keelPts, 32), darkBronze);
+    keel.position.y = -1.62;
+    compassRoot.add(keel);
+
+    const keelRing = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.015, 12, 32), brightBrass);
+    keelRing.rotation.x = Math.PI / 2;
+    keelRing.position.y = -1.78;
+    compassRoot.add(keelRing);
+
+    // Machined corner rivet lugs on outer cradle ring (every 45 deg)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.14, 14), darkBronze);
+      lug.position.set(Math.cos(a) * 1.60, 0, Math.sin(a) * 1.60);
+      lug.rotation.z = Math.PI / 2;
+      lug.rotation.y = -a;
+      compassRoot.add(lug);
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), brightBrass);
+      cap.position.set(Math.cos(a) * 1.665, 0, Math.sin(a) * 1.665);
+      compassRoot.add(cap);
+    }
+
+    // East/West outer trunnion pins linking Cradle Ring <-> Outer Gimbal Ring
+    [-1, 1].forEach((s) => {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.24, 16), steelMat);
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(s * 1.50, 0, 0);
+      compassRoot.add(pin);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 18), brightBrass);
+      collar.rotation.z = Math.PI / 2;
+      collar.position.set(s * 1.58, 0, 0);
+      compassRoot.add(collar);
+    });
+
+    // Sliding target heading chevron riding around the outer cradle bezel
+    const targetMarkerGroup = new THREE.Group();
+    const chevronGeo = new THREE.ConeGeometry(0.075, 0.16, 4);
+    chevronGeo.rotateX(Math.PI / 2);
+    const chevronMat = new THREE.MeshStandardMaterial({
+      color: 0xffd572,
+      emissive: 0xffb338,
+      emissiveIntensity: 0.72,
+      metalness: 0.85,
+      roughness: 0.2
+    });
+    const chevronMesh = new THREE.Mesh(chevronGeo, chevronMat);
+    chevronMesh.position.set(0, 0.085, -1.56);
+    targetMarkerGroup.add(chevronMesh);
+    compassRoot.add(targetMarkerGroup);
+
+    // 2. Outer Gimbal Ring (counter-tilts around X axis to oppose wave pitch)
+    const outerGimbal = new THREE.Group();
+    compassRoot.add(outerGimbal);
+
+    const outerGimbalMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.42, 0.036, 18, 96),
+      brightBrass
+    );
+    outerGimbalMesh.rotation.x = Math.PI / 2;
+    outerGimbal.add(outerGimbalMesh);
+
+    // Thin dark bronze collar accents on outer gimbal
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.055, 16), darkBronze);
+      if (i % 2 === 0) boss.rotation.z = Math.PI / 2;
+      else boss.rotation.x = Math.PI / 2;
+      boss.position.set(Math.cos(a) * 1.42, 0, Math.sin(a) * 1.42);
+      outerGimbal.add(boss);
+    }
+
+    // North/South inner trunnion pins linking Outer Gimbal <-> Inner Gimbal
+    [-1, 1].forEach((s) => {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.20, 14), steelMat);
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(0, 0, s * 1.35);
+      outerGimbal.add(pin);
+    });
+
+    // 3. Inner Gimbal Ring & Stabilized Glass Sphere Assembly (counter-tilts around Z axis to oppose wave roll)
+    const innerGimbal = new THREE.Group();
+    outerGimbal.add(innerGimbal);
+
+    const innerGimbalMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.275, 0.030, 16, 88),
+      antiqueBrass
+    );
+    innerGimbalMesh.rotation.x = Math.PI / 2;
+    innerGimbal.add(innerGimbalMesh);
+
+    // Vertical slim meridian bow framing the glass sphere pole-to-pole
+    const meridianRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.225, 0.017, 14, 88),
+      brightBrass
+    );
+    innerGimbal.add(meridianRing);
+
+    // Small pins uniting inner gimbal ring and meridian bow at E/W equator
+    [-1, 1].forEach((s) => {
+      const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.11, 12), brightBrass);
+      lug.rotation.z = Math.PI / 2;
+      lug.position.set(s * 1.25, 0, 0);
+      innerGimbal.add(lug);
+    });
+
+    // Top & bottom domed brass bearing caps crowning the glass sphere poles
+    [-1, 1].forEach((s) => {
+      const capPts = [
+        new THREE.Vector2(0.002, 0.125),
+        new THREE.Vector2(0.038, 0.11),
+        new THREE.Vector2(0.048, 0.068),
+        new THREE.Vector2(0.145, 0.042),
+        new THREE.Vector2(0.185, 0.0),
+        new THREE.Vector2(0.16, -0.025),
+        new THREE.Vector2(0.002, -0.025)
+      ];
+      const cap = new THREE.Mesh(new THREE.LatheGeometry(capPts, 32), brightBrass);
+      cap.position.y = s * 1.185;
+      if (s < 0) cap.rotation.x = Math.PI;
+      innerGimbal.add(cap);
+    });
+
+    // Central brushed-steel vertical axis spire anchoring the magnetic needle
+    const axisSpire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 2.34, 16),
+      steelMat
+    );
+    innerGimbal.add(axisSpire);
+
+    // Etched horizontal compass rose dial inside the glass sphere
+    const dialTex = createCompassDialTexture();
+    const dialPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.26, 2.26),
+      new THREE.MeshBasicMaterial({
+        map: dialTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    dialPlane.rotation.x = -Math.PI / 2;
+    dialPlane.position.y = -0.035;
+    dialPlane.renderOrder = 1;
+    innerGimbal.add(dialPlane);
+
+    // Subtle 3D cardinal diamond pips around the inner brass dial rim
+    [
+      { a: 0, col: 0xff5a46 },
+      { a: 90, col: 0xf4d88c },
+      { a: 180, col: 0xf4d88c },
+      { a: 270, col: 0xf4d88c }
+    ].forEach(({ a, col }) => {
+      const rd = THREE.MathUtils.degToRad(a);
+      const pip = new THREE.Mesh(
+        new THREE.OctahedronGeometry(a === 0 ? 0.044 : 0.031, 0),
+        new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: a === 0 ? 0xe03220 : 0x8f6b24,
+          emissiveIntensity: a === 0 ? 0.85 : 0.28,
+          metalness: 0.72,
+          roughness: 0.2
+        })
+      );
+      pip.position.set(Math.sin(rd) * 1.07, -0.01, -Math.cos(rd) * 1.07);
+      pip.scale.set(0.85, 0.55, 1.35);
+      pip.rotation.y = -rd;
+      innerGimbal.add(pip);
+    });
+
+    // 4. Sculpted 3D Crimson & Champagne-Gold Magnetic Needle
+    const needleGroup = new THREE.Group();
+    needleGroup.position.y = 0.025;
+    innerGimbal.add(needleGroup);
+
+    const crimsonNeedleMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe32920,
+      emissive: 0xb81a12,
+      emissiveIntensity: 0.62,
+      metalness: 0.48,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      flatShading: true
+    });
+
+    const goldTailMat = new THREE.MeshStandardMaterial({
+      color: 0xf3e1b4,
+      emissive: 0x3b2c10,
+      emissiveIntensity: 0.22,
+      metalness: 0.88,
+      roughness: 0.22,
+      flatShading: true
+    });
+
+    const northBlade = new THREE.Mesh(buildNeedleHalf(0.95, 0.105, 0.056, -1), crimsonNeedleMat);
+    const southBlade = new THREE.Mesh(buildNeedleHalf(0.76, 0.088, 0.044, 1), goldTailMat);
+    needleGroup.add(northBlade, southBlade);
+
+    // Fine glowing gold spine filament along the top ridge of the north needle
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.88), brightBrass);
+    spine.position.set(0, 0.036, -0.45);
+    spine.rotation.x = -0.056;
+    needleGroup.add(spine);
+
+    // Glowing tip spark at the crimson north pointer
+    const tipSpark = createGlowSprite("rgba(255,212,188,0.95)", "rgba(255,66,42,0.55)", 0.34);
+    tipSpark.position.set(0, 0.0, -0.95);
+    needleGroup.add(tipSpark);
+
+    // Turned jewelled brass central pivot hub wrapping the steel spire
+    const hubPts = [
+      new THREE.Vector2(0.025, -0.075),
+      new THREE.Vector2(0.115, -0.068),
+      new THREE.Vector2(0.155, -0.022),
+      new THREE.Vector2(0.155, 0.028),
+      new THREE.Vector2(0.108, 0.072),
+      new THREE.Vector2(0.042, 0.095),
+      new THREE.Vector2(0.025, 0.095)
+    ];
+    const hubMesh = new THREE.Mesh(new THREE.LatheGeometry(hubPts, 32), brightBrass);
+    needleGroup.add(hubMesh);
+
+    const jewelRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.105, 0.012, 12, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffb36b })
+    );
+    jewelRing.rotation.x = Math.PI / 2;
+    jewelRing.position.y = 0.076;
+    needleGroup.add(jewelRing);
+
+    // Bearing-lock expanding pulse halo & golden bezel shimmer ring on magnetic lock-on
+    const pulseMat = new THREE.MeshBasicMaterial({
+      color: 0xf6df9e,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const pulseRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.024, 12, 96), pulseMat);
+    pulseRing.rotation.x = Math.PI / 2;
+    innerGimbal.add(pulseRing);
+
+    const bezelShimmerMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uPulse: { value: 0 },
+        uProgress: { value: 0 },
+        uTargetRad: { value: 0 }
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uPulse;
+        uniform float uProgress;
+        uniform float uTargetRad;
+        varying vec3 vLocalPos;
+        void main() {
+          // Torus lies in XY before rotation.x = PI/2, angle around bezel matches heading
+          float ang = atan(vLocalPos.y, vLocalPos.x);
+          float dAng = abs(atan(sin(ang - uTargetRad), cos(ang - uTargetRad))) / 3.14159265;
+          // Symmetrical dual golden shimmer wave racing gently around the brass bezel
+          float wArg = (dAng - uProgress) * 5.0;
+          float wave = exp(-(wArg * wArg));
+          float ringGlow = 0.36 + 0.64 * wave;
+          vec3 col = mix(vec3(0.95, 0.76, 0.36), vec3(1.0, 0.94, 0.72), wave);
+          gl_FragColor = vec4(col, uPulse * ringGlow * 0.78);
+        }
+      `
+    });
+    const bezelShimmerRing = new THREE.Mesh(new THREE.TorusGeometry(1.60, 0.088, 16, 128), bezelShimmerMat);
+    bezelShimmerRing.rotation.x = Math.PI / 2;
+    compassRoot.add(bezelShimmerRing);
+
+    // 5. Optical Glass Sphere Shell (back refraction glaze + glossy physical coat + Fresnel rim shader)
+    const sphereBack = new THREE.Mesh(
+      new THREE.SphereGeometry(1.175, 48, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0x0b2548,
+        transparent: true,
+        opacity: 0.11,
+        side: THREE.BackSide,
+        depthWrite: false
+      })
+    );
+    sphereBack.renderOrder = 0;
+    innerGimbal.add(sphereBack);
+
+    const sphereGlass = new THREE.Mesh(
+      new THREE.SphereGeometry(1.18, 64, 48),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd8ecff,
+        transparent: true,
+        opacity: 0.12,
+        roughness: 0.045,
+        metalness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.035,
+        reflectivity: 1.0,
+        envMapIntensity: 2.35,
+        depthWrite: false
+      })
+    );
+    sphereGlass.renderOrder = 3;
+    innerGimbal.add(sphereGlass);
+
+    const glassRimMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uMoonDir: { value: MOON_DIR.clone() },
+        uTint: { value: new THREE.Color(0x9dd5ff) }
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uMoonDir;
+        uniform vec3 uTint;
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 N = normalize(vNormalW);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uMoonDir);
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+          // Crisp optical glass crescent rim sheen toward the moon
+          float mSpec = pow(max(dot(reflect(-L, N), V), 0.0), 38.0);
+          float keyFill = pow(max(dot(reflect(-normalize(vec3(-0.7, 0.5, 0.55)), N), V), 0.0), 18.0);
+          vec3 col = uTint * fres * 0.62 + vec3(0.92, 0.96, 1.0) * mSpec * 0.95 + vec3(0.98, 0.88, 0.68) * keyFill * 0.30;
+          float alpha = clamp(fres * 0.62 + mSpec * 0.72 + keyFill * 0.22, 0.0, 0.88);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const sphereRim = new THREE.Mesh(new THREE.SphereGeometry(1.186, 64, 48), glassRimMat);
+    sphereRim.renderOrder = 4;
+    innerGimbal.add(sphereRim);
+
+    // Subtle atmospheric moonlight mote particles drifting gently over the water near the compass
+    function createSeaMotes() {
+      const count = 110;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 2.6 + Math.random() * 14;
+        pos[i * 3] = Math.cos(a) * r;
+        pos[i * 3 + 1] = OCEAN_Y + 0.35 + Math.random() * 5.2;
+        pos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xbcd8ff,
+        size: 0.065,
+        transparent: true,
+        opacity: 0.36,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      return new THREE.Points(geo, mat);
+    }
+    const seaMotes = createSeaMotes();
+    scene.add(seaMotes);
+
+    // ---------- Interaction & Control Wiring ----------
+    function selectHeading(idx, silent = false) {
+      const changed = idx !== activeIdx;
+      activeIdx = idx;
+      const h = HEADINGS[idx];
+      targetAngle = h.angle;
+      clickPulse = silent ? 0.0 : 0.42;
+      lockPulse = 0.0;
+      lockSettle = 0.0;
+      settleElapsed = 0.0;
+      awaitingLock = !silent || changed;
+
+      chipEls.forEach((btn, i) => btn.classList.toggle("active", i === idx));
+      destLbl.textContent = h.name;
+      oceanMat.uniforms.uBeaconDir.value.copy(beaconRefs[idx].dir);
+      oceanMat.uniforms.uBeaconColor.value.copy(beaconRefs[idx].color);
+      baseChevronColor.setHex(h.color);
+      chevronMat.color.copy(baseChevronColor);
+      chevronMat.emissive.copy(baseChevronColor);
+
+      if (!silent) playLockChime(h.id === "storm");
+    }
+
+    chipEls.forEach((btn) => {
+      btn.addEventListener("click", () => selectHeading(Number(btn.dataset.i)));
+    });
+
+    swellRng.addEventListener("input", () => {
+      swell = Number(swellRng.value);
+      swellVal.textContent = `${swellLabel(swell)} · ${swell.toFixed(1)}`;
+    });
+
+    resetBtn.addEventListener("click", () => {
+      swell = 1.0;
+      swellRng.value = "1.0";
+      swellVal.textContent = `Calm · 1.0`;
+      selectHeading(0, true);
+      resetFromPos.copy(camera.position);
+      resetFromTarget.copy(controls.target);
+      resetLerp = 1.0;
+    });
+
+    // Subtle initial bearing presentation: start slightly offset so needle settles live into North!
+    needleAngle = 332;
+    needleVel = 0;
+    selectHeading(0, true);
+    lockPulse = 0.0;
+    lockSettle = 0.0;
+    awaitingLock = false;
+
+    // ---------- Resize Handler ----------
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      stars.mat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+    }
+    window.addEventListener("resize", onResize);
+
+    // ---------- Animation Loop ----------
+    let lastTs = performance.now();
+    let stormMix = 0;
+    let lastBrgText = "";
+    let outerTiltX = 0, innerTiltZ = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+
+      swellSmooth += (swell - swellSmooth) * Math.min(1, dt * 4.5);
+      const waveRate = 0.65 + swellSmooth * 0.65;
+      simTime += dt * waveRate;
+
+      // Smooth storm sky shift when Storm heading is locked
+      const targetStorm = HEADINGS[activeIdx].id === "storm" ? 1.0 : 0.0;
+      stormMix += (targetStorm - stormMix) * Math.min(1, dt * 1.8);
+
+      // Update shaders
+      skyMat.uniforms.uTime.value = simTime;
+      skyMat.uniforms.uStormMix.value = stormMix;
+      stars.mat.uniforms.uTime.value = now * 0.001;
+      oceanMat.uniforms.uTime.value = simTime;
+      oceanMat.uniforms.uSwell.value = swellSmooth;
+
+      // Buoyant heave & wave-driven pitch/roll on the floating outer brass cradle
+      const heave = (Math.sin(simTime * 1.12) * 0.11 + Math.sin(simTime * 0.63 + 1.4) * 0.06) * swellSmooth;
+      const wavePitch = (Math.sin(simTime * 0.85 + 0.5) * 0.095 + Math.cos(simTime * 1.42) * 0.032) * swellSmooth;
+      const waveRoll = (Math.cos(simTime * 0.72 + 1.1) * 0.105 + Math.sin(simTime * 1.28) * 0.035) * swellSmooth;
+
+      compassRoot.position.y = 1.38 + heave;
+      compassRoot.rotation.x = wavePitch;
+      compassRoot.rotation.z = waveRoll;
+
+      // Nested brass gimbal rings counter-tilt dynamically to stabilize the glass sphere!
+      const targetCounterX = -wavePitch * 0.90 + Math.sin(simTime * 1.55) * 0.015 * swellSmooth;
+      const targetCounterZ = -waveRoll * 0.92 + Math.cos(simTime * 1.38) * 0.015 * swellSmooth;
+      outerTiltX += (targetCounterX - outerTiltX) * Math.min(1, dt * 5.2);
+      innerTiltZ += (targetCounterZ - innerTiltZ) * Math.min(1, dt * 5.6);
+      outerGimbal.rotation.x = outerTiltX;
+      innerGimbal.rotation.z = innerTiltZ;
+
+      // Underdamped magnetic needle physics (realistic overshoot + wave-driven magnetic tremor)
+      let diff = targetAngle - needleAngle;
+      while (diff > 180) diff -= 360;
+      while (diff < -180) diff += 360;
+
+      const stiffness = 19.5;
+      const damping = 3.1; // intentionally underdamped for believable magnetic overshoot!
+      const tremorScale = HEADINGS[activeIdx].tremor * (0.45 + swellSmooth * 0.55);
+      const perturbation = (Math.sin(simTime * 2.7) * 0.9 + Math.sin(simTime * 6.1) * 0.35) * tremorScale;
+
+      needleVel += (diff * stiffness - needleVel * damping) * dt;
+      needleAngle += needleVel * dt;
+      const displayedAngle = needleAngle + perturbation;
+      needleGroup.rotation.y = -THREE.MathUtils.degToRad(displayedAngle);
+
+      // Glide target chevron smoothly around outer bezel
+      let mDiff = targetAngle - markerAngle;
+      while (mDiff > 180) mDiff -= 360;
+      while (mDiff < -180) mDiff += 360;
+      markerAngle += mDiff * Math.min(1, dt * 9.0);
+      targetMarkerGroup.rotation.y = -THREE.MathUtils.degToRad(markerAngle);
+
+      // Keep local needle point light moving beneath crimson north tip (+ warm lock-on gold pulse)
+      if (awaitingLock) {
+        settleElapsed += dt;
+        if (settleElapsed > 0.45 && Math.abs(diff) < 3.2 && Math.abs(needleVel) < 14.0) {
+          awaitingLock = false;
+          lockSettle = 1.0;
+          lockPulse = 1.0;
+        }
+      }
+      if (clickPulse > 0.001) clickPulse = Math.max(0, clickPulse - dt * 2.2);
+      if (lockSettle > 0.001) lockSettle = Math.max(0, lockSettle - dt * 1.15);
+      const settleEnv = Math.pow(lockSettle, 1.8);
+
+      const nRad = THREE.MathUtils.degToRad(displayedAngle);
+      needleGlowLight.position.set(
+        Math.sin(nRad) * 0.65,
+        compassRoot.position.y + 0.18,
+        -Math.cos(nRad) * 0.65
+      );
+      tmpLightCol.copy(CRIMSON_GLOW_COL).lerp(GOLD_LOCK_COL, settleEnv * 0.85);
+      needleGlowLight.color.copy(tmpLightCol);
+      needleGlowLight.intensity = 0.78 + 0.18 * Math.sin(now * 0.0045) + settleEnv * 0.92;
+
+      // Subtle tactile golden glow surge on needle, jewel hub, tip spark & target chevron on lock-on
+      crimsonNeedleMat.emissiveIntensity = 0.62 + settleEnv * 0.55;
+      goldTailMat.emissiveIntensity = 0.22 + settleEnv * 0.82;
+      const sparkScale = 0.34 + settleEnv * 0.26;
+      tipSpark.scale.set(sparkScale, sparkScale, 1);
+      tmpEmissiveCol.copy(baseChevronColor).lerp(GOLD_LOCK_COL, settleEnv * 0.88);
+      chevronMat.emissive.copy(tmpEmissiveCol);
+      chevronMat.emissiveIntensity = 0.72 + settleEnv * 1.15 + clickPulse * 0.45;
+
+      // Update live bearing readout without thrashing DOM text unnecessarily
+      const brgTxt = formatBearing(displayedAngle);
+      if (brgTxt !== lastBrgText) {
+        brgOut.textContent = brgTxt;
+        lastBrgText = brgTxt;
+      }
+
+      // Bearing-lock expanding inner pulse ring (subtle on click, golden shimmer on settle!)
+      if (lockPulse > 0.001) {
+        lockPulse = Math.max(0, lockPulse - dt * 1.25);
+        const expand = 1.0 + (1.0 - lockPulse) * 0.46;
+        pulseRing.scale.set(expand, expand, expand);
+        pulseMat.opacity = lockPulse * lockPulse * 0.76;
+      } else if (clickPulse > 0.001) {
+        const cProg = 1.0 - clickPulse / 0.42;
+        const expand = 1.0 + cProg * 0.20;
+        pulseRing.scale.set(expand, expand, expand);
+        pulseMat.opacity = clickPulse * 0.48;
+      } else {
+        pulseMat.opacity = 0;
+      }
+
+      // Golden shimmer wave gliding symmetrically around the outer brass bezel upon lock-on
+      bezelShimmerMat.uniforms.uPulse.value = settleEnv;
+      bezelShimmerMat.uniforms.uProgress.value = 1.0 - lockSettle;
+      // Rotate target heading angle into pre-rotated torus XY space so wave starts at chevron
+      bezelShimmerMat.uniforms.uTargetRad.value = THREE.MathUtils.degToRad(targetAngle) - Math.PI * 0.5;
+
+      // Animate atmospheric horizon landmarks & sync active reflection intensity on water
+      let activeOceanIntensity = 1.0;
+      beaconRefs.forEach((b, i) => {
+        const isAct = i === activeIdx;
+        const inten = b.update(dt, now, simTime, isAct);
+        if (isAct) activeOceanIntensity = inten;
+      });
+      oceanMat.uniforms.uBeaconIntensity.value += (activeOceanIntensity - oceanMat.uniforms.uBeaconIntensity.value) * Math.min(1, dt * 8.0);
+
+      // Drift ambient moonlit sea mist motes softly
+      seaMotes.rotation.y = now * 0.000035 * (0.6 + swellSmooth * 0.4);
+      seaMotes.position.y = Math.sin(simTime * 0.45) * 0.14;
+
+      // Smooth camera reset glide
+      if (resetLerp > 0) {
+        resetLerp = Math.max(0, resetLerp - dt * 2.1);
+        const t = 1 - Math.pow(resetLerp, 3);
+        camera.position.lerpVectors(resetFromPos, HERO_CAM_POS, t);
+        controls.target.lerpVectors(resetFromTarget, HERO_TARGET, t);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame((ts) => {
+      lastTs = ts;
+      animate(ts);
+      setTimeout(() => loaderEl.classList.add("hide"), 140);
+    });
+  </script>
+</body>
+</html>

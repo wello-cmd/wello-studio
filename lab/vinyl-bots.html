@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>3D Bots — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html" class="active">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Raymarched Vinyl Toy Studio</span>
+    <h1>3D Bots</h1>
+    <p>Four original 3D vinyl companions with live eye tracking, blinking, soft studio shadows, and squash-bounce physics. Drag to spin 360&deg; or click to bounce.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Character</span><b id="charLbl">Bot</b></div>
+      <div class="chip-row" id="chars">
+        <button class="chip active" data-c="0">Bot</button>
+        <button class="chip" data-c="1">Mochi</button>
+        <button class="chip" data-c="2">Astro</button>
+        <button class="chip" data-c="3">Bunny</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Finish</span><b id="matLbl">Vinyl</b></div>
+      <div class="chip-row" id="mats">
+        <button class="chip active" data-m="0">Vinyl</button>
+        <button class="chip" data-m="1">Clay</button>
+        <button class="chip" data-m="2">Chrome</button>
+        <button class="chip" data-m="3">Glass</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="spinBtn" style="width:94px">Auto-spin</button>
+      <button type="button" class="action-btn" id="jumpBtn" style="flex:1">Bounce / Wave</button>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl", { antialias: true });
+
+    const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 u_res, u_look;
+      uniform float u_t, u_char, u_mat, u_yaw, u_pitch, u_jump, u_squash, u_blink;
+      uniform vec3 u_c1, u_c2;
+
+      mat2 rot(float a){ float s=sin(a), c=cos(a); return mat2(c,-s,s,c); }
+      float smin(float a, float b, float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
+      vec2 u2(vec2 a, vec2 b){ return (a.x < b.x) ? a : b; }
+
+      float sdSphere(vec3 p, float r){ return length(p) - r; }
+      float sdRoundBox(vec3 p, vec3 b, float r){
+        vec3 q = abs(p) - b;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+      }
+      float sdCapsule(vec3 p, vec3 a, vec3 b, float r){
+        vec3 pa = p - a, ba = b - a;
+        float h = clamp(dot(pa, ba)/dot(ba, ba), 0.0, 1.0);
+        return length(pa - ba*h) - r;
+      }
+      float sdEllipsoid(vec3 p, vec3 r){
+        float k0 = length(p/r);
+        float k1 = length(p/(r*r));
+        return k0*(k0-1.0)/k1;
+      }
+      float sdCylinder(vec3 p, float h, float r){
+        vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+        return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+      }
+
+      // Material IDs: 0 floor, 1 primary body, 2 dark glossy visor, 3 glowing eye/accent, 4 soft trim
+      vec2 mapChar(vec3 p){
+        vec2 res = vec2(p.y + 0.92, 0.0); // Seamless studio sweep floor
+
+        // Apply jump + volume-preserving squash & stretch
+        p.y -= u_jump;
+        float sqY = 1.0 + u_squash;
+        float sqXZ = 1.0 / sqrt(max(0.5, sqY));
+        vec3 q = vec3(p.x / sqXZ, (p.y + 0.92) / sqY - 0.92, p.z / sqXZ);
+
+        // Idle gentle breathing bob + head look toward cursor
+        float bob = sin(u_t * 2.2) * 0.04;
+        float wave = sin(u_t * 2.2) * 0.08 + u_jump * 0.7;
+        vec3 h = q - vec3(0.0, 0.34 + bob, 0.0);
+        h.xz *= rot(u_look.x * 0.34);
+        h.yz *= rot(-u_look.y * 0.22);
+
+        float eyeOpen = max(0.015, u_blink);
+        vec2 eyeShift = vec2(u_look.x * 0.075, u_look.y * 0.048);
+
+        if (u_char < 0.5) {
+          // ===== 0: BOT (Dieter-Rams monitor desk robot) =====
+          float head = sdRoundBox(h, vec3(0.54, 0.40, 0.40), 0.22); // extends to z = +0.62
+          float earL = sdCylinder((h - vec3(-0.76, 0.0, 0.0)).yxz, 0.07, 0.19);
+          float earR = sdCylinder((h - vec3( 0.76, 0.0, 0.0)).yxz, 0.07, 0.19);
+          float stem = sdCapsule(h, vec3(0.0, 0.48, 0.0), vec3(0.0, 0.80, 0.0), 0.04);
+          float tip = sdSphere(h - vec3(0.0, 0.88, 0.0), 0.115);
+
+          // Glossy dark curved visor proud of head face (+0.62 -> +0.695)
+          float visor = sdRoundBox(h - vec3(0.0, 0.02, 0.58), vec3(0.41, 0.26, 0.045), 0.07);
+
+          // Warm glowing pill eyes proud of visor (+0.695 -> +0.73)
+          vec3 eL = h - vec3(-0.175 + eyeShift.x, 0.03 + eyeShift.y, 0.675);
+          vec3 eR = h - vec3( 0.175 + eyeShift.x, 0.03 + eyeShift.y, 0.675);
+          float eyes = min(
+            sdRoundBox(eL, vec3(0.052, 0.105 * eyeOpen, 0.02), 0.035),
+            sdRoundBox(eR, vec3(0.052, 0.105 * eyeOpen, 0.02), 0.035)
+          );
+
+          float body = sdRoundBox(q - vec3(0.0, -0.44 + bob * 0.55, 0.0), vec3(0.32, 0.26, 0.28), 0.18);
+          float chestBadge = sdCylinder((q - vec3(0.0, -0.41 + bob * 0.55, 0.455)).xzy, 0.025, 0.088);
+          float armL = sdCapsule(q, vec3(-0.48, -0.34 + bob * 0.5, 0.02), vec3(-0.66, -0.58 + wave * 0.8, 0.12), 0.105);
+          float armR = sdCapsule(q, vec3( 0.48, -0.34 + bob * 0.5, 0.02), vec3( 0.66, -0.58 - wave * 0.8, 0.12), 0.105);
+          float footL = sdRoundBox(q - vec3(-0.18, -0.805, 0.04), vec3(0.11, 0.06, 0.16), 0.055);
+          float footR = sdRoundBox(q - vec3( 0.18, -0.805, 0.04), vec3(0.11, 0.06, 0.16), 0.055);
+
+          float shell = min(head, smin(body, min(footL, footR), 0.08));
+          shell = min(shell, min(armL, armR));
+          res = u2(res, vec2(shell, 1.0));
+          res = u2(res, vec2(min(min(earL, earR), stem), 4.0));
+          res = u2(res, vec2(visor, 2.0));
+          res = u2(res, vec2(min(min(eyes, tip), chestBadge), 3.0));
+
+        } else if (u_char < 1.5) {
+          // ===== 1: MOCHI (plump glossy cat companion) =====
+          float head = sdEllipsoid(h, vec3(0.68, 0.56, 0.58));
+          // Sculpted rounded triangular cat ears
+          vec3 elP = h - vec3(-0.42, 0.48, 0.02); elP.xy *= rot(0.32);
+          vec3 erP = h - vec3( 0.42, 0.48, 0.02); erP.xy *= rot(-0.32);
+          float earL = sdCapsule(elP, vec3(0.0, -0.1, 0.0), vec3(0.0, 0.24, 0.0), 0.17);
+          float earR = sdCapsule(erP, vec3(0.0, -0.1, 0.0), vec3(0.0, 0.24, 0.0), 0.17);
+          head = smin(head, min(earL, earR), 0.10);
+
+          float body = sdEllipsoid(q - vec3(0.0, -0.45 + bob * 0.55, 0.0), vec3(0.45, 0.36, 0.40));
+          float pawL = sdSphere(q - vec3(-0.44, -0.56 + bob * 0.4, 0.22), 0.12);
+          float pawR = sdSphere(q - vec3( 0.44, -0.56 + bob * 0.4, 0.22), 0.12);
+          float tail = sdCapsule(q, vec3(0.0, -0.62, -0.34), vec3(sin(u_t*2.6)*0.24, -0.34, -0.66), 0.09);
+          float footL = sdEllipsoid(q - vec3(-0.20, -0.82, 0.10), vec3(0.14, 0.09, 0.19));
+          float footR = sdEllipsoid(q - vec3( 0.20, -0.82, 0.10), vec3(0.14, 0.09, 0.19));
+          float shell = smin(smin(head, body, 0.12), min(min(pawL, pawR), tail), 0.08);
+          shell = smin(shell, min(footL, footR), 0.06);
+
+          float innerL = sdSphere(elP - vec3(0.0, 0.12, 0.12), 0.085);
+          float innerR = sdSphere(erP - vec3(0.0, 0.12, 0.12), 0.085);
+          float cheekL = sdSphere(h - vec3(-0.34, -0.09, 0.49), 0.085);
+          float cheekR = sdSphere(h - vec3( 0.34, -0.09, 0.49), 0.085);
+          float nose = sdSphere(h - vec3(0.0, -0.05, 0.57), 0.048);
+
+          vec3 eL = h - vec3(-0.22 + eyeShift.x, 0.04 + eyeShift.y, 0.53);
+          vec3 eR = h - vec3( 0.22 + eyeShift.x, 0.04 + eyeShift.y, 0.53);
+          float eyes = min(
+            sdRoundBox(eL, vec3(0.042, 0.095 * eyeOpen, 0.04), 0.036),
+            sdRoundBox(eR, vec3(0.042, 0.095 * eyeOpen, 0.04), 0.036)
+          );
+
+          res = u2(res, vec2(shell, 1.0));
+          res = u2(res, vec2(min(min(innerL, innerR), min(cheekL, cheekR)), 4.0));
+          res = u2(res, vec2(eyes, 2.0));
+          res = u2(res, vec2(nose, 3.0));
+
+        } else if (u_char < 2.5) {
+          // ===== 2: ASTRO (chunky mini-astronaut) =====
+          float helmet = sdSphere(h, 0.62);
+          float rim = sdCylinder((h - vec3(0.0, -0.34, 0.0)), 0.10, 0.48);
+          float earL = sdCylinder((h - vec3(-0.62, 0.0, 0.0)).yxz, 0.08, 0.18);
+          float earR = sdCylinder((h - vec3( 0.62, 0.0, 0.0)).yxz, 0.08, 0.18);
+          float visor = sdEllipsoid(h - vec3(0.0, 0.02, 0.22), vec3(0.49, 0.40, 0.45));
+
+          float pack = sdRoundBox(q - vec3(0.0, -0.26 + bob * 0.5, -0.44), vec3(0.30, 0.34, 0.16), 0.10);
+          float body = sdRoundBox(q - vec3(0.0, -0.42 + bob * 0.5, 0.0), vec3(0.36, 0.30, 0.30), 0.18);
+          float armL = sdCapsule(q, vec3(-0.46, -0.28 + bob * 0.5, 0.04), vec3(-0.64, -0.52 + wave * 0.7, 0.14), 0.125);
+          float armR = sdCapsule(q, vec3( 0.46, -0.28 + bob * 0.5, 0.04), vec3( 0.64, -0.52 - wave * 0.7, 0.14), 0.125);
+          float footL = sdRoundBox(q - vec3(-0.19, -0.81, 0.06), vec3(0.13, 0.09, 0.19), 0.07);
+          float footR = sdRoundBox(q - vec3( 0.19, -0.81, 0.06), vec3(0.13, 0.09, 0.19), 0.07);
+
+          vec3 eL = h - vec3(-0.16 + eyeShift.x, 0.04 + eyeShift.y, 0.64);
+          vec3 eR = h - vec3( 0.16 + eyeShift.x, 0.04 + eyeShift.y, 0.64);
+          float eyes = min(
+            sdRoundBox(eL, vec3(0.045, 0.08 * eyeOpen, 0.03), 0.03),
+            sdRoundBox(eR, vec3(0.045, 0.08 * eyeOpen, 0.03), 0.03)
+          );
+
+          float shell = min(min(helmet, pack), smin(body, min(footL, footR), 0.06));
+          shell = smin(shell, min(armL, armR), 0.06);
+          res = u2(res, vec2(shell, 1.0));
+          res = u2(res, vec2(min(rim, min(earL, earR)), 4.0));
+          res = u2(res, vec2(visor, 2.0));
+          res = u2(res, vec2(eyes, 3.0));
+
+        } else {
+          // ===== 3: BUNNY (soft floppy-eared vinyl buddy) =====
+          float head = sdEllipsoid(h, vec3(0.58, 0.52, 0.52));
+          vec3 elP = h - vec3(-0.26, 0.56, -0.02); elP.xy *= rot(0.24 + sin(u_t*1.8)*0.05);
+          vec3 erP = h - vec3( 0.26, 0.56, -0.02); erP.xy *= rot(-0.24 - sin(u_t*1.8)*0.05);
+          float earL = sdCapsule(elP, vec3(0.0, 0.0, 0.0), vec3(0.0, 0.48, 0.0), 0.145);
+          float earR = sdCapsule(erP, vec3(0.0, 0.0, 0.0), vec3(0.0, 0.48, 0.0), 0.145);
+          head = smin(head, min(earL, earR), 0.10);
+
+          float innerL = sdCapsule(elP, vec3(0.0, 0.08, 0.11), vec3(0.0, 0.42, 0.11), 0.06);
+          float innerR = sdCapsule(erP, vec3(0.0, 0.08, 0.11), vec3(0.0, 0.42, 0.11), 0.06);
+
+          float body = sdEllipsoid(q - vec3(0.0, -0.42 + bob * 0.5, 0.0), vec3(0.46, 0.42, 0.42));
+          float belly = sdEllipsoid(q - vec3(0.0, -0.44 + bob * 0.5, 0.26), vec3(0.27, 0.25, 0.18));
+          float armL = sdCapsule(q, vec3(-0.42, -0.32 + bob * 0.4, 0.06), vec3(-0.62, -0.48 + wave * 0.9, 0.16), 0.11);
+          float armR = sdCapsule(q, vec3( 0.42, -0.32 + bob * 0.4, 0.06), vec3( 0.62, -0.48 - wave * 0.9, 0.16), 0.11);
+          float tail = sdSphere(q - vec3(0.0, -0.60, -0.42), 0.15);
+          float footL = sdEllipsoid(q - vec3(-0.20, -0.82, 0.12), vec3(0.14, 0.09, 0.20));
+          float footR = sdEllipsoid(q - vec3( 0.20, -0.82, 0.12), vec3(0.14, 0.09, 0.20));
+
+          float shell = smin(head, body, 0.14);
+          shell = smin(shell, min(armL, armR), 0.08);
+          shell = smin(shell, min(footL, footR), 0.06);
+
+          vec3 eL = h - vec3(-0.19 + eyeShift.x, 0.04 + eyeShift.y, 0.48);
+          vec3 eR = h - vec3( 0.19 + eyeShift.x, 0.04 + eyeShift.y, 0.48);
+          float eyes = min(
+            sdRoundBox(eL, vec3(0.04, 0.085 * eyeOpen, 0.04), 0.032),
+            sdRoundBox(eR, vec3(0.04, 0.085 * eyeOpen, 0.04), 0.032)
+          );
+          float nose = sdSphere(h - vec3(0.0, -0.05, 0.525), 0.044);
+
+          res = u2(res, vec2(shell, 1.0));
+          res = u2(res, vec2(min(min(innerL, innerR), min(belly, tail)), 4.0));
+          res = u2(res, vec2(eyes, 2.0));
+          res = u2(res, vec2(nose, 3.0));
+        }
+        return res;
+      }
+
+      vec3 calcNormal(vec3 p){
+        vec2 e = vec2(0.0025, -0.0025);
+        return normalize(
+          e.xyy*mapChar(p+e.xyy).x + e.yyx*mapChar(p+e.yyx).x +
+          e.yxy*mapChar(p+e.yxy).x + e.xxx*mapChar(p+e.xxx).x
+        );
+      }
+
+      float softShadow(vec3 ro, vec3 rd){
+        float res = 1.0, t = 0.04;
+        for(int i=0; i<22; i++){
+          float h = mapChar(ro + rd * t).x;
+          res = min(res, 7.5 * h / t);
+          t += clamp(h, 0.04, 0.25);
+          if (res < 0.02 || t > 4.2) break;
+        }
+        return clamp(res, 0.0, 1.0);
+      }
+
+      float calcAO(vec3 p, vec3 n){
+        float occ = 0.0, sca = 1.0;
+        for(int i=1; i<=4; i++){
+          float h = 0.06 * float(i);
+          float d = mapChar(p + n * h).x;
+          occ += (h - d) * sca;
+          sca *= 0.65;
+        }
+        return clamp(1.0 - 1.9 * occ, 0.0, 1.0);
+      }
+
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+        // Camera orbit around character — pulled back so tall ears & jumps clear top nav
+        vec3 ro = vec3(0.0, 0.52, 5.95);
+        ro.yz *= rot(-u_pitch);
+        ro.xz *= rot(-u_yaw);
+        vec3 ta = vec3(0.0, 0.16, 0.0);
+        vec3 ww = normalize(ta - ro);
+        vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+        vec3 vv = cross(uu, ww);
+        vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.72 * ww);
+
+        vec3 bg = vec3(0.082, 0.082, 0.088);
+        bg += mix(u_c1, u_c2, 0.45) * exp(-length(uv - vec2(0.0, 0.08)) * 2.1) * 0.14;
+
+        float t = 0.0, mat = -1.0;
+        for(int i=0; i<80; i++){
+          vec2 h = mapChar(ro + rd * t);
+          if (h.x < 0.0022) { mat = h.y; break; }
+          if (t > 12.0) break;
+          t += h.x * 0.88;
+        }
+
+        vec3 col = bg;
+        if (mat >= 0.0) {
+          vec3 p = ro + rd * t;
+          vec3 n = calcNormal(p);
+          vec3 v = -rd;
+          vec3 l1 = normalize(vec3(0.65, 0.85, 0.72));
+          vec3 l2 = normalize(vec3(-0.75, 0.25, 0.45));
+          float diff1 = max(dot(n, l1), 0.0);
+          float diff2 = max(dot(n, l2), 0.0);
+          float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+          float ao = calcAO(p, n);
+          float sha = softShadow(p + n * 0.02, l1);
+
+          if (mat < 0.5) {
+            // Infinite dark studio pedestal sweep
+            float fade = exp(-length(p.xz) * 0.34);
+            vec3 fl = vec3(0.115, 0.115, 0.122) + u_c1 * 0.02 * exp(-length(p.xz) * 0.8);
+            col = mix(bg, fl * (0.45 + 0.55 * sha) * ao, fade);
+          } else if (mat < 1.5) {
+            // Main sculpted shell — responds to material chip!
+            vec3 base = u_c1;
+            float specPow = 46.0, specAmp = 0.65, rimAmp = 0.35;
+            if (u_mat > 0.5 && u_mat < 1.5) { // Clay (soft matte ceramic)
+              specPow = 12.0; specAmp = 0.14; rimAmp = 0.22;
+              base = mix(u_c1, vec3(0.95, 0.93, 0.89), 0.16);
+            } else if (u_mat >= 1.5 && u_mat < 2.5) { // Chrome
+              vec3 r = reflect(rd, n);
+              float env = 0.5 + 0.5 * r.y;
+              base = mix(vec3(0.14, 0.15, 0.18), mix(u_c1, vec3(1.0), 0.65), pow(env, 1.3));
+              specPow = 110.0; specAmp = 1.1; rimAmp = 0.7;
+            } else if (u_mat >= 2.5) { // Frosted Glass
+              base = mix(u_c1, vec3(0.92, 0.95, 1.0), 0.32) * (0.5 + 0.5 * fres);
+              specPow = 96.0; specAmp = 0.95; rimAmp = 0.95;
+            }
+            float sp1 = pow(max(dot(n, normalize(l1 + v)), 0.0), specPow);
+            float sp2 = pow(max(dot(n, normalize(l2 + v)), 0.0), 22.0);
+            vec3 hemi = mix(vec3(0.16, 0.15, 0.18), vec3(1.0, 0.97, 0.92), 0.5 + 0.5 * n.y);
+            col = base * (hemi * 0.42 + diff1 * 0.68 * sha + diff2 * 0.22) * ao
+                + vec3(1.0, 0.98, 0.95) * (sp1 * specAmp + sp2 * 0.16)
+                + mix(u_c2, vec3(1.0), 0.45) * fres * rimAmp;
+          } else if (mat < 2.5) {
+            // Glossy dark curved visor glass / ink eyes
+            float sp = pow(max(dot(n, normalize(l1 + v)), 0.0), 90.0);
+            float band = smoothstep(0.65, 0.92, dot(n, normalize(vec3(-0.3, 0.85, 0.4))));
+            col = vec3(0.035, 0.038, 0.046) * (0.6 + 0.4 * diff1)
+                + vec3(1.0, 0.98, 0.96) * (sp * 0.95 + band * 0.18)
+                + mix(u_c1, u_c2, 0.5) * fres * 0.28;
+          } else if (mat < 3.5) {
+            // Soft warm glowing eyes / antenna tip / nose
+            col = mix(u_c2, vec3(1.0, 0.97, 0.92), 0.48) * 1.18 + fres * 0.2;
+          } else {
+            // Contrasting soft trim / inner ears / cheeks
+            vec3 trim = mix(u_c2, mix(u_c1, vec3(0.95, 0.93, 0.9), 0.45), 0.45);
+            float sp = pow(max(dot(n, normalize(l1 + v)), 0.0), 26.0);
+            col = trim * (0.38 + diff1 * 0.58 * sha + diff2 * 0.18) * ao + vec3(1.0) * sp * 0.22;
+          }
+        }
+
+        // Photographic filmic tone curve
+        col = col / (1.0 + col * 0.24);
+        col = pow(max(col, 0.0), vec3(0.95));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function sh(type, src){
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n);
+
+    const CHARS = [
+      { name:"Bot",   c1:"#d4a26a", c2:"#ffeed6" },
+      { name:"Mochi", c1:"#f2ebe3", c2:"#ee8c9b" },
+      { name:"Astro", c1:"#dce2ea", c2:"#75d6eb" },
+      { name:"Bunny", c1:"#c4b5f2", c2:"#f5a4c2" }
+    ];
+    const MATS = ["Vinyl", "Clay", "Chrome", "Glass"];
+    let charIdx = 0, matIdx = 0, autoSpin = false;
+    let c1 = hexToVec3(CHARS[0].c1), c2 = hexToVec3(CHARS[0].c2);
+    let yaw = 0.22, pitch = 0.10, tYaw = 0.22, tPitch = 0.10;
+    let mx = 0, my = 0, smx = 0, smy = 0, dragging = false, lx = 0, ly = 0, moved = 0;
+    let jump = 0, jumpV = 0, squash = 0, sqV = 0, blink = 1, nextBlink = 2.2, simT = 0;
+
+    function resize(){
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    addEventListener("resize", resize); resize();
+
+    function doBounce(){ jumpV = 3.2; sqV = 3.0; }
+    document.getElementById("jumpBtn").onclick = doBounce;
+    document.getElementById("spinBtn").onclick = e => {
+      autoSpin = !autoSpin;
+      e.target.classList.toggle("active", autoSpin);
+      e.target.textContent = autoSpin ? "Spinning" : "Auto-spin";
+    };
+
+    canvas.addEventListener("pointerdown", e => {
+      dragging = true; lx = e.clientX; ly = e.clientY; moved = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", e => {
+      mx = (e.clientX / innerWidth) * 2 - 1;
+      my = -((e.clientY / innerHeight) * 2 - 1);
+      if (dragging) {
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        moved += Math.hypot(dx, dy);
+        tYaw -= dx * 0.0085;
+        tPitch = Math.max(-0.22, Math.min(0.65, tPitch + dy * 0.006));
+      }
+    });
+    canvas.addEventListener("pointerup", () => {
+      dragging = false;
+      if (moved < 6) doBounce();
+    });
+
+    function syncPicker(hex1, hex2){
+      const hx = document.getElementById("labColorHex"); if (hx) hx.textContent = hex1.toUpperCase();
+      const pk = document.getElementById("labPrimaryPick"); if (pk) pk.value = hex1;
+      const sk = document.getElementById("labSecondaryPick"); if (sk) sk.value = hex2;
+      document.documentElement.style.setProperty("--accent", hex1);
+    }
+
+    document.querySelectorAll("#chars .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#chars .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      charIdx = +b.dataset.c;
+      const ch = CHARS[charIdx];
+      document.getElementById("charLbl").textContent = ch.name;
+      c1 = hexToVec3(ch.c1); c2 = hexToVec3(ch.c2);
+      syncPicker(ch.c1, ch.c2);
+      doBounce();
+    });
+    document.querySelectorAll("#mats .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#mats .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      matIdx = +b.dataset.m;
+      document.getElementById("matLbl").textContent = MATS[matIdx];
+    });
+
+    mountLabColors({
+      primary: CHARS[0].c1, secondary: CHARS[0].c2,
+      onChange(a, b) { c1 = hexToVec3(a); c2 = hexToVec3(b); }
+    });
+
+    let last = performance.now();
+    (function draw(now){
+      const dt = Math.min(0.05, (now - last) * 0.001); last = now;
+      simT += dt;
+      if (autoSpin && !dragging) tYaw += dt * 0.55;
+      yaw += (tYaw - yaw) * 0.1;
+      pitch += (tPitch - pitch) * 0.1;
+      smx += (mx - smx) * 0.1;
+      smy += (my - smy) * 0.1;
+
+      // Spring jump + squash/stretch
+      if (jump > 0 || jumpV !== 0) {
+        jumpV -= 12.5 * dt;
+        jump += jumpV * dt;
+        if (jump <= 0) { jump = 0; jumpV = 0; sqV = -4.2; }
+      }
+      sqV += (-squash * 68 - sqV * 7.2) * dt;
+      squash += sqV * dt;
+
+      // Natural blinking
+      nextBlink -= dt;
+      if (nextBlink <= 0) {
+        blink = Math.max(0.04, blink - dt * 14);
+        if (nextBlink < -0.14) { blink = 1; nextBlink = 2.0 + Math.random() * 2.8; }
+      } else {
+        blink += (1 - blink) * 0.25;
+      }
+
+      gl.uniform2f(u("u_res"), canvas.width, canvas.height);
+      gl.uniform2f(u("u_look"), smx, smy);
+      gl.uniform1f(u("u_t"), simT);
+      gl.uniform1f(u("u_char"), charIdx);
+      gl.uniform1f(u("u_mat"), matIdx);
+      gl.uniform1f(u("u_yaw"), yaw);
+      gl.uniform1f(u("u_pitch"), pitch);
+      gl.uniform1f(u("u_jump"), jump);
+      gl.uniform1f(u("u_squash"), squash);
+      gl.uniform1f(u("u_blink"), blink);
+      gl.uniform3fv(u("u_c1"), c1);
+      gl.uniform3fv(u("u_c2"), c2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(draw);
+    })(last);
+  </script>
+</body>
+</html>

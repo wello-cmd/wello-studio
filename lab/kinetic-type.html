@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kinetic Type Poster — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html" class="active">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 09 &bull; Generative Poster Engine</span>
+    <h1>Kinetic Type Poster</h1>
+    <p>Type any word, move your cursor to push spring-physics letters around, switch choreography engines, and export a PNG poster.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>TEXT</span><b id="modeTag">Magnetic</b></div>
+      <input type="text" id="wordIn" value="MOHAMMED" maxlength="16" />
+      <div class="chip-row" style="margin-top:4px">
+        <button class="chip" data-w="MOHAMMED">Name</button>
+        <button class="chip" data-w="GENTA">Genta</button>
+        <button class="chip" data-w="MAWARETH">Mawareth</button>
+        <button class="chip" data-w="STUDIO">Studio</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>MOTION ENGINE</span></div>
+      <div class="chip-row" id="modes">
+        <button class="chip active" data-m="magnetic">Magnetic</button>
+        <button class="chip" data-m="wave">Wave</button>
+        <button class="chip" data-m="orbit">Orbit</button>
+        <button class="chip" data-m="glitch">Echo</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>THEME</span></div>
+      <div class="chip-row" id="themes">
+        <button class="chip active" data-th="0">Copper/Obsidian</button>
+        <button class="chip" data-th="1">Teal/Midnight</button>
+        <button class="chip" data-th="2">Swiss Brass</button>
+      </div>
+    </div>
+    <button type="button" class="action-btn" id="exportBtn">Export Poster (PNG) &darr;</button>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const THEMES = [
+      { bg:"#080a0f", fg:"#eef2f7", acc:"#ff6b35", grid:"rgba(255,107,53,0.12)" },
+      { bg:"#061014", fg:"#e6fffc", acc:"#2dd4bf", grid:"rgba(45,212,191,0.13)" },
+      { bg:"#12100a", fg:"#f8f1dc", acc:"#e8c56b", grid:"rgba(232,197,107,0.14)" }
+    ];
+    let W, H, text = "MOHAMMED", mode = "magnetic", th = 0, mx = -999, my = -999, t = 0;
+    let glyphs = [];
+
+    function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; build(); }
+    function build(){
+      const chars = [...(text || "MW")];
+      glyphs = chars.map((ch, i) => ({ ch, x:0, y:0, vx:0, vy:0, i, n:chars.length }));
+    }
+    addEventListener("resize", resize);
+    addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+    addEventListener("pointerleave", () => { mx = -999; my = -999; });
+
+    document.getElementById("wordIn").oninput = e => { text = e.target.value.toUpperCase(); build(); };
+    document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { text = b.dataset.w; document.getElementById("wordIn").value = text; build(); });
+    document.querySelectorAll("#modes .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#modes .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); mode = b.dataset.m;
+      document.getElementById("modeTag").textContent = b.textContent;
+    });
+    document.querySelectorAll("#themes .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#themes .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); th = +b.dataset.th;
+    });
+    document.getElementById("exportBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.download = `poster-${text.toLowerCase().replace(/\s+/g,"-")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    };
+
+    mountLabColors({ primary: "#d4a26a", secondary: "#f3f2ee", onChange(a, b) { THEMES[th].acc = a; THEMES[th].fg = b; const [r,g,bl] = hexToRgb(a); THEMES[th].grid = `rgba(${r},${g},${bl},0.13)`; } });
+    resize();
+    (function draw(){
+      t += 0.032;
+      const pal = THEMES[th];
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      // Swiss poster backdrop grid
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      const size = Math.min(180, Math.max(54, (W * 0.72) / Math.max(3, glyphs.length * 0.78)));
+      const gap = size * 0.76;
+      const startX = W/2 - (glyphs.length - 1) * gap / 2;
+      const baseY = H * 0.48;
+
+      ctx.font = `700 ${size}px "Space Grotesk", system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+      glyphs.forEach((g, i) => {
+        let tx = startX + i * gap, ty = baseY, rot = 0, sx = 1, sy = 1;
+        if (mode === "wave") {
+          ty += Math.sin(t * 2 + i * 0.7) * 58;
+          rot = Math.cos(t * 2 + i * 0.7) * 0.14;
+        } else if (mode === "orbit") {
+          tx += Math.cos(t * 1.4 + i * 0.9) * 34;
+          ty += Math.sin(t * 1.4 + i * 0.9) * 44;
+          rot = Math.sin(t + i) * 0.18;
+        } else if (mode === "glitch") {
+          const s = Math.sin(t * 3 + i * 1.3);
+          ctx.fillStyle = pal.acc; ctx.globalAlpha = 0.28;
+          ctx.fillText(g.ch, tx + s * 16, ty - s * 10);
+          ctx.fillText(g.ch, tx - s * 16, ty + s * 10);
+          ctx.globalAlpha = 1;
+          ty += s * 12;
+        }
+        if (mode === "magnetic") {
+          const dx = (tx + g.x) - mx, dy = (ty + g.y) - my, d = Math.hypot(dx, dy);
+          if (d < 220 && d > 0.1) {
+            const f = (220 - d) / 220 * 24;
+            g.vx += (dx / d) * f * 0.18;
+            g.vy += (dy / d) * f * 0.18;
+          }
+          g.vx = (g.vx - g.x * 0.11) * 0.80;
+          g.vy = (g.vy - g.y * 0.11) * 0.80;
+          g.x += g.vx; g.y += g.vy;
+          rot = g.vx * 0.012;
+          sx = 1 + Math.min(0.35, Math.abs(g.vx) * 0.012);
+          sy = 1 + Math.min(0.35, Math.abs(g.vy) * 0.012);
+        } else { g.x *= 0.85; g.y *= 0.85; }
+
+        ctx.save();
+        ctx.translate(tx + g.x, ty + g.y);
+        ctx.rotate(rot); ctx.scale(sx, sy);
+        ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
+        ctx.strokeText(g.ch, 6, 8);
+        ctx.fillStyle = (i === 0 || i === glyphs.length - 1) ? pal.acc : pal.fg;
+        ctx.fillText(g.ch, 0, 0);
+        ctx.restore();
+      });
+
+      // Corner poster telemetry
+      ctx.font = `600 12px "JetBrains Mono", monospace`;
+      ctx.fillStyle = pal.acc; ctx.textAlign = "left";
+      ctx.fillText("MWF / CREATIVE LAB 09", 28, 108);
+      ctx.textAlign = "right"; ctx.fillStyle = pal.fg;
+      ctx.fillText("48.62°N 9.83°E • GEISLINGEN, DE", W - 28, 108);
+
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

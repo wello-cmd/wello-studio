@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brickify &amp; 3D Studio — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html" class="active">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 13 — Photo to LEGO &amp; 3D</span>
+    <h1>Brickify Studio</h1>
+    <p>Upload any photo or pick a portrait below. Convert it into real shaded LEGO brick mosaics, extruded 3D voxels, clay relief, or halftone art — and export PNG.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Photo</span><b id="phName">Portrait</b></div>
+      <div class="chip-row" id="photos">
+        <button class="chip active" data-p="close">Portrait</button>
+        <button class="chip" data-p="ulm">Ulm</button>
+        <button class="chip" data-p="ferrari">Ferrari</button>
+        <button class="chip" data-p="kid">Then</button>
+        <label class="chip" style="cursor:pointer;border-style:dashed">Upload<input type="file" id="upFile" accept="image/*" hidden /></label>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Style</span><b id="stName">LEGO Bricks</b></div>
+      <div class="chip-row" id="styles">
+        <button class="chip active" data-s="lego">LEGO Bricks</button>
+        <button class="chip" data-s="voxel">3D Voxels</button>
+        <button class="chip" data-s="halftone">Halftone</button>
+        <button class="chip" data-s="clay">Clay Relief</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Resolution</span><b id="resVal">38 cols</b></div>
+      <input type="range" id="resR" min="18" max="64" step="2" value="38" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>3D Depth</span><b id="depVal">1.0x</b></div>
+      <input type="range" id="depR" min="0.2" max="2.2" step="0.1" value="1.0" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="tintModeBtn" style="flex:1">Colors: Natural</button>
+      <button type="button" class="action-btn" id="expBtn">Export PNG</button>
+    </div>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const off = document.createElement("canvas"), octx = off.getContext("2d", { willReadFrequently: true });
+    let W, H, cols = 38, depth = 1.0, style = "lego", tintOn = false, c1 = "#d4a26a", c2 = "#1f242d";
+    let angle = 0.0, targetAngle = 0.0;
+    const srcs = {
+      close: "../assets/mohammed-closeup.jpg",
+      ulm: "../assets/mohammed-portrait-crop.jpg",
+      ferrari: "../assets/mohammed-ferrari.jpg",
+      kid: "../assets/mohammed-kid.jpg"
+    };
+    let curImg = new Image();
+    curImg.onload = () => render();
+    curImg.src = srcs.close;
+
+    function resize() { W = c.width = innerWidth; H = c.height = innerHeight; render(); }
+    addEventListener("resize", resize);
+    addEventListener("pointermove", e => {
+      if (style === "voxel" || style === "clay") {
+        targetAngle = (e.clientX / innerWidth - 0.5) * 0.65;
+      }
+    }, { passive: true });
+
+    document.querySelectorAll("#photos .chip[data-p]").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#photos .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById("phName").textContent = b.textContent;
+      curImg = new Image();
+      curImg.onload = render;
+      curImg.src = srcs[b.dataset.p];
+    });
+    document.getElementById("upFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f);
+      document.querySelectorAll("#photos .chip").forEach(x => x.classList.remove("active"));
+      document.getElementById("phName").textContent = f.name.slice(0, 14);
+      curImg = new Image();
+      curImg.onload = render;
+      curImg.src = url;
+    };
+    document.querySelectorAll("#styles .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#styles .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); style = b.dataset.s;
+      document.getElementById("stName").textContent = b.textContent;
+      render();
+    });
+    document.getElementById("resR").oninput = e => { cols = +e.target.value; document.getElementById("resVal").textContent = cols + " cols"; render(); };
+    document.getElementById("depR").oninput = e => { depth = +e.target.value; document.getElementById("depVal").textContent = depth.toFixed(1) + "x"; render(); };
+    document.getElementById("tintModeBtn").onclick = e => {
+      tintOn = !tintOn;
+      e.target.textContent = "Colors: " + (tintOn ? "Custom Tint" : "Natural");
+      render();
+    };
+    document.getElementById("expBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.download = `brickify-${style}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    };
+
+    function shade(r, g, b, mult) {
+      return `rgb(${Math.max(0,Math.min(255,Math.round(r*mult)))},${Math.max(0,Math.min(255,Math.round(g*mult)))},${Math.max(0,Math.min(255,Math.round(b*mult)))})`;
+    }
+    function sampleColor(r, g, b) {
+      if (!tintOn) return [r, g, b];
+      const l = (0.299*r + 0.587*g + 0.114*b) / 255;
+      const a = hexToRgb(c1), z = hexToRgb(c2);
+      return [z[0]+(a[0]-z[0])*l, z[1]+(a[1]-z[1])*l, z[2]+(a[2]-z[2])*l];
+    }
+
+    function render() {
+      if (!W || !H) return;
+      ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, W, H);
+      if (!curImg.complete || !curImg.naturalWidth) return;
+
+      const aspect = curImg.naturalHeight / curImg.naturalWidth;
+      const rows = Math.max(12, Math.round(cols * aspect));
+      off.width = cols; off.height = rows;
+      octx.drawImage(curImg, 0, 0, cols, rows);
+      const data = octx.getImageData(0, 0, cols, rows).data;
+
+      const fit = Math.min((W * 0.72) / cols, (H * 0.76) / rows);
+      const tw = fit * cols, th = fit * rows;
+      const ox = (W - tw) / 2, oy = (H - th) / 2;
+
+      if (style === "lego") {
+        // Dark baseplate backing shadow
+        ctx.fillStyle = "#0a0a0a";
+        ctx.beginPath(); ctx.roundRect(ox - 10, oy - 10, tw + 20, th + 20, 14); ctx.fill();
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            const [r, g, b] = sampleColor(data[idx], data[idx+1], data[idx+2]);
+            const bx = ox + x * fit, by = oy + y * fit, s = fit;
+            // Plastic brick body
+            ctx.fillStyle = shade(r, g, b, 0.92);
+            ctx.fillRect(bx + 0.5, by + 0.5, s - 1, s - 1);
+            // Bevel top highlight + bottom shadow
+            ctx.fillStyle = "rgba(255,255,255,0.16)";
+            ctx.fillRect(bx + 0.5, by + 0.5, s - 1, Math.max(1.5, s * 0.12));
+            ctx.fillStyle = "rgba(0,0,0,0.22)";
+            ctx.fillRect(bx + 0.5, by + s - Math.max(1.5, s * 0.12), s - 1, Math.max(1.5, s * 0.12));
+            // Raised circular LEGO stud shadow
+            const cx = bx + s * 0.5, cy = by + s * 0.5, sr = s * 0.29;
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            ctx.beginPath(); ctx.arc(cx + s * 0.05, cy + s * 0.08, sr, 0, Math.PI * 2); ctx.fill();
+            // Stud body
+            ctx.fillStyle = shade(r, g, b, 1.07);
+            ctx.beginPath(); ctx.arc(cx, cy, sr, 0, Math.PI * 2); ctx.fill();
+            // Stud rim specular
+            ctx.strokeStyle = "rgba(255,255,255,0.26)";
+            ctx.lineWidth = Math.max(0.7, s * 0.05);
+            ctx.beginPath(); ctx.arc(cx - s * 0.02, cy - s * 0.02, sr * 0.78, Math.PI * 1.0, Math.PI * 1.85); ctx.stroke();
+          }
+        }
+      } else if (style === "voxel") {
+        const bw = fit * 0.88;
+        const skew = angle * 14;
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            const [r, g, b] = sampleColor(data[idx], data[idx+1], data[idx+2]);
+            const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+            const h = (0.2 + lum) * fit * 1.45 * depth;
+            const bx = ox + x * fit + (x - cols/2) * (angle * 0.8);
+            const by = oy + y * fit - h * 0.45;
+            // Front face
+            ctx.fillStyle = shade(r, g, b, 1.0);
+            ctx.fillRect(bx, by, bw, bw);
+            // Right extruded side
+            ctx.fillStyle = shade(r, g, b, 0.58);
+            ctx.beginPath();
+            ctx.moveTo(bx + bw, by); ctx.lineTo(bx + bw + h*0.32 + skew*0.2, by + h*0.32);
+            ctx.lineTo(bx + bw + h*0.32 + skew*0.2, by + bw + h*0.32); ctx.lineTo(bx + bw, by + bw);
+            ctx.closePath(); ctx.fill();
+            // Bottom extruded side
+            ctx.fillStyle = shade(r, g, b, 0.42);
+            ctx.beginPath();
+            ctx.moveTo(bx, by + bw); ctx.lineTo(bx + h*0.32 + skew*0.2, by + bw + h*0.32);
+            ctx.lineTo(bx + bw + h*0.32 + skew*0.2, by + bw + h*0.32); ctx.lineTo(bx + bw, by + bw);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+      } else if (style === "halftone") {
+        ctx.fillStyle = tintOn ? c2 : "#111110";
+        ctx.fillRect(0, 0, W, H);
+        const dotCol = tintOn ? c1 : "#f4f3ef";
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            const [r, g, b] = sampleColor(data[idx], data[idx+1], data[idx+2]);
+            const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+            const rad = lum * fit * 0.52 * Math.min(1.4, 0.65 + depth * 0.35);
+            if (rad < 0.7) continue;
+            ctx.fillStyle = tintOn ? dotCol : `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+            ctx.beginPath(); ctx.arc(ox + (x+0.5)*fit, oy + (y+0.5)*fit, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else {
+        // Clay relief — rounded tactile matte pillows shaded by luminance
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            const [r, g, b] = sampleColor(data[idx], data[idx+1], data[idx+2]);
+            const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+            const rad = fit * 0.44;
+            const cx = ox + (x+0.5)*fit, cy = oy + (y+0.5)*fit - lum * 6 * depth;
+            const gr = ctx.createRadialGradient(cx - rad*0.32, cy - rad*0.32, 1, cx, cy, rad);
+            gr.addColorStop(0, shade(r, g, b, 1.24));
+            gr.addColorStop(0.65, shade(r, g, b, 0.94));
+            gr.addColorStop(1, shade(r, g, b, 0.55));
+            ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.roundRect(cx - rad, cy - rad, rad*2, rad*2, rad*0.58); ctx.fill();
+          }
+        }
+      }
+    }
+
+    (function smooth() {
+      if ((style === "voxel" || style === "clay") && Math.abs(targetAngle - angle) > 0.002) {
+        angle += (targetAngle - angle) * 0.1;
+        render();
+      }
+      requestAnimationFrame(smooth);
+    })();
+
+    mountLabColors({
+      primary: c1, secondary: c2,
+      onChange(a, b) { c1 = a; c2 = b; tintOn = true; document.getElementById("tintModeBtn").textContent = "Colors: Custom Tint"; render(); }
+    });
+    resize();
+  </script>
+</body>
+</html>

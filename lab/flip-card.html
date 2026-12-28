@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Foil Card — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Playfair+Display:ital,wght@1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+  <style>
+    .card-scene {
+      position: relative; width: 440px; height: 268px; perspective: 1400px; cursor: pointer;
+    }
+    @media (max-width: 520px) { .card-scene { width: 330px; height: 204px; } }
+    .foil-card {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 620ms cubic-bezier(0.32, 0.72, 0, 1);
+      border-radius: 22px;
+    }
+    .card-face {
+      position: absolute; inset: 0; border-radius: 22px; overflow: hidden;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: linear-gradient(135deg, #171719 0%, #0b0b0c 58%, #1a0c0a 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 36px 90px rgba(0,0,0,0.72);
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card-face.light-mode {
+      background: linear-gradient(135deg, #f8f7f3 0%, #ebe9e2 100%);
+      color: #111110; border-color: rgba(17,17,16,0.15);
+      box-shadow: inset 0 1px 0 #fff, 0 36px 80px rgba(0,0,0,0.45);
+    }
+    .card-back { transform: rotateY(180deg); }
+    .card-glare {
+      position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.75;
+      background: radial-gradient(360px circle at var(--gx,50%) var(--gy,50%), var(--foil, rgba(255,40,0,0.45)), transparent 62%);
+    }
+    .card-foil-stripe {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+      background: linear-gradient(115deg, transparent 22%, var(--foil-a, rgba(255,40,0,0.55)) 42%, rgba(255,255,255,0.6) 50%, var(--foil-b, rgba(255,140,80,0.4)) 58%, transparent 76%);
+      transform: translateX(var(--sx, -25%));
+      transition: transform 140ms ease-out;
+    }
+    .fc-top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 2; }
+    .fc-mark { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 28px; letter-spacing: 0.04em; line-height: 0.9; }
+    .fc-mark em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: var(--accent, #ff2800); font-size: 22px; display: block; letter-spacing: -0.01em; }
+    .fc-badge { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; padding: 5px 10px; border-radius: 999px; border: 1px solid currentColor; opacity: 0.65; }
+    .fc-bottom { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+    .fc-name { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 38px; line-height: 0.88; letter-spacing: -0.01em; text-transform: uppercase; }
+    .fc-role { font-size: 12px; opacity: 0.68; margin-top: 6px; }
+    .fc-year { font-family: "Playfair Display", serif; font-style: italic; font-size: 26px; color: var(--accent, #ff2800); line-height: 1; }
+    .fc-links { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+    .fc-links a { opacity: 0.85; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 6px; display: flex; justify-content: space-between; }
+    .light-mode .fc-links a { border-color: rgba(17,17,16,0.12); }
+    .fc-links a span { color: var(--accent, #ff2800); font-weight: 600; font-size: 11.5px; }
+    .fc-corner { position: absolute; right: 0; bottom: 0; width: 42px; height: 42px; background: var(--accent, #ff2800); clip-path: polygon(100% 0, 100% 100%, 0 100%); opacity: 0.92; z-index: 1; }
+  </style>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html" class="active">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage" id="stage" style="background:radial-gradient(circle at 50% 42%, rgba(255,40,0,0.12), #0c0c0d 62%);">
+    <div class="card-scene" id="scene" role="button" tabindex="0" aria-label="Click to flip 3D business card">
+      <div class="foil-card" id="card">
+        <div class="card-face" id="front">
+          <div class="card-glare"></div>
+          <div class="card-foil-stripe"></div>
+          <div class="fc-corner"></div>
+          <div class="fc-top">
+            <div class="fc-mark"><em>Mohammed</em>WALEED</div>
+            <span class="fc-badge">MW · 01</span>
+          </div>
+          <div class="fc-bottom">
+            <div>
+              <div class="fc-name">AI, Fintech<br/>&amp; 3D Builder</div>
+              <div class="fc-role">Geislingen, Germany &bull; GIU Business Informatics</div>
+            </div>
+            <div class="fc-year">‘27</div>
+          </div>
+        </div>
+        <div class="card-face card-back" id="back">
+          <div class="card-glare"></div>
+          <div class="card-foil-stripe"></div>
+          <div class="fc-corner"></div>
+          <div class="fc-top">
+            <div class="fc-mark"><em>Direct</em>CONTACT</div>
+            <span class="fc-badge">FLIP TO FRONT</span>
+          </div>
+          <div class="fc-links" onclick="event.stopPropagation()">
+            <a href="mailto:mohammedwaleedfatthy@gmail.com">mohammedwaleedfatthy@gmail.com <span>Email</span></a>
+            <a href="tel:+4915206747922">+49 1520 6747922 <span>Call</span></a>
+            <a href="https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" target="_blank" rel="noopener">superpay-showcase <span>3D POS</span></a>
+            <a href="https://kiddo-kid.com/" target="_blank" rel="noopener">kiddo-kid.com <span>Live</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-title">
+    <span class="tag">3D Foil &amp; Perspective</span>
+    <h1>Foil Card</h1>
+    <p>Tilt your cursor to sweep metallic foil reflections across the carbon card. Click anywhere on it to flip 180&deg; for direct links.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Finish</span><b id="finLbl">Rosso Carbon</b></div>
+      <div class="chip-row" id="fins">
+        <button class="chip active" data-f="0">Rosso Carbon</button>
+        <button class="chip" data-f="1">Silver Foil</button>
+        <button class="chip" data-f="2">White Pearl</button>
+        <button class="chip" data-f="3">Prisma</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn" id="flipBtn" style="flex:1">Flip Card</button>
+      <button type="button" class="action-btn sec" id="copyBtn" style="flex:1">Copy Email</button>
+    </div>
+  </aside>
+
+  <script>
+    const scene = document.getElementById("scene");
+    const card = document.getElementById("card");
+    const front = document.getElementById("front");
+    const back = document.getElementById("back");
+    const stage = document.getElementById("stage");
+    let flipped = false, rx = 4, ry = -8, tx = 4, ty = -8;
+
+    function updateTransform(){
+      const base = flipped ? 180 : 0;
+      card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${(base + ry).toFixed(2)}deg)`;
+    }
+    scene.addEventListener("pointermove", e => {
+      const r = scene.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      ty = (px - 0.5) * 28;
+      tx = (0.5 - py) * 20;
+      [front, back].forEach(f => {
+        f.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+        f.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+        f.style.setProperty("--sx", `${((px - 0.5) * 90).toFixed(1)}%`);
+      });
+    });
+    scene.addEventListener("pointerleave", () => { tx = 4; ty = -8; });
+    function doFlip(){ flipped = !flipped; updateTransform(); }
+    scene.addEventListener("click", doFlip);
+    scene.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); doFlip(); } });
+    document.getElementById("flipBtn").onclick = doFlip;
+    document.getElementById("copyBtn").onclick = e => {
+      navigator.clipboard?.writeText("mohammedwaleedfatthy@gmail.com").catch(()=>{});
+      e.target.textContent = "Copied!";
+      setTimeout(() => e.target.textContent = "Copy Email", 1500);
+    };
+
+    const FINS = [
+      { name:"Rosso Carbon", accent:"#c82820", foil:"rgba(200,40,32,0.34)", a:"rgba(200,40,32,0.40)", b:"rgba(255,255,255,0.42)", light:false, bg:"radial-gradient(circle at 50% 42%, rgba(200,40,32,0.10), #0c0c0d 62%)" },
+      { name:"Silver Foil",  accent:"#e2e5ea", foil:"rgba(235,240,248,0.46)", a:"rgba(255,255,255,0.55)", b:"rgba(160,175,200,0.4)", light:false, bg:"radial-gradient(circle at 50% 42%, rgba(220,225,235,0.10), #0c0c0d 62%)" },
+      { name:"White Pearl",  accent:"#ff2800", foil:"rgba(255,40,0,0.22)", a:"rgba(255,40,0,0.25)", b:"rgba(255,255,255,0.8)", light:true, bg:"radial-gradient(circle at 50% 42%, rgba(255,40,0,0.10), #141416 64%)" },
+      { name:"Prisma",       accent:"#ff2800", foil:"rgba(120,220,255,0.42)", a:"rgba(255,60,120,0.52)", b:"rgba(70,220,255,0.48)", light:false, bg:"radial-gradient(circle at 50% 42%, rgba(255,40,120,0.14), #0c0c0d 62%)" }
+    ];
+    function applyFin(f){
+      document.documentElement.style.setProperty("--accent", f.accent);
+      [front, back].forEach(el => {
+        el.classList.toggle("light-mode", f.light);
+        el.style.setProperty("--foil", f.foil);
+        el.style.setProperty("--foil-a", f.a);
+        el.style.setProperty("--foil-b", f.b);
+      });
+      stage.style.background = f.bg;
+    }
+    document.querySelectorAll("#fins .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#fins .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      const f = FINS[+b.dataset.f];
+      document.getElementById("finLbl").textContent = f.name;
+      applyFin(f);
+    });
+
+    mountLabColors({
+      primary: "#ff2800", secondary: "#f5f4f0",
+      swatches: ["#ff2800", "#e50914", "#f5f4f0", "#d4a26a", "#2dd4bf", "#a78bfa", "#3b82f6"],
+      onChange(a) {
+        const [r, g, b] = hexToRgb(a);
+        applyFin({ accent:a, foil:`rgba(${r},${g},${b},0.46)`, a:`rgba(${r},${g},${b},0.55)`, b:"rgba(255,255,255,0.45)", light:false, bg:`radial-gradient(circle at 50% 42%, rgba(${r},${g},${b},0.14), #0c0c0d 62%)` });
+        document.getElementById("finLbl").textContent = "Custom";
+      }
+    });
+
+    (function anim(){
+      rx += (tx - rx) * 0.12;
+      ry += (ty - ry) * 0.12;
+      updateTransform();
+      requestAnimationFrame(anim);
+    })();
+  </script>
+</body>
+</html>

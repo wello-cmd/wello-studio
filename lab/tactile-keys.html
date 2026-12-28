@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tactile Keys — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+  <style>
+    .desk {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 44%, #1e1e20, #111112 70%);
+      overflow: hidden;
+    }
+    .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .pad-shell {
+      position: relative; z-index: 5;
+      padding: 22px; border-radius: 30px;
+      background: linear-gradient(145deg, #252527, #161618);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 40px 90px rgba(0,0,0,0.68);
+      display: grid; grid-template-columns: repeat(3, 96px); gap: 14px;
+      transform: perspective(1000px) rotateX(16deg);
+      transition: transform 220ms var(--ease-out);
+    }
+    .keycap {
+      position: relative; width: 96px; height: 96px; border-radius: 20px; padding: 0;
+      background: linear-gradient(180deg, #323236, #212124);
+      border: 1px solid rgba(255,255,255,0.13);
+      box-shadow:
+        0 9px 0 #101012,
+        0 16px 24px rgba(0,0,0,0.52),
+        inset 0 2px 1px rgba(255,255,255,0.18);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 13px 14px;
+      text-align: left; color: #ecebe7;
+      transition: transform 95ms cubic-bezier(0.23,1,0.32,1), box-shadow 95ms cubic-bezier(0.23,1,0.32,1);
+    }
+    .keycap.accent {
+      background: linear-gradient(180deg, var(--accent, #d4a26a), color-mix(in srgb, var(--accent, #d4a26a) 72%, #000));
+      color: #111110; border-color: rgba(255,255,255,0.35);
+      box-shadow:
+        0 9px 0 color-mix(in srgb, var(--accent, #d4a26a) 45%, #000),
+        0 16px 28px rgba(0,0,0,0.55),
+        inset 0 2px 1px rgba(255,255,255,0.45);
+    }
+    .keycap:active, .keycap.down {
+      transform: translateY(7px);
+      box-shadow:
+        0 2px 0 #101012,
+        0 6px 12px rgba(0,0,0,0.4),
+        inset 0 1px 1px rgba(255,255,255,0.16);
+    }
+    .keycap.accent:active, .keycap.accent.down {
+      box-shadow:
+        0 2px 0 color-mix(in srgb, var(--accent, #d4a26a) 45%, #000),
+        0 6px 12px rgba(0,0,0,0.4),
+        inset 0 1px 1px rgba(255,255,255,0.35);
+    }
+    .kc-led { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.22); }
+    .keycap.lit .kc-led { background: var(--accent, #d4a26a); box-shadow: 0 0 10px var(--accent, #d4a26a); }
+    .keycap.accent .kc-led { background: #111110; opacity: 0.45; }
+    .kc-label { font-size: 13px; font-weight: 600; letter-spacing: -0.015em; }
+    .kc-sub { font-size: 10px; opacity: 0.55; }
+  </style>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html" class="active">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="desk">
+    <canvas class="fx-canvas" id="fx"></canvas>
+    <div class="pad-shell" id="pad"></div>
+  </div>
+
+  <div class="hud-title">
+    <span class="tag">Hardware &amp; Sound Interaction</span>
+    <h1>Tactile Keys</h1>
+    <p>Press any key (or type 1–9 on your keyboard) for mechanical travel, synthesized thock audio, and live visual shockwaves.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Sound</span><b id="sndLbl">On</b></div>
+      <div class="chip-row">
+        <button class="chip active" id="sndBtn">Audio: On</button>
+        <button class="chip" id="chordBtn">Play All</button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const fx = document.getElementById("fx"), ctx = fx.getContext("2d");
+    let W, H, accent = "#d4a26a", soundOn = true, audioCtx = null;
+    function resize(){ W = fx.width = innerWidth; H = fx.height = innerHeight; }
+    addEventListener("resize", resize); resize();
+
+    const KEYS = [
+      { k:"1", label:"Ripple", sub:"Expand", freq:261.6 },
+      { k:"2", label:"Pulse", sub:"Glow", freq:293.7 },
+      { k:"3", label:"Spark", sub:"Burst", freq:329.6, acc:true },
+      { k:"4", label:"Arc", sub:"Sweep", freq:392.0 },
+      { k:"5", label:"Bloom", sub:"Soft", freq:440.0 },
+      { k:"6", label:"Orbit", sub:"Spin", freq:493.9 },
+      { k:"7", label:"Grid", sub:"Tick", freq:523.3 },
+      { k:"8", label:"Wave", sub:"Drift", freq:587.3 },
+      { k:"9", label:"Chime", sub:"Tone", freq:659.3 }
+    ];
+
+    const pad = document.getElementById("pad");
+    pad.innerHTML = KEYS.map((x, i) => `
+      <button type="button" class="keycap${x.acc ? " accent" : ""}" data-i="${i}">
+        <span style="display:flex;justify-content:space-between;align-items:center;width:100%"><span class="kc-led"></span><span class="kc-sub">${x.k}</span></span>
+        <span><span class="kc-label" style="display:block">${x.label}</span><span class="kc-sub">${x.sub}</span></span>
+      </button>`).join("");
+
+    let waves = [], sparks = [];
+    function playThock(freq) {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        // Soft mechanical click thock
+        const o1 = audioCtx.createOscillator(), g1 = audioCtx.createGain();
+        o1.type = "triangle"; o1.frequency.setValueAtTime(160, now); o1.frequency.exponentialRampToValueAtTime(52, now + 0.055);
+        g1.gain.setValueAtTime(0.18, now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        o1.connect(g1).connect(audioCtx.destination); o1.start(now); o1.stop(now + 0.08);
+        // Musical marimba harmonic
+        const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+        o2.type = "sine"; o2.frequency.setValueAtTime(freq, now);
+        g2.gain.setValueAtTime(0.09, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        o2.connect(g2).connect(audioCtx.destination); o2.start(now); o2.stop(now + 0.45);
+      } catch (e) {}
+    }
+
+    function trigger(i) {
+      const btn = pad.children[i]; if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      btn.classList.add("down", "lit");
+      setTimeout(() => btn.classList.remove("down"), 115);
+      setTimeout(() => btn.classList.remove("lit"), 380);
+      playThock(KEYS[i].freq);
+      waves.push({ x: cx, y: cy, rad: 32, max: 320 + i * 28, a: 0.72 });
+      for (let s = 0; s < 14; s++) {
+        const ang = (s / 14) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 2.5 + Math.random() * 4.5;
+        sparks.push({ x: cx, y: cy, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, life: 1 });
+      }
+    }
+
+    [...pad.children].forEach((b, i) => b.addEventListener("pointerdown", () => trigger(i)));
+    addEventListener("keydown", e => { const idx = KEYS.findIndex(x => x.k === e.key); if (idx >= 0) trigger(idx); });
+    document.getElementById("sndBtn").onclick = e => {
+      soundOn = !soundOn; e.target.classList.toggle("active", soundOn);
+      e.target.textContent = "Audio: " + (soundOn ? "On" : "Off");
+      document.getElementById("sndLbl").textContent = soundOn ? "On" : "Muted";
+    };
+    document.getElementById("chordBtn").onclick = () => KEYS.forEach((_, i) => setTimeout(() => trigger(i), i * 85));
+
+    // Gentle desk tilt tracking pointer
+    addEventListener("pointermove", e => {
+      const ry = (e.clientX / W - 0.5) * 14;
+      const rx = 16 - (e.clientY / H - 0.5) * 10;
+      pad.style.transform = `perspective(1000px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+    }, { passive: true });
+
+    mountLabColors({ primary: accent, secondary: "#f4f3ef", onChange(a) { accent = a; document.documentElement.style.setProperty("--accent", a); } });
+
+    (function loop() {
+      ctx.clearRect(0, 0, W, H);
+      waves = waves.filter(w => {
+        w.rad += (w.max - w.rad) * 0.08; w.a *= 0.94;
+        ctx.strokeStyle = accent; ctx.globalAlpha = w.a; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.rad, 0, Math.PI * 2); ctx.stroke();
+        return w.a > 0.02;
+      });
+      sparks = sparks.filter(s => {
+        s.x += s.vx; s.y += s.vy; s.vx *= 0.94; s.vy *= 0.94; s.life -= 0.028;
+        ctx.fillStyle = accent; ctx.globalAlpha = Math.max(0, s.life);
+        ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+        return s.life > 0;
+      });
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

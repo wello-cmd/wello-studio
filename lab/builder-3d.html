@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Builder 3D — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <style>
+    html, body { background: #0c0d12; overflow: hidden; transition: background 0.35s ease; }
+    body.light { background: #f2f1ed; color: #14151a; }
+    .stage { position: fixed; inset: 0; }
+    #c3d { width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+    #c3d:active { cursor: grabbing; }
+    .b-loader {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 600 12px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(245,244,240,0.78); pointer-events: none; z-index: 12; transition: opacity 0.35s ease;
+    }
+    body.light .b-loader { color: rgba(20,21,26,0.72); }
+    .b-loader.hide { opacity: 0; }
+    .guide-cloud {
+      position: fixed; top: 82px; right: 20px; z-index: 36;
+      width: min(334px, calc(100vw - 36px)); max-height: calc(100vh - 255px);
+      display: flex; flex-direction: column; padding: 14px; border-radius: 24px;
+      background: rgba(255,254,249,0.96); color: #141622;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.34), 0 0 0 1.5px rgba(255,232,162,0.82);
+      backdrop-filter: blur(16px); font-family: "Plus Jakarta Sans", "Cairo", sans-serif;
+    }
+    .guide-cloud.rtl { direction: rtl; text-align: right; }
+    .gc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1.5px dashed rgba(20,24,42,0.12); }
+    .gc-title { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+    .gc-dot { width: 8px; height: 8px; border-radius: 50%; background: #c82820; box-shadow: 0 0 0 3px rgba(200,40,32,0.22); }
+    .gc-lang { all: unset; cursor: pointer; font-size: 10.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: rgba(20,24,42,0.08); }
+    .gc-lang:hover { background: #ffe99e; }
+    .gc-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 10px 2px; max-height: 210px; scrollbar-width: thin; }
+    .gc-msg { max-width: 94%; padding: 8px 11px; border-radius: 16px; font-size: 11.8px; line-height: 1.48; }
+    .gc-msg.bot { align-self: flex-start; background: rgba(235,239,250,0.9); border-bottom-left-radius: 5px; }
+    .guide-cloud.rtl .gc-msg.bot { border-bottom-left-radius: 16px; border-bottom-right-radius: 5px; }
+    .gc-msg.usr { align-self: flex-end; background: #141622; color: #fffdf6; border-bottom-right-radius: 5px; }
+    .guide-cloud.rtl .gc-msg.usr { border-bottom-right-radius: 16px; border-bottom-left-radius: 5px; }
+    .gc-msg strong { color: #b01d16; }
+    .gc-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .gc-link { font-size: 10.2px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: #fff; border: 1px solid rgba(20,24,42,0.16); color: #141622; text-decoration: none; }
+    .gc-link:hover { background: #ffe99e; }
+    .gc-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 0 8px; }
+    .gc-chip { all: unset; cursor: pointer; font-size: 10.2px; font-weight: 700; padding: 4px 8.5px; border-radius: 999px; background: rgba(200,40,32,0.10); color: #7a1410; border: 1px solid rgba(200,40,32,0.22); }
+    .gc-chip:hover { background: rgba(200,40,32,0.20); }
+    .gc-form { display: flex; gap: 6px; padding-top: 8px; border-top: 1.5px dashed rgba(20,24,42,0.12); }
+    .gc-in { flex: 1; min-width: 0; border: 1.5px solid rgba(20,24,42,0.16); border-radius: 999px; padding: 7px 11px; font: 600 11.5px/1.2 "Plus Jakarta Sans", "Cairo", sans-serif; outline: none; }
+    .gc-in:focus { border-color: #c82820; }
+    .gc-send { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; background: #141622; color: #fff6c8; display: grid; place-items: center; font-weight: 800; }
+    .gc-send:hover { background: #c82820; }
+    @media (max-width: 820px) { .guide-cloud { display: none; } }
+    .controls { gap: 9px; padding: 14px; width: min(328px, calc(100vw - 40px)); }
+    .controls .chip { padding: 4px 9.5px; font-size: 11px; }
+    .guide-cloud { max-height: calc(100vh - 305px); }
+    body.clean-shot .lab-topbar, body.clean-shot .hud-title, body.clean-shot .guide-cloud, body.clean-shot .controls { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies" id="labNav"></nav>
+  </header>
+
+  <div class="stage"><canvas id="c3d"></canvas></div>
+  <div class="b-loader" id="loader">Loading 3D Mohammed&hellip;</div>
+
+  <div class="hud-title">
+    <span class="tag">Meshy 6 Lite &middot; Interactive 3D Twin</span>
+    <h1>Builder 3D</h1>
+    <p>Spin around my rigged 3D twin, toggle light or dark studio lighting, trigger wave/walk motions, and ask anything in EN or AR.</p>
+  </div>
+
+  <section class="guide-cloud" id="cloud" aria-label="Chat with 3D Mohammed">
+    <div class="gc-head">
+      <div class="gc-title"><span class="gc-dot"></span><span id="gcTitle">Ask Mohammed</span></div>
+      <button type="button" class="gc-lang" id="gcLang">عربي</button>
+    </div>
+    <div class="gc-msgs" id="gcMsgs"></div>
+    <div class="gc-chips" id="gcChips"></div>
+    <form class="gc-form" id="gcForm">
+      <input type="text" class="gc-in" id="gcIn" placeholder="Ask about my work, sports, CV…" autocomplete="off" />
+      <button type="submit" class="gc-send" aria-label="Send">&uarr;</button>
+    </form>
+  </section>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Motion</span><b id="mLbl">Idle</b></div>
+      <div class="chip-row" id="mBtns">
+        <button type="button" class="chip active" data-a="Idle">Idle</button>
+        <button type="button" class="chip" data-a="Walk">Walk</button>
+        <button type="button" class="chip" data-a="Run">Run</button>
+        <button type="button" class="chip" data-a="Wave">Wave</button>
+        <button type="button" class="chip" data-a="React">React</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Face</span><b id="fLbl">Neutral</b></div>
+      <div class="chip-row" id="fBtns">
+        <button type="button" class="chip active" data-f="neutral">Neutral</button>
+        <button type="button" class="chip" data-f="smile">Smile</button>
+        <button type="button" class="chip" data-f="laugh">Laugh</button>
+        <button type="button" class="chip" data-f="wink">Wink</button>
+        <button type="button" class="chip" data-f="surprised">Surprised</button>
+        <button type="button" class="chip" data-f="focused">Focused</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="themeBtn">Light Studio</button>
+      <button type="button" class="action-btn sec" id="spinBtn">Auto-Spin</button>
+      <button type="button" class="action-btn sec" id="rstBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script src="../assets/window-transition.js?v=m26"></script>
+  <script src="lab-nav.js?v=20261228n1"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import { rotateBoneWorld, findBone, attachFaceLife, _vX, _vY } from "../assets/char-life.js?v=6";
+
+    const canvas = document.getElementById("c3d");
+    if (location.search.includes("clean=1")) document.body.classList.add("clean-shot");
+    const loaderEl = document.getElementById("loader");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c0d12);
+    scene.fog = new THREE.Fog(0x0c0d12, 8, 22);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 40);
+    camera.position.set(0.35, 1.55, 4.35);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.set(0.18, 0.96, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 1.4;
+    controls.maxDistance = 8.5;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.update();
+
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.92);
+    keyLight.position.set(3, 5.5, 4); keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
+    scene.add(new THREE.DirectionalLight(0xaacaff, 0.90).translateX(-4).translateY(2.5).translateZ(2.5));
+    const rim = new THREE.DirectionalLight(0xd0e2ff, 1.05);
+    rim.position.set(0, 3.4, -4.5); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xf0f4ff, 0x1d181e, 0.60));
+
+    // Seamless matte-obsidian infinite studio floor + double precision rings + subtle warm dust motes
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0e0f14, roughness: 0.88, metalness: 0.14 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0; floor.receiveShadow = true; scene.add(floor);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xc82820, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 0.955, 72), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004; scene.add(ring);
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.16, 1.175, 84),
+      new THREE.MeshBasicMaterial({ color: 0xe6e4de, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+    );
+    outerRing.rotation.x = -Math.PI / 2; outerRing.position.y = 0.003; scene.add(outerRing);
+    const moteGeo = new THREE.BufferGeometry();
+    const mPos = new Float32Array(70 * 3);
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, r = 0.9 + Math.random() * 2.8;
+      mPos[i * 3] = Math.cos(a) * r; mPos[i * 3 + 1] = 0.2 + Math.random() * 2.4; mPos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
+    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffe4b8, size: 0.025, transparent: true, opacity: 0.35, depthWrite: false }));
+    scene.add(motes);
+
+    const holder = new THREE.Group(); scene.add(holder);
+    let mixer = null, acts = {}, activeAction = null, curAct = "Idle", bHead = null;
+    let faceLife = null, mx = 0, my = 0, smx = 0, smy = 0, isLight = false;
+    let chatWaveTimer = 0, hasHeadQ = false;
+    const mixerHeadQ = new THREE.Quaternion();
+
+    const findClipAction = nm => acts[nm] || Object.entries(acts).find(([k]) => k.toLowerCase() === nm.toLowerCase())?.[1] || null;
+    const FACE_LABELS = { neutral: "Neutral", smile: "Smile", laugh: "Laugh", wink: "Wink", surprised: "Surprised", focused: "Focused" };
+    const setFace = nm => {
+      if (faceLife) faceLife.setExpression(nm);
+      document.getElementById("fLbl").textContent = FACE_LABELS[nm] || "Neutral";
+      document.querySelectorAll("#fBtns .chip[data-f]").forEach(b => b.classList.toggle("active", b.dataset.f === nm));
+    };
+    const setAnim = (nm, fade = 0.22) => {
+      const next = findClipAction(nm);
+      if (next && activeAction !== next) {
+        if (activeAction) activeAction.fadeOut(fade);
+        next.reset().setEffectiveWeight(1).fadeIn(fade).play();
+        activeAction = next;
+      }
+      curAct = nm;
+      document.getElementById("mLbl").textContent = nm;
+      document.querySelectorAll("#mBtns .chip[data-a]").forEach(b => b.classList.toggle("active", b.dataset.a === nm));
+    };
+    const triggerChatWave = () => {
+      chatWaveTimer = 2.6;
+      setAnim("Wave", 0.2);
+      if (faceLife) faceLife.setExpression("smile", 2.4);
+    };
+
+    new GLTFLoader().load("../assets/meshy-mohammed.glb?v=3", gltf => {
+      const root = gltf.scene;
+      root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      holder.add(root);
+      bHead = findBone(root, "mixamorigHead");
+      faceLife = attachFaceLife(root, { defaultExpression: "neutral" });
+      mixer = new THREE.AnimationMixer(root);
+      for (const c of gltf.animations) {
+        const a = mixer.clipAction(c);
+        a.setLoop(THREE.LoopRepeat, Infinity);
+        acts[c.name] = a;
+      }
+      const startAct = findClipAction("Idle") || Object.values(acts)[0] || null;
+      if (startAct) {
+        startAct.reset().play();
+        activeAction = startAct;
+        if (bHead) { hasHeadQ = true; mixerHeadQ.copy(bHead.quaternion); }
+      }
+      loaderEl.classList.add("hide");
+    }, undefined, err => { console.error(err); loaderEl.textContent = "Failed to load 3D model."; });
+
+    document.querySelectorAll("#mBtns .chip[data-a]").forEach(b => b.onclick = () => { chatWaveTimer = 0; setAnim(b.dataset.a); });
+    document.querySelectorAll("#fBtns .chip[data-f]").forEach(b => b.onclick = () => setFace(b.dataset.f));
+    document.getElementById("spinBtn").onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.textContent = controls.autoRotate ? "Spin: On" : "Auto-Spin"; };
+    document.getElementById("themeBtn").onclick = e => {
+      isLight = !isLight;
+      document.body.classList.toggle("light", isLight);
+      const col = isLight ? 0xf2f1ed : 0x0c0d12;
+      scene.background.setHex(col); scene.fog.color.setHex(col);
+      floorMat.color.setHex(isLight ? 0xeae8e2 : 0x0e0f14);
+      e.target.textContent = isLight ? "Dark Studio" : "Light Studio";
+    };
+    document.getElementById("rstBtn").onclick = () => {
+      camera.position.set(0.35, 1.55, 4.35); controls.target.set(0.18, 0.96, 0);
+      controls.autoRotate = false; document.getElementById("spinBtn").textContent = "Auto-Spin";
+      chatWaveTimer = 0; setAnim("Idle"); setFace("neutral");
+    };
+    addEventListener("pointermove", e => { mx = (e.clientX / innerWidth - 0.5) * 2; my = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
+    addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+      smx += (mx - smx) * 0.08; smy += (my - smy) * 0.08;
+      ring.scale.setScalar(1.0 + Math.sin(t * 2.2) * 0.025);
+      outerRing.scale.setScalar(1.0 - Math.sin(t * 1.4) * 0.015);
+      motes.rotation.y = t * 0.06;
+
+      if (chatWaveTimer > 0) {
+        chatWaveTimer = Math.max(0, chatWaveTimer - dt);
+        if (chatWaveTimer === 0 && curAct === "Wave") setAnim("Idle", 0.28);
+      }
+
+      const fState = faceLife ? faceLife.update(dt, t, 0) : { joy: 0, laughBounce: 0 };
+      if (bHead && hasHeadQ) bHead.quaternion.copy(mixerHeadQ);
+      if (mixer) mixer.update(dt);
+      if (bHead) { mixerHeadQ.copy(bHead.quaternion); hasHeadQ = true; }
+
+      holder.position.y = curAct === "Idle" ? Math.max(0, fState.laughBounce * 0.22) : 0;
+      holder.updateMatrixWorld(true);
+      if (bHead) {
+        rotateBoneWorld(bHead, _vY, smx * 0.28);
+        rotateBoneWorld(bHead, _vX, smy * 0.12 - fState.laughBounce * 0.9);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    loop();
+
+    // ===== 1st-Person Interactive Assistant Cloud =====
+    let lang = "en";
+    const cloud = document.getElementById("cloud"), msgs = document.getElementById("gcMsgs"), chips = document.getElementById("gcChips"), inEl = document.getElementById("gcIn");
+    const UI = {
+      en: { title: "Ask Mohammed", ph: "Ask about my work, sports, CV…", btn: "عربي", hi: "Hey! I'm <strong>Mohammed Waleed Fatthy</strong> — Business Informatics student at GIU based in Germany, shipping AI, fintech &amp; 3D builds. Available <strong>Feb 2027</strong>!", chips: [["who","About Me"],["projects","Projects"],["lab","3D Lab"],["sports","Hobbies"],["contact","CV & Contact"],["wave","Wave!"]] },
+      ar: { title: "اسأل محمد", ph: "اسأل عن مشاريعي، الرياضة، الـ CV…", btn: "EN", hi: "أهلاً! أنا <strong>محمد وليد فتحي</strong> — طالب Business Informatics في GIU ومقيم في ألمانيا، ببني أنظمة <strong>AI وFintech و3D</strong>. متاح لتدريب <strong>فبراير 2027</strong>!", chips: [["who","عني"],["projects","مشاريعي"],["lab","المعمل"],["sports","هواياتي"],["contact","الـ CV والتواصل"],["wave","لوّح بإيدك!"]] }
+    };
+    const addM = (r, html, links = []) => {
+      const d = document.createElement("div"); d.className = `gc-msg ${r}`; d.innerHTML = html;
+      if (links.length) {
+        const row = document.createElement("div"); row.className = "gc-links";
+        links.forEach(l => { const a = document.createElement("a"); a.className = "gc-link"; a.textContent = l[0]; a.href = l[1]; if (l[2] === "ext") { a.target = "_blank"; a.rel = "noopener"; } if (l[2] === "dl") a.setAttribute("download", ""); row.appendChild(a); });
+        d.appendChild(row);
+      }
+      msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+    };
+    const reply = raw => {
+      const q = (raw || "").toLowerCase(), ar = lang === "ar" || /[\u0600-\u06FF]/.test(q), has = r => r.test(q);
+      if (has(/wave|hi|hey|hello|لوح|سلام|اهلا|أهلا/)) { triggerChatWave(); return [ar ? "أهلاً بيك! نورت البورتفوليو — تحب تشوف مشاريعي ولا المعمل الـ 3D؟" : "Hey there! Great to meet you — want to check out my projects or the 3D lab?", [[ar?"المشاريع":"Work","../index.html#work"],[ar?"المعمل":"Lab","../index.html#lab"]]]; }
+      if (has(/project|work|genta|superpay|mawareth|kiddo|s2c|taskeen|مشروع|مشاريع|شغل/)) return [ar ? "أقوى مشاريعي: <strong>Genta AI</strong> (مركز أول SharkTech)، <strong>SuperPay by e&</strong> (3D POS)، <strong>Mawareth</strong> (مركز أول Poster Conference)، <strong>Kiddo Arabia</strong> (17 منتج)، <strong>S2C Food Group</strong>، و<strong>Taskeen HR</strong>." : "My flagship builds: <strong>Genta</strong> (1st Place GIU SharkTech), <strong>SuperPay by e&</strong> (3D POS showcase), <strong>Mawareth</strong> (1st Place Poster Conference), <strong>Kiddo Arabia</strong> (17 products), <strong>S2C Food Group</strong>, and <strong>Taskeen HR</strong>.", [["Work","../index.html#work"],["SuperPay ↗","https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/","ext"]]];
+      if (has(/lab|3d|shader|game|معمل|لعبة|شيدر/)) return [ar ? "بنيت <strong>30+ تجربة تفاعلية</strong> بالـ WebGL والـ Shaders والـ 3D — منها <strong>Rubber Gear</strong> و<strong>Element Monk</strong> و<strong>Drift Circuit</strong> و<strong>Aero Tunnel</strong>." : "I built <strong>30+ interactive studies</strong> in WebGL, shaders &amp; Blender 3D — including <strong>Rubber Gear</strong>, <strong>Element Monk</strong>, <strong>Drift Circuit</strong>, and <strong>Aero Tunnel</strong>.", [["Element Monk","element-monk.html"],["Rubber Gear","rubber-gear.html"]]];
+      if (has(/sport|box|basket|foot|moto|lead|hobb|رياضة|بوكس|باسكت|كورة|هواي|جروب/)) return [ar ? "بعيد عن الكود: بتمرّن <strong>Boxing</strong> حالياً، ولعبت <strong>Basketball</strong> و<strong>Football</strong>، وبحب الموتورسبورت وصناعة الألعاب، وكنت <strong>ماسك جروب طلاب GIU</strong>." : "Off the clock: I actively train <strong>Boxing</strong>, played <strong>Basketball</strong> &amp; <strong>Football</strong>, love motorsport &amp; game craft, and <strong>led the GIU student group</strong>.", [["Beyond the Code","../index.html#worlds"]]];
+      if (has(/cv|resume|contact|email|phone|linkedin|تواصل|ايميل|تليفون|سيرة/)) return [ar ? "تقدر تحمّل الـ CV أو تتواصل مباشرة:<br>• <strong>mohammedwaleedfatthy@gmail.com</strong><br>• <strong>+49 1520 6747922</strong>" : "Grab my CV or reach out directly:<br>• <strong>mohammedwaleedfatthy@gmail.com</strong><br>• <strong>+49 1520 6747922</strong>", [["Tech CV","../cv/MohammedWaleed_CV_Tech_2027.pdf","dl"],["Creative CV","../cv/MohammedWaleed_CV_CreativeTech_2027.pdf","dl"],["LinkedIn ↗","https://www.linkedin.com/in/mohammed-waleed-657a60344/","ext"]]];
+      return [ar ? "أنا محمد وليد فتحي — طالب <strong>Business Informatics في GIU</strong> ومقيم في <strong>Geislingen بألمانيا</strong>، متاح لتدريب <strong>فبراير 2027</strong> ومستعد للانتقال في أوروبا." : "I'm <strong>Mohammed Waleed Fatthy</strong> — Business Informatics student at <strong>GIU</strong> in <strong>Geislingen, Germany</strong>, available <strong>Feb 2027</strong> for my Semester 8 internship across Europe.", [["Tech CV","../cv/MohammedWaleed_CV_Tech_2027.pdf","dl"],["Contact","../index.html#contact"]]];
+    };
+    const drawUI = () => {
+      const u = UI[lang];
+      document.getElementById("gcTitle").textContent = u.title;
+      document.getElementById("gcLang").textContent = u.btn;
+      inEl.placeholder = u.ph;
+      cloud.classList.toggle("rtl", lang === "ar");
+      chips.innerHTML = "";
+      u.chips.forEach(([k, l]) => { const b = document.createElement("button"); b.type = "button"; b.className = "gc-chip"; b.textContent = l; b.onclick = () => { addM("usr", l); const r = reply(k); setTimeout(() => addM("bot", r[0], r[1]), 110); }; chips.appendChild(b); });
+    };
+    drawUI(); addM("bot", UI[lang].hi);
+    document.getElementById("gcLang").onclick = () => { lang = lang === "en" ? "ar" : "en"; msgs.innerHTML = ""; drawUI(); addM("bot", UI[lang].hi); };
+    document.getElementById("gcForm").onsubmit = e => { e.preventDefault(); const v = inEl.value.trim(); if (!v) return; inEl.value = ""; addM("usr", v); const r = reply(v); setTimeout(() => addM("bot", r[0], r[1]), 110); };
+  </script>
+</body>
+</html>

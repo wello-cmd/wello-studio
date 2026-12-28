@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arc HUD · Reactor Core 3D — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="../assets/window-transition.js?v=m26"></script>
+  <style>
+    :root { --hud-c: #5ce1ff; }
+    html, body { background: #030508; overflow: hidden; }
+    .stage { position: fixed; inset: 0; z-index: 1; }
+    #c3d { width: 100%; height: 100%; display: block; cursor: grab; outline: none; touch-action: none; }
+    #c3d:active { cursor: grabbing; }
+
+    .loader-veil {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      pointer-events: none; transition: opacity 420ms ease;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: rgba(235, 248, 255, 0.72);
+    }
+    .loader-veil.hide { opacity: 0; }
+
+    .telemetry-chip {
+      position: fixed; left: 20px; top: 76px; z-index: 30;
+      display: inline-flex; align-items: center; gap: 10px; padding: 8px 13px; border-radius: 14px;
+      background: rgba(10, 14, 22, 0.68); border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: rgba(238, 246, 255, 0.88);
+      pointer-events: none; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.42);
+    }
+    .t-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--hud-c); box-shadow: 0 0 12px var(--hud-c);
+      transition: background 280ms ease, box-shadow 280ms ease;
+    }
+    .t-sep { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.14); }
+    .t-val { font-variant-numeric: tabular-nums; color: var(--hud-c); transition: color 280ms ease; }
+
+    .hud-title { z-index: 30; }
+    .controls { z-index: 35; }
+    .chip-row.modes .chip { flex: 1; text-align: center; padding: 6px 8px; }
+    .chip-row.modes .chip.active {
+      background: var(--hud-c); color: #05080d; border-color: var(--hud-c);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--hud-c) 40%, transparent);
+    }
+    .action-btn.exploded {
+      background: var(--hud-c); color: #05080d;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 0 22px color-mix(in srgb, var(--hud-c) 38%, transparent);
+    }
+    .stat-accent { color: var(--hud-c) !important; transition: color 280ms ease; }
+    .controls input[type="range"]::-webkit-slider-thumb {
+      background: var(--hud-c); border-color: #0b0e14;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--hud-c) 55%, transparent);
+    }
+
+    @media (max-width: 780px) {
+      .telemetry-chip { top: auto; bottom: 204px; left: 12px; font-size: 10px; padding: 6px 10px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies" id="labNav"></nav>
+  </header>
+
+  <div class="stage"><canvas id="c3d" aria-label="Interactive 3D Reactor Core"></canvas></div>
+  <div class="loader-veil" id="loader">Initializing 3D Reactor Core&hellip;</div>
+
+  <div class="telemetry-chip" aria-live="polite">
+    <span class="t-dot"></span>
+    <span id="hudMode">NORMAL</span>
+    <span class="t-sep"></span>
+    <span>COILS <b class="t-val">10×</b></span>
+    <span class="t-sep"></span>
+    <span id="hudState">ASSEMBLED</span>
+  </div>
+
+  <div class="hud-title">
+    <span class="tag">WebGL 3D &middot; Holographic Diagnostics</span>
+    <h1>Arc HUD · Reactor Core 3D</h1>
+    <p>Drag to orbit 360&deg;, scroll to zoom, shift operating modes, or explode the machined titanium and copper induction layers.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Operating Mode</span><b id="modeLbl" class="stat-accent">Normal · Cyan</b></div>
+      <div class="chip-row modes" id="modeBtns">
+        <button type="button" class="chip" data-mode="overdrive">Overdrive</button>
+        <button type="button" class="chip active" data-mode="normal">Normal</button>
+        <button type="button" class="chip" data-mode="diagnostic">Diagnostic</button>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Core Output</span><b id="outVal">92%</b></div>
+      <input type="range" id="outRng" min="25" max="130" step="1" value="92" aria-label="Core Output" />
+    </div>
+
+    <div class="ctrl-row" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+      <div class="ctrl-head"><span>Thermal Flux</span><b id="fluxOut" class="stat-accent">3.20 GJ/s</b></div>
+      <div class="ctrl-head"><span>Core Temp</span><b id="tempOut">54.1&deg;C</b></div>
+    </div>
+
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="explodeBtn" style="flex:1">Explode</button>
+      <button type="button" class="action-btn sec" id="resetBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script src="lab-nav.js?v=20261228n1"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    /* ------------------------------------------------------------------ *
+     * Configuration & Operating Modes
+     * ------------------------------------------------------------------ */
+    const MODES = {
+      overdrive: {
+        label: "Overdrive · Amber",
+        tag: "OVERDRIVE",
+        hex: "#ff9b26",
+        color: 0xff9b26,
+        coreHi: 0xfff0cc,
+        bgMid: 0x261205,
+        spin: 2.65,
+        pulseSpeed: 7.4,
+        pulseAmp: 0.24,
+        bloom: 0.62,
+        wireOp: 0.20,
+        holoOp: 0.74,
+        tempBase: 68,
+        fluxMult: 1.48
+      },
+      normal: {
+        label: "Normal · Cyan",
+        tag: "NORMAL",
+        hex: "#5ce1ff",
+        color: 0x5ce1ff,
+        coreHi: 0xe6fbff,
+        bgMid: 0x071a29,
+        spin: 1.0,
+        pulseSpeed: 2.9,
+        pulseAmp: 0.11,
+        bloom: 0.44,
+        wireOp: 0.15,
+        holoOp: 0.68,
+        tempBase: 32,
+        fluxMult: 1.0
+      },
+      diagnostic: {
+        label: "Diagnostic · Emerald",
+        tag: "DIAGNOSTIC",
+        hex: "#2ee89e",
+        color: 0x2ee89e,
+        coreHi: 0xd9fff0,
+        bgMid: 0x042018,
+        spin: 0.55,
+        pulseSpeed: 1.65,
+        pulseAmp: 0.08,
+        bloom: 0.36,
+        wireOp: 0.38,
+        holoOp: 0.92,
+        tempBase: 24,
+        fluxMult: 0.72
+      }
+    };
+
+    const state = {
+      mode: "normal",
+      output: 92,
+      exploded: false,
+      explodeVal: 0,
+      targetExplode: 0,
+      spinMult: 1.0,
+      pulseSpeed: 2.9,
+      pulseAmp: 0.11,
+      wireOp: 0.15,
+      holoOp: 0.68,
+      bloom: 0.44,
+      scanPhase: 0,
+      resetCam: false,
+      t: 0
+    };
+
+    const curCol = new THREE.Color(MODES.normal.color);
+    const curHi = new THREE.Color(MODES.normal.coreHi);
+    const curBgMid = new THREE.Color(MODES.normal.bgMid);
+    const tgtCol = new THREE.Color(MODES.normal.color);
+    const tgtHi = new THREE.Color(MODES.normal.coreHi);
+    const tgtBgMid = new THREE.Color(MODES.normal.bgMid);
+
+    /* ------------------------------------------------------------------ *
+     * Subtle Web Audio Feedback (user-triggered only)
+     * ------------------------------------------------------------------ */
+    function chime(f0, f1, dur = 0.24) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f0, ac.currentTime);
+        o.frequency.exponentialRampToValueAtTime(f1, ac.currentTime + dur);
+        g.gain.setValueAtTime(0.036, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur + 0.08);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start();
+        o.stop(ac.currentTime + dur + 0.1);
+      } catch (_) {}
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Renderer, Scene, Camera, Controls & Post-Processing
+     * ------------------------------------------------------------------ */
+    const canvas = document.getElementById("c3d");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.14;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030508);
+    scene.fog = new THREE.FogExp2(0x030508, 0.028);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.85;
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(2.9, 1.45, 7.6);
+    const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 15.5;
+    controls.target.copy(DEFAULT_TARGET);
+    controls.addEventListener("start", () => { state.resetCam = false; });
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      MODES.normal.bloom,
+      0.48,
+      0.74
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    /* ------------------------------------------------------------------ *
+     * Procedural Canvas Textures (Titanium, Wound Copper, HUD Rings, Glow)
+     * ------------------------------------------------------------------ */
+    function makeBrushedMetalTextures() {
+      const size = 512;
+      const cA = document.createElement("canvas");
+      const cB = document.createElement("canvas");
+      cA.width = cB.width = size;
+      cA.height = cB.height = size;
+      const a = cA.getContext("2d");
+      const b = cB.getContext("2d");
+
+      a.fillStyle = "#8a94a0";
+      a.fillRect(0, 0, size, size);
+      b.fillStyle = "#7c7c7c";
+      b.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 650; i++) {
+        const y = Math.random() * size;
+        const alpha = 0.03 + Math.random() * 0.09;
+        const v = Math.random() > 0.5 ? 235 : 42;
+        a.fillStyle = `rgba(${v},${v + 2},${v + 6},${alpha})`;
+        a.fillRect(0, y, size, 1 + Math.random() * 1.4);
+        b.fillStyle = `rgba(${v},${v},${v},${alpha * 1.6})`;
+        b.fillRect(0, y, size, 1 + Math.random() * 1.2);
+      }
+      // Subtle machined seam lines
+      a.strokeStyle = "rgba(18,22,28,0.28)";
+      a.lineWidth = 2;
+      b.strokeStyle = "rgba(15,15,15,0.5)";
+      b.lineWidth = 2;
+      [size * 0.25, size * 0.5, size * 0.75].forEach(y => {
+        a.beginPath(); a.moveTo(0, y); a.lineTo(size, y); a.stroke();
+        b.beginPath(); b.moveTo(0, y); b.lineTo(size, y); b.stroke();
+      });
+
+      const map = new THREE.CanvasTexture(cA);
+      const bump = new THREE.CanvasTexture(cB);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, bump].forEach(t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2, 2);
+      });
+      return { map, bump };
+    }
+
+    function makeCopperCoilTextures() {
+      const w = 256, h = 512;
+      const cA = document.createElement("canvas");
+      const cB = document.createElement("canvas");
+      cA.width = cB.width = w;
+      cA.height = cB.height = h;
+      const a = cA.getContext("2d");
+      const b = cB.getContext("2d");
+
+      const turns = 26;
+      const pitch = h / turns;
+      for (let i = 0; i < turns; i++) {
+        const y0 = i * pitch;
+        const gA = a.createLinearGradient(0, y0, 0, y0 + pitch);
+        gA.addColorStop(0.0, "#3b1c0e");
+        gA.addColorStop(0.18, "#b06235");
+        gA.addColorStop(0.48, "#e89f68");
+        gA.addColorStop(0.82, "#a3552a");
+        gA.addColorStop(1.0, "#2f1509");
+        a.fillStyle = gA;
+        a.fillRect(0, y0, w, pitch + 0.5);
+
+        const gB = b.createLinearGradient(0, y0, 0, y0 + pitch);
+        gB.addColorStop(0.0, "#101010");
+        gB.addColorStop(0.5, "#f2f2f2");
+        gB.addColorStop(1.0, "#101010");
+        b.fillStyle = gB;
+        b.fillRect(0, y0, w, pitch + 0.5);
+      }
+
+      const map = new THREE.CanvasTexture(cA);
+      const bump = new THREE.CanvasTexture(cB);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, bump].forEach(t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1, 1);
+      });
+      return { map, bump };
+    }
+
+    function makeHoloRingTexture(kind) {
+      const size = 1024;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const mid = size / 2;
+      ctx.translate(mid, mid);
+      ctx.strokeStyle = "#ffffff";
+      ctx.fillStyle = "#ffffff";
+
+      if (kind === "compass") {
+        // 144 fine machined ticks + 12 major callout notches
+        for (let i = 0; i < 144; i++) {
+          const ang = (i / 144) * Math.PI * 2;
+          const major = i % 12 === 0;
+          const medium = i % 6 === 0;
+          const r0 = 428;
+          const r1 = major ? 478 : medium ? 460 : 444;
+          ctx.globalAlpha = major ? 0.96 : medium ? 0.58 : 0.28;
+          ctx.lineWidth = major ? 4.2 : medium ? 2.4 : 1.4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 418, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.arc(0, 0, 488, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.85;
+        ctx.font = '700 18px "Plus Jakarta Sans", monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let d = 0; d < 360; d += 30) {
+          const ang = (d * Math.PI) / 180;
+          const rx = Math.cos(ang) * 392;
+          const ry = Math.sin(ang) * 392;
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.rotate(ang + Math.PI / 2);
+          ctx.fillText(String(d).padStart(3, "0"), 0, 0);
+          ctx.restore();
+        }
+      } else if (kind === "arcs") {
+        const segs = [
+          [0.08, 1.15, 430, 14, 0.9],
+          [1.38, 2.30, 430, 7, 0.65],
+          [2.52, 3.66, 430, 18, 0.95],
+          [3.92, 4.92, 430, 9, 0.62],
+          [5.18, 6.08, 430, 14, 0.88]
+        ];
+        segs.forEach(([a0, a1, r, w, al]) => {
+          ctx.globalAlpha = al;
+          ctx.lineWidth = w;
+          ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+          ctx.globalAlpha = al * 0.45;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, r + 26, a0 + 0.04, a1 - 0.04); ctx.stroke();
+        });
+        ctx.globalAlpha = 0.72;
+        ctx.setLineDash([12, 16]);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 386, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (kind === "reticle") {
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 396, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([4, 18]);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 432, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          ctx.globalAlpha = 0.82;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * 330, Math.sin(ang) * 330);
+          ctx.lineTo(Math.cos(ang) * 468, Math.sin(ang) * 468);
+          ctx.stroke();
+        }
+        // Subtle inner equilateral triangle alignment marks
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2 + Math.PI / 2;
+          const x = Math.cos(a) * 290, y = Math.sin(a) * 290;
+          k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      } else {
+        // Fine calibration dashed ring
+        for (let i = 0; i < 48; i++) {
+          const a0 = (i / 48) * Math.PI * 2;
+          const span = (i % 4 === 0 ? 0.08 : 0.035);
+          ctx.globalAlpha = i % 4 === 0 ? 0.9 : 0.35;
+          ctx.lineWidth = i % 4 === 0 ? 8 : 3;
+          ctx.beginPath(); ctx.arc(0, 0, 456, a0, a0 + span); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 422, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeParticleSprite() {
+      const size = 64;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0.0, "rgba(255,255,255,1)");
+      g.addColorStop(0.26, "rgba(255,255,255,0.85)");
+      g.addColorStop(0.62, "rgba(255,255,255,0.18)");
+      g.addColorStop(1.0, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const metalTex = makeBrushedMetalTextures();
+    const copperTex = makeCopperCoilTextures();
+    const glowSprite = makeParticleSprite();
+
+    /* ------------------------------------------------------------------ *
+     * Shared Physical & Emissive Materials
+     * ------------------------------------------------------------------ */
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0xb7c2cf,
+      map: metalTex.map,
+      bumpMap: metalTex.bump,
+      bumpScale: 0.015,
+      metalness: 0.90,
+      roughness: 0.32
+    });
+
+    const darkTitaniumMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4450,
+      map: metalTex.map,
+      bumpMap: metalTex.bump,
+      bumpScale: 0.02,
+      metalness: 0.86,
+      roughness: 0.42
+    });
+
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xe4edf5,
+      metalness: 0.96,
+      roughness: 0.14
+    });
+
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: 0xd98752,
+      map: copperTex.map,
+      bumpMap: copperTex.bump,
+      bumpScale: 0.032,
+      metalness: 0.92,
+      roughness: 0.28
+    });
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcbeeff,
+      metalness: 0.08,
+      roughness: 0.08,
+      transparent: true,
+      opacity: 0.16,
+      envMapIntensity: 1.6,
+      reflectivity: 0.92,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    const energyCoreMat = new THREE.MeshStandardMaterial({
+      color: MODES.normal.coreHi,
+      emissive: MODES.normal.color,
+      emissiveIntensity: 3.1,
+      roughness: 0.12,
+      metalness: 0.1
+    });
+
+    const energyPrismOuterMat = new THREE.MeshPhysicalMaterial({
+      color: MODES.normal.color,
+      emissive: MODES.normal.color,
+      emissiveIntensity: 1.45,
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.1,
+      metalness: 0.08,
+      depthWrite: false
+    });
+
+    const plasmaRingMat = new THREE.MeshStandardMaterial({
+      color: MODES.normal.coreHi,
+      emissive: MODES.normal.color,
+      emissiveIntensity: 2.35,
+      roughness: 0.18,
+      metalness: 0.1
+    });
+
+    const accentStripMat = new THREE.MeshStandardMaterial({
+      color: MODES.normal.coreHi,
+      emissive: MODES.normal.color,
+      emissiveIntensity: 1.7,
+      roughness: 0.2,
+      metalness: 0.1
+    });
+
+    const holoMaterials = [];
+    function makeHoloMat(kind, opacity) {
+      const m = new THREE.MeshBasicMaterial({
+        map: makeHoloRingTexture(kind),
+        color: MODES.normal.color,
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      m.userData.baseOpacity = opacity;
+      holoMaterials.push(m);
+      return m;
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Backdrop Gradient Sphere & Subtle Spatial Deck Grid
+     * ------------------------------------------------------------------ */
+    const backdropGeo = new THREE.SphereGeometry(42, 32, 20);
+    const backdropMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uMid: { value: curBgMid.clone() },
+        uEdge: { value: new THREE.Color(0x020306) }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uMid;
+        uniform vec3 uEdge;
+        varying vec3 vDir;
+        void main() {
+          float g = smoothstep(0.95, 0.0, abs(vDir.y)) * 0.55 + 0.18;
+          vec3 col = mix(uEdge, uMid, g * 0.85);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(backdropGeo, backdropMat));
+
+    // Faint holographic polar floor disc below the reactor for 3D grounding
+    const deckGroup = new THREE.Group();
+    deckGroup.position.y = -4.1;
+    const deckLineMat = new THREE.LineBasicMaterial({
+      color: MODES.normal.color,
+      transparent: true,
+      opacity: 0.14,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    [1.4, 2.5, 3.6, 4.9, 6.2].forEach((r, idx) => {
+      const pts = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+      }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), deckLineMat);
+      line.position.y = idx * 0.002;
+      deckGroup.add(line);
+    });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(Math.cos(a) * 1.4, 0, Math.sin(a) * 1.4),
+        new THREE.Vector3(Math.cos(a) * 6.2, 0, Math.sin(a) * 6.2)
+      ]);
+      deckGroup.add(new THREE.Line(geo, deckLineMat));
+    }
+    scene.add(deckGroup);
+
+    /* ------------------------------------------------------------------ *
+     * Scene Lighting
+     * ------------------------------------------------------------------ */
+    scene.add(new THREE.AmbientLight(0x8ba7c0, 0.35));
+
+    const keyLight = new THREE.DirectionalLight(0xeef6ff, 1.85);
+    keyLight.position.set(5, 6, 7);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x63a6ff, 0.95);
+    rimLight.position.set(-6, -3, -5);
+    scene.add(rimLight);
+
+    const warmFill = new THREE.DirectionalLight(0xffcb96, 0.45);
+    warmFill.position.set(-5, 3, 4);
+    scene.add(warmFill);
+
+    // Hero dynamic energy lights driven by core prism + mode color
+    const corePointLight = new THREE.PointLight(MODES.normal.color, 18, 12, 1.7);
+    corePointLight.position.set(0, 0, 0.15);
+    scene.add(corePointLight);
+
+    const rearGlowLight = new THREE.PointLight(MODES.normal.color, 8, 9, 1.8);
+    rearGlowLight.position.set(0, 0, -1.6);
+    scene.add(rearGlowLight);
+
+    /* ------------------------------------------------------------------ *
+     * Geometry Helper Builders
+     * ------------------------------------------------------------------ */
+    function makeRoundedTriangleShape(radius, cornerRadius = 0.08) {
+      const shape = new THREE.Shape();
+      const verts = [];
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+        verts.push(new THREE.Vector2(Math.cos(a) * radius, Math.sin(a) * radius));
+      }
+      for (let i = 0; i < 3; i++) {
+        const prev = verts[(i + 2) % 3];
+        const curr = verts[i];
+        const next = verts[(i + 1) % 3];
+        const v1 = new THREE.Vector2().subVectors(prev, curr).normalize().multiplyScalar(cornerRadius);
+        const v2 = new THREE.Vector2().subVectors(next, curr).normalize().multiplyScalar(cornerRadius);
+        const p1 = new THREE.Vector2().addVectors(curr, v1);
+        const p2 = new THREE.Vector2().addVectors(curr, v2);
+        if (i === 0) shape.moveTo(p1.x, p1.y);
+        else shape.lineTo(p1.x, p1.y);
+        shape.quadraticCurveTo(curr.x, curr.y, p2.x, p2.y);
+      }
+      shape.closePath();
+      return shape;
+    }
+
+    function makeTriangleFrameMesh(outerR, innerR, depth, mat) {
+      const shape = makeRoundedTriangleShape(outerR, 0.075);
+      const hole = new THREE.Path(makeRoundedTriangleShape(innerR, 0.045).getPoints(24));
+      shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.045,
+        bevelSize: 0.035,
+        bevelSegments: 3
+      });
+      geo.translate(0, 0, -depth / 2);
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function makeSegmentedRing({ radius, tube, count, gap, mat, capMat, emissiveMat, ribCount = 0 }) {
+      const group = new THREE.Group();
+      const segSpan = (Math.PI * 2) / count;
+      const arcLen = segSpan - gap;
+      const capGeo = new THREE.CylinderGeometry(tube * 1.32, tube * 1.32, 0.075, 16);
+      const arcGeo = new THREE.TorusGeometry(radius, tube, 16, 40, arcLen);
+      const stripGeo = emissiveMat
+        ? new THREE.TorusGeometry(radius - tube * 0.92, tube * 0.28, 8, 32, arcLen * 0.82)
+        : null;
+
+      for (let i = 0; i < count; i++) {
+        const start = i * segSpan + gap * 0.5;
+        const seg = new THREE.Mesh(arcGeo, mat);
+        seg.rotation.z = start;
+        group.add(seg);
+
+        if (capMat) {
+          [start, start + arcLen].forEach(ang => {
+            const cap = new THREE.Mesh(capGeo, capMat);
+            cap.position.set(Math.cos(ang) * radius, Math.sin(ang) * radius, 0);
+            cap.rotation.z = ang;
+            group.add(cap);
+          });
+        }
+
+        if (stripGeo && emissiveMat) {
+          const strip = new THREE.Mesh(stripGeo, emissiveMat);
+          strip.rotation.z = start + arcLen * 0.09;
+          group.add(strip);
+        }
+
+        if (ribCount > 0) {
+          for (let r = 0; r < ribCount; r++) {
+            const ang = start + arcLen * ((r + 1) / (ribCount + 1));
+            const rib = new THREE.Mesh(
+              new THREE.BoxGeometry(tube * 2.75, 0.055, tube * 2.65),
+              darkTitaniumMat
+            );
+            rib.position.set(Math.cos(ang) * radius, Math.sin(ang) * radius, 0);
+            rib.rotation.z = ang;
+            group.add(rib);
+          }
+        }
+      }
+      return group;
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Reactor Root Assembly
+     * ------------------------------------------------------------------ */
+    const reactor = new THREE.Group();
+    scene.add(reactor);
+
+    /* ---------- Layer 0: Rear Machined Housing & Exhaust Fins ---------- */
+    const rearGroup = new THREE.Group();
+    reactor.add(rearGroup);
+
+    const rearProfile = [
+      new THREE.Vector2(0.32, -0.34),
+      new THREE.Vector2(1.12, -0.34),
+      new THREE.Vector2(1.22, -0.26),
+      new THREE.Vector2(1.78, -0.26),
+      new THREE.Vector2(1.92, -0.14),
+      new THREE.Vector2(2.04, -0.14),
+      new THREE.Vector2(2.08, 0.08),
+      new THREE.Vector2(1.94, 0.14),
+      new THREE.Vector2(1.36, 0.14),
+      new THREE.Vector2(1.24, 0.04),
+      new THREE.Vector2(0.45, 0.04),
+      new THREE.Vector2(0.32, -0.12),
+      new THREE.Vector2(0.32, -0.34)
+    ];
+    const rearPlateGeo = new THREE.LatheGeometry(rearProfile, 64);
+    rearPlateGeo.rotateX(Math.PI / 2);
+    const rearPlate = new THREE.Mesh(rearPlateGeo, darkTitaniumMat);
+    rearPlate.position.z = -0.46;
+    rearGroup.add(rearPlate);
+
+    const rearSealRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.048, 14, 64), plasmaRingMat);
+    rearSealRing.position.z = -0.82;
+    rearGroup.add(rearSealRing);
+
+    // 12 radial thermal exhaust louver fins on the rear hub
+    const finGeo = new THREE.BoxGeometry(0.68, 0.06, 0.22);
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const fin = new THREE.Mesh(finGeo, titaniumMat);
+      fin.position.set(Math.cos(ang) * 1.48, Math.sin(ang) * 1.48, -0.76);
+      fin.rotation.z = ang;
+      fin.rotation.x = 0.28;
+      rearGroup.add(fin);
+    }
+
+    // 12 recessed hex rear bolts
+    const boltGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.08, 6);
+    boltGeo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + Math.PI / 12;
+      const bolt = new THREE.Mesh(boltGeo, chromeMat);
+      bolt.position.set(Math.cos(ang) * 1.88, Math.sin(ang) * 1.88, -0.62);
+      rearGroup.add(bolt);
+    }
+
+    /* ---------- Layer 1: Inner Chamber & Glowing Triangular Prism Core ---------- */
+    const coreGroup = new THREE.Group();
+    reactor.add(coreGroup);
+
+    // Inner white-hot triangular energy prism
+    const prismInnerGeo = new THREE.ExtrudeGeometry(makeRoundedTriangleShape(0.42, 0.06), {
+      depth: 0.44,
+      bevelEnabled: true,
+      bevelThickness: 0.07,
+      bevelSize: 0.055,
+      bevelSegments: 4
+    });
+    prismInnerGeo.translate(0, 0, -0.22);
+    const prismInner = new THREE.Mesh(prismInnerGeo, energyCoreMat);
+    coreGroup.add(prismInner);
+
+    // Outer translucent prism crystal sheath
+    const prismOuterGeo = new THREE.ExtrudeGeometry(makeRoundedTriangleShape(0.58, 0.08), {
+      depth: 0.56,
+      bevelEnabled: true,
+      bevelThickness: 0.06,
+      bevelSize: 0.04,
+      bevelSegments: 3
+    });
+    prismOuterGeo.translate(0, 0, -0.28);
+    const prismOuter = new THREE.Mesh(prismOuterGeo, energyPrismOuterMat);
+    coreGroup.add(prismOuter);
+
+    // Front & back machined titanium triangular bezels sandwiching the core
+    const triBezelFront = makeTriangleFrameMesh(0.84, 0.54, 0.14, titaniumMat);
+    triBezelFront.position.z = 0.28;
+    coreGroup.add(triBezelFront);
+
+    const triBezelBack = makeTriangleFrameMesh(0.84, 0.54, 0.14, darkTitaniumMat);
+    triBezelBack.position.z = -0.28;
+    coreGroup.add(triBezelBack);
+
+    // Thin glowing triangular halo inset on front bezel
+    const triGlowFront = makeTriangleFrameMesh(0.67, 0.60, 0.03, accentStripMat);
+    triGlowFront.position.z = 0.37;
+    coreGroup.add(triGlowFront);
+
+    // 3 vertex focal nodes + plasma bus spokes connecting core to emitter collar
+    const spokeGroup = new THREE.Group();
+    const vertexNodes = [];
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.68, 12), titaniumMat);
+      spoke.position.set(Math.cos(a) * 0.92, Math.sin(a) * 0.92, 0.0);
+      spoke.rotation.z = a - Math.PI / 2;
+      spokeGroup.add(spoke);
+
+      const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72, 10), plasmaRingMat);
+      conduit.position.set(Math.cos(a) * 0.92, Math.sin(a) * 0.92, 0.18);
+      conduit.rotation.z = a - Math.PI / 2;
+      spokeGroup.add(conduit);
+
+      const node = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), chromeMat);
+      node.position.set(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0.36);
+      spokeGroup.add(node);
+      vertexNodes.push(node);
+    }
+    coreGroup.add(spokeGroup);
+
+    // Counter-rotating micro energy ring around core
+    const innerSpinRing = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.026, 12, 64), plasmaRingMat);
+    innerSpinRing.rotation.x = 0.25;
+    coreGroup.add(innerSpinRing);
+
+    // Inner machined collar
+    const collarGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(1.06, -0.22),
+      new THREE.Vector2(1.18, -0.22),
+      new THREE.Vector2(1.22, -0.10),
+      new THREE.Vector2(1.22, 0.14),
+      new THREE.Vector2(1.16, 0.24),
+      new THREE.Vector2(1.06, 0.24),
+      new THREE.Vector2(1.04, 0.04),
+      new THREE.Vector2(1.06, -0.22)
+    ], 48);
+    collarGeo.rotateX(Math.PI / 2);
+    const innerCollar = new THREE.Mesh(collarGeo, titaniumMat);
+    coreGroup.add(innerCollar);
+
+    /* ---------- Layer 2: Copper Induction Coil Cylinders (10× Twin Stations) ---------- */
+    const coilLayer = new THREE.Group();
+    reactor.add(coilLayer);
+
+    // Annular plasma torus threading directly through all 10 copper coils
+    const mainPlasmaTorus = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.105, 20, 96), plasmaRingMat);
+    coilLayer.add(mainPlasmaTorus);
+
+    const plasmaGlassJacket = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.175, 20, 96), glassMat);
+    coilLayer.add(plasmaGlassJacket);
+
+    const coilStations = [];
+    const coilCylGeo = new THREE.CylinderGeometry(0.165, 0.165, 0.34, 24);
+    const coilCapGeo = new THREE.CylinderGeometry(0.195, 0.195, 0.045, 24);
+    const yokeGeo = new THREE.BoxGeometry(0.46, 0.22, 0.56);
+    const busPinGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.62, 10);
+    const COIL_COUNT = 10;
+
+    for (let i = 0; i < COIL_COUNT; i++) {
+      const ang = (i / COIL_COUNT) * Math.PI * 2;
+      const station = new THREE.Group();
+      const baseR = 1.56;
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      station.position.set(ux * baseR, uy * baseR, 0);
+      station.rotation.z = ang;
+
+      // Machined titanium mounting yoke
+      const yoke = new THREE.Mesh(yokeGeo, darkTitaniumMat);
+      station.add(yoke);
+
+      // Pair of wound-copper induction coil drums flanking the yoke
+      [-0.22, 0.22].forEach(zOff => {
+        const drum = new THREE.Mesh(coilCylGeo, copperMat);
+        drum.position.set(0, 0, zOff);
+        station.add(drum);
+
+        [-0.17, 0.17].forEach(capY => {
+          const cap = new THREE.Mesh(coilCapGeo, chromeMat);
+          cap.position.set(0, capY, zOff);
+          station.add(cap);
+        });
+      });
+
+      // Outer vertical copper clamp & glowing diagnostic slit
+      const pin = new THREE.Mesh(busPinGeo, copperMat);
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(0.24, 0, 0);
+      station.add(pin);
+
+      const indicator = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.08), accentStripMat);
+      indicator.position.set(0.25, 0, 0.29);
+      station.add(indicator);
+
+      coilLayer.add(station);
+      coilStations.push({ group: station, ux, uy, baseR });
+    }
+
+    /* ---------- Layer 3: Main Machined Titanium Containment Housing ---------- */
+    const housingGroup = new THREE.Group();
+    reactor.add(housingGroup);
+
+    const shroudSegments = [];
+    const shroudArcSpan = (Math.PI * 2) / COIL_COUNT;
+    const shroudGeo = new THREE.TorusGeometry(2.04, 0.18, 16, 20, shroudArcSpan * 0.68);
+    const shroudStripGeo = new THREE.TorusGeometry(1.94, 0.025, 8, 20, shroudArcSpan * 0.56);
+    for (let i = 0; i < COIL_COUNT; i++) {
+      const ang = i * shroudArcSpan + shroudArcSpan * 0.5;
+      const start = ang - shroudArcSpan * 0.34;
+      const segGroup = new THREE.Group();
+
+      const segMesh = new THREE.Mesh(shroudGeo, titaniumMat);
+      segMesh.rotation.z = start;
+      segGroup.add(segMesh);
+
+      const stripMesh = new THREE.Mesh(shroudStripGeo, accentStripMat);
+      stripMesh.rotation.z = start + shroudArcSpan * 0.06;
+      stripMesh.position.z = 0.14;
+      segGroup.add(stripMesh);
+
+      const b = new THREE.Mesh(boltGeo, chromeMat);
+      b.position.set(Math.cos(ang) * 2.04, Math.sin(ang) * 2.04, 0.18);
+      segGroup.add(b);
+
+      housingGroup.add(segGroup);
+      shroudSegments.push({ group: segGroup, ux: Math.cos(ang), uy: Math.sin(ang) });
+    }
+
+    const outerBezelProfile = [
+      new THREE.Vector2(1.86, -0.14),
+      new THREE.Vector2(2.14, -0.14),
+      new THREE.Vector2(2.24, -0.06),
+      new THREE.Vector2(2.24, 0.12),
+      new THREE.Vector2(2.16, 0.22),
+      new THREE.Vector2(1.92, 0.22),
+      new THREE.Vector2(1.84, 0.12),
+      new THREE.Vector2(1.86, -0.14)
+    ];
+    const outerBezelGeo = new THREE.LatheGeometry(outerBezelProfile, 80);
+    outerBezelGeo.rotateX(Math.PI / 2);
+    const outerBezel = new THREE.Mesh(outerBezelGeo, darkTitaniumMat);
+    outerBezel.position.z = 0.08;
+    housingGroup.add(outerBezel);
+
+    // Front protective containment glass lens ring
+    const lensRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.88, 64), glassMat);
+    lensRing.position.z = 0.44;
+    housingGroup.add(lensRing);
+
+    /* ---------- Layer 4: Concentric X / Y / Z Gimbal Torus Rings ---------- */
+    const gimbalOuter = new THREE.Group();
+    const gimbalMid = new THREE.Group();
+    const gimbalInner = new THREE.Group();
+    reactor.add(gimbalInner, gimbalMid, gimbalOuter);
+
+    const gInnerRing = makeSegmentedRing({
+      radius: 2.40,
+      tube: 0.056,
+      count: 4,
+      gap: 0.16,
+      mat: titaniumMat,
+      capMat: chromeMat,
+      emissiveMat: accentStripMat,
+      ribCount: 2
+    });
+    gimbalInner.add(gInnerRing);
+
+    const gMidRing = makeSegmentedRing({
+      radius: 2.74,
+      tube: 0.062,
+      count: 6,
+      gap: 0.14,
+      mat: darkTitaniumMat,
+      capMat: copperMat,
+      emissiveMat: plasmaRingMat,
+      ribCount: 1
+    });
+    gimbalMid.add(gMidRing);
+
+    const gOuterRing = makeSegmentedRing({
+      radius: 3.08,
+      tube: 0.048,
+      count: 3,
+      gap: 0.26,
+      mat: titaniumMat,
+      capMat: chromeMat,
+      emissiveMat: accentStripMat,
+      ribCount: 3
+    });
+    gimbalOuter.add(gOuterRing);
+
+    // Pivot trunnion pins along gimbal axes
+    const trunnionGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.34, 12);
+    [0, Math.PI].forEach(a => {
+      const p1 = new THREE.Mesh(trunnionGeo, chromeMat);
+      p1.position.set(Math.cos(a) * 2.57, Math.sin(a) * 2.57, 0);
+      p1.rotation.z = Math.PI / 2;
+      gimbalInner.add(p1);
+
+      const p2 = new THREE.Mesh(trunnionGeo, copperMat);
+      p2.position.set(0, Math.cos(a) * 2.91, Math.sin(a) * 2.91);
+      gimbalMid.add(p2);
+    });
+
+    /* ---------- Layer 5: Front Aperture Crown & Reticle ---------- */
+    const frontGroup = new THREE.Group();
+    reactor.add(frontGroup);
+
+    const frontCrown = makeSegmentedRing({
+      radius: 1.98,
+      tube: 0.065,
+      count: 8,
+      gap: 0.12,
+      mat: titaniumMat,
+      capMat: chromeMat,
+      emissiveMat: plasmaRingMat,
+      ribCount: 0
+    });
+    frontCrown.position.z = 0.48;
+    frontGroup.add(frontCrown);
+
+    const frontReticleMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.5, 4.5),
+      makeHoloMat("reticle", 0.56)
+    );
+    frontReticleMesh.position.z = 0.58;
+    frontGroup.add(frontReticleMesh);
+
+    /* ---------- Layer 6: Orbiting Holographic Tick & Arc Rings ---------- */
+    const holoGroup = new THREE.Group();
+    reactor.add(holoGroup);
+
+    const holoCompass = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 7.2),
+      makeHoloMat("compass", 0.66)
+    );
+    holoCompass.position.z = 0.15;
+    holoGroup.add(holoCompass);
+
+    const holoArcs = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.3, 6.3),
+      makeHoloMat("arcs", 0.72)
+    );
+    holoArcs.position.z = -0.25;
+    holoGroup.add(holoArcs);
+
+    const holoOrbitA = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.8, 7.8),
+      makeHoloMat("dash", 0.44)
+    );
+    holoOrbitA.rotation.x = Math.PI * 0.36;
+    holoOrbitA.rotation.y = 0.28;
+    holoGroup.add(holoOrbitA);
+
+    const holoOrbitB = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.9, 6.9),
+      makeHoloMat("dash", 0.36)
+    );
+    holoOrbitB.rotation.x = -Math.PI * 0.34;
+    holoOrbitB.rotation.y = -0.45;
+    holoGroup.add(holoOrbitB);
+
+    // Expanding diagnostic scan ring (pulses outward periodically & on mode change)
+    const scanRingMat = new THREE.MeshBasicMaterial({
+      color: MODES.normal.color,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const scanRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 96), scanRingMat);
+    holoGroup.add(scanRing);
+
+    /* ---------- Layer 7: Dynamic Wireframe Sphere Shell & Energy Particles ---------- */
+    const shellGroup = new THREE.Group();
+    reactor.add(shellGroup);
+
+    const wireMat = new THREE.LineBasicMaterial({
+      color: MODES.normal.color,
+      transparent: true,
+      opacity: MODES.normal.wireOp,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const SHELL_R = 3.85;
+    // Latitude rings
+    for (let j = -3; j <= 3; j++) {
+      const lat = (j / 4.2) * (Math.PI * 0.5);
+      const r = Math.cos(lat) * SHELL_R;
+      const y = Math.sin(lat) * SHELL_R;
+      const pts = [];
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+      }
+      shellGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+    }
+    // Longitude meridians
+    for (let i = 0; i < 12; i++) {
+      const lon = (i / 12) * Math.PI;
+      const pts = [];
+      for (let k = 0; k <= 64; k++) {
+        const t = (k / 64) * Math.PI * 2;
+        pts.push(new THREE.Vector3(
+          Math.cos(t) * Math.cos(lon) * SHELL_R,
+          Math.sin(t) * SHELL_R,
+          Math.cos(t) * Math.sin(lon) * SHELL_R
+        ));
+      }
+      shellGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+    }
+
+    // Outer subtle icosahedral wireframe cage
+    const icoWireMat = new THREE.LineBasicMaterial({
+      color: MODES.normal.color,
+      transparent: true,
+      opacity: 0.09,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const icoCage = new THREE.LineSegments(
+      new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(4.25, 1)),
+      icoWireMat
+    );
+    shellGroup.add(icoCage);
+
+    // Drifting diagnostic energy particles
+    const PARTICLE_COUNT = 420;
+    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+    const pMeta = [];
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const radius = 1.15 + Math.pow(Math.random(), 0.72) * 3.6;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const speed = (0.12 + Math.random() * 0.34) * (Math.random() > 0.5 ? 1 : -1);
+      const yDrift = (Math.random() - 0.5) * 0.35;
+      pMeta.push({ radius, theta, phi, speed, yDrift, phase: Math.random() * Math.PI * 2 });
+      pPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      pPositions[i * 3 + 1] = radius * Math.cos(phi);
+      pPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      color: MODES.normal.color,
+      map: glowSprite,
+      size: 0.14,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true
+    });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    reactor.add(particles);
+
+    /* ------------------------------------------------------------------ *
+     * UI Bindings & Readout Sync
+     * ------------------------------------------------------------------ */
+    const modeLbl = document.getElementById("modeLbl");
+    const hudMode = document.getElementById("hudMode");
+    const hudState = document.getElementById("hudState");
+    const outRng = document.getElementById("outRng");
+    const outVal = document.getElementById("outVal");
+    const fluxOut = document.getElementById("fluxOut");
+    const tempOut = document.getElementById("tempOut");
+    const explodeBtn = document.getElementById("explodeBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const modeBtns = [...document.querySelectorAll("#modeBtns .chip")];
+
+    function syncReadouts() {
+      const m = MODES[state.mode];
+      const flux = (state.output * 0.0348 * m.fluxMult).toFixed(2);
+      const temp = (m.tempBase + state.output * 0.24).toFixed(1);
+      outVal.textContent = `${state.output}%`;
+      fluxOut.textContent = `${flux} GJ/s`;
+      tempOut.textContent = `${temp}°C`;
+      modeLbl.textContent = m.label;
+      hudMode.textContent = m.tag;
+      hudState.textContent = state.exploded ? "EXPLODED" : "ASSEMBLED";
+      document.documentElement.style.setProperty("--hud-c", m.hex);
+    }
+
+    function setMode(key, playAudio = true) {
+      if (!MODES[key]) return;
+      state.mode = key;
+      const m = MODES[key];
+      tgtCol.setHex(m.color);
+      tgtHi.setHex(m.coreHi);
+      tgtBgMid.setHex(m.bgMid);
+      modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === key));
+      state.scanPhase = 0.001;
+      syncReadouts();
+      if (playAudio) {
+        if (key === "overdrive") chime(320, 960, 0.3);
+        else if (key === "diagnostic") chime(760, 520, 0.26);
+        else chime(480, 680, 0.24);
+      }
+    }
+
+    modeBtns.forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode, true)));
+
+    outRng.addEventListener("input", e => {
+      state.output = Number(e.target.value);
+      syncReadouts();
+    });
+
+    explodeBtn.addEventListener("click", () => {
+      state.exploded = !state.exploded;
+      state.targetExplode = state.exploded ? 1 : 0;
+      explodeBtn.classList.toggle("exploded", state.exploded);
+      explodeBtn.textContent = state.exploded ? "Assemble" : "Explode";
+      state.scanPhase = 0.001;
+      syncReadouts();
+      chime(state.exploded ? 400 : 720, state.exploded ? 840 : 360, 0.28);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      state.output = 92;
+      outRng.value = "92";
+      state.exploded = false;
+      state.targetExplode = 0;
+      explodeBtn.classList.remove("exploded");
+      explodeBtn.textContent = "Explode";
+      state.resetCam = true;
+      setMode("normal", false);
+      chime(620, 440, 0.22);
+    });
+
+    syncReadouts();
+
+    window.addEventListener("resize", () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    });
+
+    /* ------------------------------------------------------------------ *
+     * Animation Loop
+     * ------------------------------------------------------------------ */
+    const clock = new THREE.Clock();
+    const loader = document.getElementById("loader");
+    requestAnimationFrame(() => loader.classList.add("hide"));
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const m = MODES[state.mode];
+      const outFactor = state.output / 100;
+
+      // Smoothly transition operating mode colors & kinetic targets
+      const lerpAmt = 1 - Math.exp(-dt * 5.2);
+      curCol.lerp(tgtCol, lerpAmt);
+      curHi.lerp(tgtHi, lerpAmt);
+      curBgMid.lerp(tgtBgMid, lerpAmt);
+
+      state.spinMult += (m.spin - state.spinMult) * lerpAmt;
+      state.pulseSpeed += (m.pulseSpeed - state.pulseSpeed) * lerpAmt;
+      state.pulseAmp += (m.pulseAmp - state.pulseAmp) * lerpAmt;
+      state.wireOp += (m.wireOp - state.wireOp) * lerpAmt;
+      state.holoOp += (m.holoOp - state.holoOp) * lerpAmt;
+      state.bloom += (m.bloom - state.bloom) * lerpAmt;
+      state.explodeVal += (state.targetExplode - state.explodeVal) * (1 - Math.exp(-dt * 4.6));
+
+      state.t += dt * (0.45 + outFactor * 0.65) * state.spinMult;
+      const t = state.t;
+      const ex = state.explodeVal;
+      const pulse = 1 + Math.sin(clock.elapsedTime * state.pulseSpeed) * state.pulseAmp * (0.7 + outFactor * 0.4);
+
+      // Update reactive emissives, backdrop & lights
+      energyCoreMat.color.copy(curHi);
+      energyCoreMat.emissive.copy(curCol);
+      energyCoreMat.emissiveIntensity = (2.6 + outFactor * 1.15) * pulse;
+
+      energyPrismOuterMat.color.copy(curCol);
+      energyPrismOuterMat.emissive.copy(curCol);
+      energyPrismOuterMat.emissiveIntensity = (1.1 + outFactor * 0.65) * pulse;
+
+      plasmaRingMat.color.copy(curHi);
+      plasmaRingMat.emissive.copy(curCol);
+      plasmaRingMat.emissiveIntensity = (1.85 + outFactor * 0.85) * pulse;
+
+      accentStripMat.color.copy(curHi);
+      accentStripMat.emissive.copy(curCol);
+      accentStripMat.emissiveIntensity = (1.35 + outFactor * 0.65) * pulse;
+
+      corePointLight.color.copy(curCol);
+      corePointLight.intensity = (14 + outFactor * 10) * pulse;
+      rearGlowLight.color.copy(curCol);
+      rearGlowLight.intensity = (5 + outFactor * 4.5) * pulse;
+
+      backdropMat.uniforms.uMid.value.copy(curBgMid);
+      deckLineMat.color.copy(curCol);
+      deckLineMat.opacity = 0.08 + state.wireOp * 0.34;
+      particleMat.color.copy(curCol);
+      wireMat.color.copy(curCol);
+      wireMat.opacity = state.wireOp * (0.88 + Math.sin(clock.elapsedTime * 1.8) * 0.12);
+      icoWireMat.color.copy(curCol);
+      icoWireMat.opacity = state.wireOp * 0.48;
+      bloomPass.strength = state.bloom * (0.42 + outFactor * 0.22);
+
+      holoMaterials.forEach(mat => {
+        mat.color.copy(curCol);
+        mat.opacity = mat.userData.baseOpacity * (state.holoOp / 0.72) * (0.82 + outFactor * 0.25);
+      });
+
+      // Gentle ambient levitation
+      reactor.position.y = Math.sin(clock.elapsedTime * 1.15) * 0.09;
+
+      // Exploded view separations (smooth layered inspection)
+      rearGroup.position.z = -ex * 2.15;
+      triBezelFront.position.z = 0.28 + ex * 0.62;
+      triGlowFront.position.z = 0.37 + ex * 0.72;
+      triBezelBack.position.z = -0.28 - ex * 0.62;
+      innerCollar.position.z = -ex * 0.28;
+      housingGroup.position.z = ex * 0.68;
+      frontGroup.position.z = ex * 1.88;
+      mainPlasmaTorus.scale.setScalar(1 + ex * 0.14);
+      plasmaGlassJacket.scale.setScalar(1 + ex * 0.14);
+
+      coilStations.forEach(c => {
+        const r = c.baseR + ex * 0.85;
+        c.group.position.set(c.ux * r, c.uy * r, -ex * 0.18);
+      });
+
+      shroudSegments.forEach(s => {
+        s.group.position.set(s.ux * ex * 0.56, s.uy * ex * 0.56, 0);
+      });
+
+      // Core prism micro-rotation + inner gimbal ring
+      prismInner.rotation.z = t * 0.42;
+      prismOuter.rotation.z = -t * 0.24;
+      innerSpinRing.rotation.z = -t * 1.2;
+      innerSpinRing.rotation.y = Math.sin(t * 0.7) * 0.35;
+      spokeGroup.rotation.z = Math.sin(t * 0.35) * 0.08;
+      vertexNodes.forEach((n, i) => { n.rotation.x = t * 1.4 + i; n.rotation.y = t * 1.1; });
+
+      // Independent X / Y / Z gimbal ring axes + radial explode expansion
+      gimbalInner.rotation.x = t * 0.68;
+      gimbalInner.rotation.z = -t * 0.32;
+      gimbalInner.scale.setScalar(1 + ex * 0.22);
+
+      gimbalMid.rotation.y = t * 0.52;
+      gimbalMid.rotation.x = Math.sin(t * 0.42) * 0.62;
+      gimbalMid.scale.setScalar(1 + ex * 0.30);
+
+      gimbalOuter.rotation.z = -t * 0.34;
+      gimbalOuter.rotation.y = -t * 0.26;
+      gimbalOuter.scale.setScalar(1 + ex * 0.38);
+
+      // Front aperture & orbiting holographic rings
+      frontCrown.rotation.z = t * 0.22;
+      frontReticleMesh.rotation.z = -t * 0.35;
+      holoCompass.rotation.z = t * 0.14;
+      holoCompass.scale.setScalar(1 + ex * 0.12);
+      holoArcs.rotation.z = -t * 0.28;
+      holoArcs.scale.setScalar(1 + ex * 0.14);
+      holoOrbitA.rotation.z = t * 0.32;
+      holoOrbitA.rotation.y = 0.28 + Math.sin(clock.elapsedTime * 0.45) * 0.14;
+      holoOrbitB.rotation.z = -t * 0.26;
+      holoOrbitB.rotation.x = -Math.PI * 0.34 + Math.cos(clock.elapsedTime * 0.38) * 0.12;
+
+      // Dynamic wireframe sphere shell
+      shellGroup.rotation.y = clock.elapsedTime * 0.08 * state.spinMult;
+      shellGroup.rotation.x = Math.sin(clock.elapsedTime * 0.15) * 0.14;
+      shellGroup.scale.setScalar(1 + ex * 0.16);
+      icoCage.rotation.y = -clock.elapsedTime * 0.11 * state.spinMult;
+
+      // Expanding diagnostic pulse wave (triggered on mode/explode + gentle loop in diagnostic)
+      if (state.scanPhase === 0 && state.mode === "diagnostic" && (Math.floor(clock.elapsedTime * 0.5) !== Math.floor((clock.elapsedTime - dt) * 0.5))) {
+        state.scanPhase = 0.001;
+      }
+      if (state.scanPhase > 0) {
+        state.scanPhase += dt * 1.15;
+        if (state.scanPhase >= 1) {
+          state.scanPhase = 0;
+          scanRingMat.opacity = 0;
+        } else {
+          const s = 0.9 + state.scanPhase * 4.4;
+          scanRing.scale.setScalar(s);
+          scanRingMat.color.copy(curCol);
+          scanRingMat.opacity = (1 - state.scanPhase) * 0.72;
+        }
+      }
+
+      // Drifting diagnostic energy particles
+      const arr = particleGeo.attributes.position.array;
+      const pSpeedScale = (0.5 + outFactor * 0.7) * Math.min(state.spinMult, 2.2);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = pMeta[i];
+        p.theta += p.speed * dt * pSpeedScale;
+        const r = p.radius * (1 + ex * 0.18) + Math.sin(clock.elapsedTime * 1.2 + p.phase) * 0.08;
+        arr[i * 3] = r * Math.sin(p.phi) * Math.cos(p.theta);
+        arr[i * 3 + 1] = r * Math.cos(p.phi) + Math.sin(clock.elapsedTime * 0.8 + p.phase) * 0.12;
+        arr[i * 3 + 2] = r * Math.sin(p.phi) * Math.sin(p.theta);
+      }
+      particleGeo.attributes.position.needsUpdate = true;
+
+      // Smooth camera reset lerp
+      if (state.resetCam) {
+        camera.position.lerp(DEFAULT_CAM_POS, 1 - Math.exp(-dt * 5.5));
+        controls.target.lerp(DEFAULT_TARGET, 1 - Math.exp(-dt * 5.5));
+        if (camera.position.distanceTo(DEFAULT_CAM_POS) < 0.03) state.resetCam = false;
+      }
+
+      controls.update();
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>

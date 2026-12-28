@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pluck Strings — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html" class="active">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Physics &amp; Web Audio Instrument</span>
+    <h1>Pluck Strings</h1>
+    <p>Sweep your cursor fast across the taut wires to bend, vibrate, and play harmonic notes — zero audio files, pure real-time synthesis.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Tuning</span><b id="chLbl">Amber Fifths</b></div>
+      <div class="chip-row" id="chords">
+        <button class="chip active" data-c="0">Fifths</button>
+        <button class="chip" data-c="1">Minor</button>
+        <button class="chip" data-c="2">Dream</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Tension</span><b id="tenV">0.18</b></div>
+      <input type="range" id="tenR" min="0.06" max="0.34" step="0.02" value="0.18" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="sndBtn" style="flex:1">Sound: On</button>
+      <button type="button" class="action-btn" id="strumBtn">Strum All</button>
+    </div>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const CHORDS = [
+      { name:"Amber Fifths", freqs:[196.0, 220.0, 261.6, 293.7, 329.6, 392.0, 440.0, 523.3] },
+      { name:"Minor Glow",   freqs:[174.6, 207.7, 261.6, 311.1, 349.2, 415.3, 466.2, 523.3] },
+      { name:"Dream Maj7",   freqs:[196.0, 246.9, 293.7, 369.9, 392.0, 493.9, 587.3, 739.9] }
+    ];
+    let W, H, dpr = 1, chordIdx = 0, tension = 0.18, soundOn = true, audio = null, acc = "#d4a26a", sec = "#f4f3ef";
+    let lx = 0, ly = 0, mx = 0, my = 0;
+
+    const strings = Array.from({ length: 8 }, (_, i) => ({
+      i, amp: 0, vel: 0, px: 0.5, glow: 0, y: 0
+    }));
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const top = H * 0.24, bot = H * 0.72;
+      strings.forEach((s, i) => { s.y = top + (i / (strings.length - 1)) * (bot - top); });
+    }
+    addEventListener("resize", resize); resize();
+
+    function playNote(freq, strength) {
+      if (!soundOn) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audio.currentTime;
+        const o1 = audio.createOscillator(), o2 = audio.createOscillator(), g = audio.createGain();
+        o1.type = "triangle"; o1.frequency.setValueAtTime(freq, now);
+        o2.type = "sine";     o2.frequency.setValueAtTime(freq * 2.0, now);
+        const vol = Math.min(0.18, 0.04 + strength * 0.008);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        o1.connect(g); o2.connect(g); g.connect(audio.destination);
+        o1.start(now); o2.start(now); o1.stop(now + 1.4); o2.stop(now + 1.4);
+      } catch (e) {}
+    }
+
+    function pluck(s, dir, x, power) {
+      s.amp = Math.max(-72, Math.min(72, dir * power));
+      s.vel = 0; s.px = Math.max(0.12, Math.min(0.88, x / W)); s.glow = 1.0;
+      playNote(CHORDS[chordIdx].freqs[s.i], Math.abs(power));
+    }
+
+    addEventListener("pointermove", e => {
+      lx = mx; ly = my; mx = e.clientX; my = e.clientY;
+      if (Math.abs(ly - my) < 0.5) return;
+      const dy = my - ly;
+      strings.forEach(s => {
+        if ((ly < s.y && my >= s.y) || (ly > s.y && my <= s.y)) {
+          pluck(s, dy > 0 ? 1 : -1, mx, Math.max(18, Math.min(58, Math.abs(dy) * 2.2)));
+        }
+      });
+    }, { passive: true });
+
+    document.querySelectorAll("#chords .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#chords .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); chordIdx = +b.dataset.c;
+      document.getElementById("chLbl").textContent = CHORDS[chordIdx].name;
+    });
+    document.getElementById("tenR").oninput = e => { tension = +e.target.value; document.getElementById("tenV").textContent = tension.toFixed(2); };
+    document.getElementById("sndBtn").onclick = e => {
+      soundOn = !soundOn; e.target.textContent = "Sound: " + (soundOn ? "On" : "Off");
+      e.target.classList.toggle("active", soundOn);
+    };
+    document.getElementById("strumBtn").onclick = () => {
+      strings.forEach((s, i) => setTimeout(() => pluck(s, i % 2 === 0 ? 1 : -1, W * (0.28 + i * 0.06), 36), i * 65));
+    };
+
+    mountLabColors({ primary: acc, secondary: sec, onChange(a, b) { acc = a; sec = b; } });
+
+    (function loop() {
+      ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, W, H);
+      const pad = Math.min(120, W * 0.08);
+      strings.forEach(s => {
+        const force = -s.amp * tension;
+        s.vel = (s.vel + force) * 0.90;
+        s.amp += s.vel;
+        s.glow *= 0.96;
+
+        const cpx = pad + s.px * (W - pad * 2);
+        ctx.strokeStyle = s.glow > 0.06 ? acc : "rgba(244,243,239,0.22)";
+        ctx.lineWidth = 1.6 + s.glow * 2.4;
+        if (s.glow > 0.08) { ctx.shadowColor = acc; ctx.shadowBlur = 18 * s.glow; }
+        ctx.beginPath();
+        ctx.moveTo(pad, s.y);
+        ctx.quadraticCurveTo(cpx, s.y + s.amp, W - pad, s.y);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Brass anchor pins
+        ctx.fillStyle = s.glow > 0.1 ? acc : sec;
+        ctx.beginPath(); ctx.arc(pad, s.y, 4, 0, Math.PI * 2); ctx.arc(W - pad, s.y, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

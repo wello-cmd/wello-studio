@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nebula Orb — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html" class="active">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Volumetric Glass &amp; Silk</span>
+    <h1>Nebula Orb</h1>
+    <p>Move your cursor over the sphere to ripple, stretch, and disperse its internal light. Click anywhere to release a pulse wave.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Finish</span><b id="matLbl">Amber Mist</b></div>
+      <div class="chip-row" id="mats">
+        <button class="chip active" data-m="0">Amber Mist</button>
+        <button class="chip" data-m="1">Glacier</button>
+        <button class="chip" data-m="2">Rose Silk</button>
+        <button class="chip" data-m="3">Obsidian</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Swirl</span><b id="swV">1.00&times;</b></div>
+      <input type="range" id="swR" min="0.2" max="2.4" step="0.05" value="1.0" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Dispersion</span><b id="diV">0.35</b></div>
+      <input type="range" id="diR" min="0.0" max="1.0" step="0.02" value="0.35" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="pauseBtn" style="width:94px">Pause</button>
+      <button type="button" class="action-btn" id="pulseBtn" style="flex:1">Pulse Wave</button>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl", { antialias: true });
+
+    const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 u_res, u_m;
+      uniform float u_t, u_swirl, u_disp, u_pulse;
+      uniform vec3 u_c1, u_c2;
+
+      float hash(vec3 p){
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float noise(vec3 x){
+        vec3 i = floor(x), f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i+vec3(0,0,0)), hash(i+vec3(1,0,0)), f.x),
+              mix(hash(i+vec3(0,1,0)), hash(i+vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x),
+              mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z);
+      }
+      float fbm(vec3 p){
+        float v = 0.0, a = 0.5;
+        for(int i=0; i<4; i++){ v += a*noise(p); p *= 2.04; a *= 0.5; }
+        return v;
+      }
+
+      // Pure razor-sharp crystal glass sphere — silky silhouette, nebula swirls INSIDE the glass!
+      float sdOrb(vec3 p, vec3 mp){
+        float dM = length(p - mp);
+        float rip = sin(dM * 7.0 - u_t * 4.0) * exp(-dM * 2.2) * (u_pulse * 0.055);
+        return length(p) - (1.06 + rip);
+      }
+
+      vec3 calcNormal(vec3 p, vec3 mp){
+        vec2 e = vec2(0.004, -0.004);
+        return normalize(
+          e.xyy*sdOrb(p+e.xyy,mp) + e.yyx*sdOrb(p+e.yyx,mp) +
+          e.yxy*sdOrb(p+e.yxy,mp) + e.xxx*sdOrb(p+e.xxx,mp)
+        );
+      }
+
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+        vec2 mu = (u_m - 0.5 * u_res) / min(u_res.x, u_res.y);
+        vec3 bg = vec3(0.078, 0.078, 0.082);
+
+        vec3 ro = vec3(0.0, 0.0, 4.35);
+        vec3 rd = normalize(vec3(uv, -1.6));
+        vec3 mp = vec3(mu * 2.1, 0.65);
+
+        // Soft studio glow pool behind orb
+        float halo = exp(-length(uv) * 2.1) * 0.18;
+        vec3 col = bg + mix(u_c1, u_c2, 0.5 + 0.5 * uv.y) * halo;
+
+        // Delicate scattered nebula dust around orb that parts near cursor
+        float ring = abs(length(uv) - 0.42);
+        float dustNoise = fbm(vec3(uv * 5.0, u_t * 0.25));
+        float mRepel = exp(-length(uv - mu) * 5.0);
+        col += mix(u_c1, u_c2, dustNoise) * exp(-ring * 8.0) * dustNoise * (0.14 + mRepel * 0.22 + u_pulse * 0.3);
+
+        // Raymarch orb
+        float t = 0.0;
+        bool hit = false;
+        for(int i=0; i<64; i++){
+          vec3 p = ro + rd * t;
+          float d = sdOrb(p, mp);
+          if (d < 0.0025) { hit = true; break; }
+          if (t > 6.5) break;
+          t += d * 0.85;
+        }
+
+        if (hit) {
+          vec3 p = ro + rd * t;
+          vec3 n = calcNormal(p, mp);
+          vec3 v = -rd;
+          float fres = pow(1.0 - max(dot(n, v), 0.0), 2.4);
+
+          // Sample internal swirling nebula along refracted view ray (volumetric glass illusion!)
+          vec3 refrR = refract(rd, n, 0.78 - u_disp * 0.06);
+          vec3 refrG = refract(rd, n, 0.80);
+          vec3 refrB = refract(rd, n, 0.82 + u_disp * 0.06);
+
+          float dR = fbm(p * 1.65 + refrR * 1.15 + vec3(u_t*0.24*u_swirl, -u_t*0.16*u_swirl, 0.0));
+          float dG = fbm(p * 1.65 + refrG * 1.15 + vec3(u_t*0.24*u_swirl, -u_t*0.16*u_swirl, 0.3));
+          float dB = fbm(p * 1.65 + refrB * 1.15 + vec3(u_t*0.24*u_swirl, -u_t*0.16*u_swirl, 0.6));
+
+          vec3 neb = vec3(
+            mix(u_c2.r*0.25, u_c1.r, smoothstep(0.22, 0.78, dR)),
+            mix(u_c2.g*0.35, u_c1.g, smoothstep(0.25, 0.80, dG)),
+            mix(u_c2.b*0.75, u_c1.b, smoothstep(0.20, 0.76, dB))
+          );
+          // Second silk current layer inside the glass
+          float silk = fbm(p * 2.8 - vec3(0.0, u_t*0.35*u_swirl, u_t*0.2*u_swirl) + dG * 1.6);
+          vec3 inner = mix(neb * 0.85, mix(u_c2, vec3(0.98,0.95,0.92), 0.35), smoothstep(0.45, 0.85, silk) * 0.62);
+
+          // Cursor dispersion bloom right under the pointer
+          float pHit = exp(-length(p - mp) * 2.6);
+          inner += mix(u_c1, vec3(1.0), 0.45) * pHit * (0.28 + u_pulse * 0.45);
+
+          // Luxury glass specular clearcoat highlights (2 crisp softboxes!)
+          vec3 l1 = normalize(vec3(0.6, 0.7, 0.85));
+          vec3 l2 = normalize(vec3(-0.7, -0.3, 0.65));
+          float spec1 = pow(max(dot(n, normalize(l1 + v)), 0.0), 64.0);
+          float spec2 = pow(max(dot(n, normalize(l2 + v)), 0.0), 28.0);
+          vec3 rimCol = mix(u_c2, vec3(1.0, 0.96, 0.92), 0.42);
+
+          col = inner * (0.85 + 0.15 * max(dot(n, l1), 0.0))
+              + rimCol * fres * 0.92
+              + vec3(1.0, 0.98, 0.94) * (spec1 * 0.78 + spec2 * 0.22);
+        }
+
+        // Gentle photographic roll-off
+        col = col / (1.0 + col * 0.24);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function sh(type, src){
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n);
+
+    const PRESETS = [
+      { name:"Amber Mist", c1:"#efc287", c2:"#7e649c" },
+      { name:"Glacier",    c1:"#7bd6ea", c2:"#3f5c9c" },
+      { name:"Rose Silk",  c1:"#eda7b8", c2:"#6d5894" },
+      { name:"Obsidian",   c1:"#d4a26a", c2:"#2b2a2d" }
+    ];
+    let c1 = hexToVec3(PRESETS[0].c1), c2 = hexToVec3(PRESETS[0].c2);
+    let swirl = 1.0, disp = 0.35, pulse = 0.0, paused = false, simT = 0;
+    let mx = innerWidth * 0.5, my = innerHeight * 0.5, smx = mx, smy = my;
+
+    function resize(){
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { mx = e.clientX; my = innerHeight - e.clientY; }, { passive: true });
+    canvas.addEventListener("click", () => { pulse = 1.0; });
+    document.getElementById("pulseBtn").onclick = () => { pulse = 1.0; };
+    document.getElementById("pauseBtn").onclick = e => {
+      paused = !paused;
+      e.target.textContent = paused ? "Play" : "Pause";
+    };
+
+    document.querySelectorAll("#mats .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#mats .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      const pr = PRESETS[+b.dataset.m];
+      document.getElementById("matLbl").textContent = pr.name;
+      c1 = hexToVec3(pr.c1); c2 = hexToVec3(pr.c2);
+      const hx = document.getElementById("labColorHex"); if (hx) hx.textContent = pr.c1.toUpperCase();
+      const pk = document.getElementById("labPrimaryPick"); if (pk) pk.value = pr.c1;
+      const sk = document.getElementById("labSecondaryPick"); if (sk) sk.value = pr.c2;
+    });
+    document.getElementById("swR").oninput = e => { swirl = +e.target.value; document.getElementById("swV").textContent = swirl.toFixed(2) + "×"; };
+    document.getElementById("diR").oninput = e => { disp = +e.target.value; document.getElementById("diV").textContent = disp.toFixed(2); };
+
+    mountLabColors({
+      primary: PRESETS[0].c1, secondary: PRESETS[0].c2,
+      onChange(a, b) {
+        c1 = hexToVec3(a); c2 = hexToVec3(b);
+        document.getElementById("matLbl").textContent = "Custom";
+        document.querySelectorAll("#mats .chip").forEach(x => x.classList.remove("active"));
+      }
+    });
+
+    let last = performance.now();
+    (function draw(now){
+      const dt = Math.min(0.05, (now - last) * 0.001); last = now;
+      if (!paused) simT += dt;
+      pulse *= 0.94;
+      smx += (mx - smx) * 0.1; smy += (my - smy) * 0.1;
+      const dpr = canvas.width / innerWidth;
+      gl.uniform2f(u("u_res"), canvas.width, canvas.height);
+      gl.uniform2f(u("u_m"), smx * dpr, smy * dpr);
+      gl.uniform1f(u("u_t"), simT);
+      gl.uniform1f(u("u_swirl"), swirl);
+      gl.uniform1f(u("u_disp"), disp);
+      gl.uniform1f(u("u_pulse"), pulse);
+      gl.uniform3fv(u("u_c1"), c1);
+      gl.uniform3fv(u("u_c2"), c2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(draw);
+    })(last);
+  </script>
+</body>
+</html>

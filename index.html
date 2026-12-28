@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mohammed Waleed Fatthy</title>
+  <meta name="description" content="Mohammed Waleed Fatthy — Business Informatics student, AI systems & full-stack builder, and creative technologist based in Germany." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261228h39" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <!-- Blueprint Helmet Visualization Intro (plays smoothly on first load, click to skip) -->
+  <div class="helmet-intro" id="helmetIntro" aria-hidden="true">
+    <div class="hi-grid"></div>
+    <div class="hi-core">
+      <svg class="hi-svg" viewBox="0 0 280 280" fill="none">
+        <circle class="hi-ring-outer" cx="140" cy="140" r="122" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
+        <circle class="hi-ring-inner" cx="140" cy="140" r="102" stroke="#c82820" stroke-width="1.2" stroke-dasharray="12 10"/>
+        <!-- Precision racing helmet blueprint silhouette -->
+        <path class="hi-draw d1" d="M140 34 C 82 34, 48 76, 48 134 C 48 176, 66 218, 96 236 C 110 244, 126 248, 140 248 C 154 248, 170 244, 184 236 C 214 218, 232 176, 232 134 C 232 76, 198 34, 140 34 Z" stroke="currentColor" stroke-width="2.2"/>
+        <path class="hi-draw d2" d="M62 120 C 86 106, 114 102, 140 102 C 166 102, 194 106, 218 120 C 216 146, 206 164, 188 170 C 170 176, 154 176, 140 176 C 126 176, 110 176, 92 170 C 74 164, 64 146, 62 120 Z" stroke="#c82820" stroke-width="2.2"/>
+        <path class="hi-draw d3" d="M140 34 L 140 102 M102 44 C 106 72, 112 92, 118 103 M178 44 C 174 72, 168 92, 162 103 M98 198 L 182 198 M112 214 L 168 214 M76 154 L 106 164 M204 154 L 174 164" stroke="currentColor" stroke-width="1.3"/>
+        <path class="hi-visor-scan" d="M62 120 C 86 106, 114 102, 140 102 C 166 102, 194 106, 218 120 C 216 146, 206 164, 188 170 C 170 176, 154 176, 140 176 C 126 176, 110 176, 92 170 C 74 164, 64 146, 62 120 Z" fill="url(#hiVisorGrad)"/>
+        <defs>
+          <linearGradient id="hiVisorGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(200,40,32,0)"/>
+            <stop offset="50%" stop-color="rgba(200,40,32,0.45)"/>
+            <stop offset="100%" stop-color="rgba(200,40,32,0)"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="hi-meta">
+        <span>MW &bull; VISUALIZATION</span>
+        <strong id="hiPct">00%</strong>
+      </div>
+    </div>
+  </div>
+  <div class="smart-cursor" id="smartCursor" aria-hidden="true"></div>
+  <div class="archive-preview" id="archivePreview" aria-hidden="true"></div>
+
+  <!-- Persistent Dual-Font Header -->
+  <header class="ln-header" id="siteHeader">
+    <a href="#home" class="ln-brand" aria-label="Mohammed Waleed Home">
+      <em>Mohammed</em>
+      <strong>WALEED</strong>
+    </a>
+
+    <div class="ln-center-nav">
+      <a href="#home" class="ln-monogram" aria-label="MW Mark">
+        <svg viewBox="0 0 48 26" fill="none" aria-hidden="true">
+          <path d="M4 22V4l8 12 8-12v18" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M27 4l4 18 5-12 5 12 3-18" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M22 24L28 2" stroke="#ff2800" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </a>
+      <nav class="ln-quick-links" aria-label="Quick navigation">
+        <a href="#work" data-sec="work">Work</a>
+        <a href="#worlds" data-sec="worlds">Worlds</a>
+        <a href="#lab" data-sec="lab">Lab</a>
+        <a href="#contact" data-sec="contact">Contact</a>
+      </nav>
+    </div>
+
+    <div class="ln-header-right">
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / Dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+      <a href="cv/MohammedWaleed_CV_Tech_2027.pdf" download class="ln-cv-pill">Tech CV</a>
+      <button type="button" class="ln-menu-btn" id="menuToggle" aria-expanded="false" aria-controls="menuDrawer" aria-label="Open navigation menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 50/50 Fullscreen Split Navigation Drawer -->
+  <div class="menu-drawer" id="menuDrawer" aria-hidden="true">
+    <div class="topo-bg drawer-topo" aria-hidden="true"></div>
+    <div class="menu-grid">
+      <div class="menu-tiles">
+        <div class="mtile active" data-tile="home"><img src="assets/hero-ferrari.jpg" alt="Mohammed portrait" /></div>
+        <div class="mtile mtile-live" data-tile="work"><canvas id="mtWork" width="320" height="320"></canvas><span>Work</span></div>
+        <div class="mtile mtile-live" data-tile="lab"><canvas id="mtLab" width="320" height="320"></canvas><span>Lab</span></div>
+        <div class="mtile mtile-live" data-tile="contact"><canvas id="mtContact" width="320" height="320"></canvas><span>Contact</span></div>
+      </div>
+      <div class="menu-nav-col">
+        <nav class="menu-links" aria-label="Fullscreen navigation">
+          <a href="#home" class="mlink active" data-route="home">HOME</a>
+          <a href="#work" class="mlink" data-route="work">WORK</a>
+          <a href="#lab" class="mlink" data-route="lab">LAB</a>
+          <a href="#contact" class="mlink" data-route="contact">CONTACT</a>
+        </nav>
+        <div class="menu-foot">
+          <span class="mf-tag">Available February 2027 &bull; Geislingen, Germany</span>
+          <div class="mf-actions">
+            <a href="mailto:mohammedwaleedfatthy@gmail.com">Email</a>
+            <a href="https://www.linkedin.com/in/mohammed-waleed-657a60344/" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="cv/MohammedWaleed_CV_CreativeTech_2027.pdf" download>Creative CV</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-rail" aria-hidden="true">
+    <a href="#home" data-sec="home" class="active"></a>
+    <a href="#work" data-sec="work"></a>
+    <a href="#lab" data-sec="lab"></a>
+    <a href="#contact" data-sec="contact"></a>
+  </div>
+
+  <!-- UNIFIED CONTINUOUS SCROLL STAGE: Living Hero -> 80-Frame Clamshell Helmet Morph -> Phone Reveal -->
+  <section id="home" class="unified-cinema">
+    <div class="unified-sticky" id="heroStage">
+      <div class="topo-bg" aria-hidden="true"></div>
+      <div class="hero-red-glow" aria-hidden="true"></div>
+
+      <!-- Layer 1: Clean 2K Portrait + Bulletproof 1920x1080 Canvas Liquid Ribbon Helmet + 80-Frame Clamshell Morph -->
+      <div class="portrait-rig" id="portraitRig">
+        <canvas id="heroMorphCanvas" class="morph-canvas" width="1920" height="1080" aria-label="Mohammed Waleed Fatthy transforming into carbon racing helmet"></canvas>
+        <img src="assets/hero-ferrari.jpg?v=20261228g1" alt="Mohammed Waleed Fatthy in red Ferrari racing jacket" class="hero-crisp-2k" id="heroCrispBase" draggable="false" />
+        <canvas id="helmetMaskCanvas" class="morph-canvas helmet-mask-canvas" width="1920" height="1080" aria-hidden="true"></canvas>
+        <img src="assets/hero-mask-armored-backup.jpg?v=20261228a1" alt="" class="helmet-src-preload" id="portraitXray" aria-hidden="true" draggable="false" />
+        <div class="portrait-vignette" aria-hidden="true"></div>
+      </div>
+
+      <!-- Layer 2: Cinematic Over-the-Shoulder Phone Reveal + Full-Screen Live App List (clean, zero floating chips!) -->
+      <div class="cinema-phone-layer" id="cinemaPhoneLayer">
+        <div class="phone-frame-box">
+          <img src="assets/hero-phone-ots.jpg?v=20261228g1" alt="Mohammed viewing his live shipped apps on a matte-black titanium smartphone" class="phone-hands-img" draggable="false" />
+          <div class="phone-screen" id="phoneScreen" aria-live="polite"></div>
+        </div>
+
+        <div class="phone-hud-bottom">
+          <div class="phone-steps" id="phoneTabs" role="tablist" aria-label="Featured shipped apps">
+            <button type="button" class="ptab active" data-p="0" role="tab" aria-selected="true">01</button>
+            <button type="button" class="ptab" data-p="1" role="tab" aria-selected="false">02</button>
+            <button type="button" class="ptab" data-p="2" role="tab" aria-selected="false">03</button>
+            <button type="button" class="ptab" data-p="3" role="tab" aria-selected="false">04</button>
+          </div>
+          <div class="phone-copy">
+            <h2 class="phone-head">Built for <em>real hands.</em></h2>
+            <p class="phone-sub">Tap any app on screen or use the steps to highlight a build.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimalist pure Hero UI: only bottom-left telemetry card + clean bottom-right Helmet/Work controls -->
+      <div class="hero-ui-layer minimal-hero-ui" id="heroUiLayer">
+        <div class="telemetry-card compact" aria-hidden="true">
+          <span class="tc-k">NEXT CHAPTER</span>
+          <svg viewBox="0 0 92 42" fill="none" class="tc-track">
+            <path d="M12 31C6 31 6 19 16 16l20-6c10-3 22 4 30 3l12-2c10-2 12 10 4 16l-14 8c-10 5-28 0-36-4H12z" stroke="currentColor" stroke-width="1.6"/>
+            <circle r="2.6" fill="#c82820">
+              <animateMotion dur="5.2s" repeatCount="indefinite" path="M12 31C6 31 6 19 16 16l20-6c10-3 22 4 30 3l12-2c10-2 12 10 4 16l-14 8c-10 5-28 0-36-4H12z" />
+            </circle>
+          </svg>
+          <strong>EUROPE &bull; FEB 2027</strong>
+          <small id="heroClock">GEISLINGEN</small>
+        </div>
+
+        <div class="hero-controls minimal-right-ctrls">
+          <button type="button" class="light-toggle" id="lightToggle" aria-pressed="false"><span>Helmet</span><span class="lt-track"><b></b></span></button>
+          <a href="#work" class="pill-cta accent">View work</a>
+        </div>
+      </div>
+
+      <!-- Signature Halftone Dot-Matrix Wipe Layer (bridges Helmet -> Phone cleanly!) -->
+      <canvas id="halftoneWipe" class="halftone-wipe" width="1280" height="720" aria-hidden="true"></canvas>
+
+      <!-- Mid-Scroll Minimal Transformation Caption -->
+      <div class="morph-caption" id="morphCaption" aria-hidden="true">
+        <span>CODE</span><em>meets</em><span>CRAFT</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kinetic Marquee Ticker -->
+  <div class="ticker-band" aria-hidden="true">
+    <div class="ticker-track">
+      <span>GENTA AI <em>1st Place SharkTech</em></span>
+      <span>SUPERPAY BY E&amp; <em>3D POS Showcase</em></span>
+      <span>MAWARETH <em>Legal-Tech Escrow</em></span>
+      <span>KIDDO ARABIA <em>17 Live Products</em></span>
+      <span>S2C FOOD GROUP <em>MENA Web</em></span>
+      <span>TASKEEN HR <em>SaaS Operations</em></span>
+      <span>GENTA AI <em>1st Place SharkTech</em></span>
+      <span>SUPERPAY BY E&amp; <em>3D POS Showcase</em></span>
+      <span>MAWARETH <em>Legal-Tech Escrow</em></span>
+      <span>KIDDO ARABIA <em>17 Live Products</em></span>
+      <span>S2C FOOD GROUP <em>MENA Web</em></span>
+      <span>TASKEEN HR <em>SaaS Operations</em></span>
+    </div>
+  </div>
+
+  <!-- High-Contrast Dual-Font Manifesto -->
+  <section class="manifesto-band">
+    <div class="topo-bg light-topo" aria-hidden="true"></div>
+    <div class="page manifesto-inner">
+      <p class="mf-eyebrow">Engineering &times; Creative Technology</p>
+      <h2 class="manifesto-copy wipe-head">
+        <span>ENGINEERING <em>intelligent</em> SYSTEMS IN <em>AI, fintech,</em> AND <em>3D</em> — BUILT TO <em>stand out</em> AND SHIP FAST.</span>
+      </h2>
+      <svg class="sig-svg" viewBox="0 0 280 68" fill="none" aria-hidden="true">
+        <path class="sig-path" d="M12 52 C20 18, 32 10, 34 46 C38 22, 52 10, 56 44 C64 26, 78 16, 80 44 M94 34 C102 22, 114 26, 108 42 C104 52, 120 48, 126 36 C132 24, 144 36, 150 42 C158 48, 168 20, 174 44 C180 28, 194 26, 198 40 C206 30, 224 26, 232 42 C240 46, 256 38, 268 32" stroke="#c82820" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Scene A: Opposing Side-Profile Showdown (Scroll-Driven!) -->
+  <section class="showdown-sec" id="showdown">
+    <div class="showdown-sticky">
+      <div class="topo-bg showdown-topo" aria-hidden="true"></div>
+      <img src="assets/hero-side-human.jpg" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" />
+      <img src="assets/hero-side-helmet.jpg" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" />
+      <div class="sd-divider" id="sdDiv" aria-hidden="true"></div>
+      <div class="sd-copy">
+        <div class="sd-side left"><span>CODE</span><em>craft</em></div>
+        <div class="sd-side right"><span>DESIGN</span><em>systems</em></div>
+      </div>
+      <p class="sd-caption">Two disciplines. One builder. Scroll to collide.</p>
+    </div>
+  </section>
+
+  <main class="page dark-main">
+    <!-- Selected Work: Clean Asymmetric Editorial Case-Study Gallery -->
+    <section id="work" class="section">
+      <div class="sec-header">
+        <div>
+          <span class="sec-kicker">Selected Projects</span>
+          <h2 class="sec-title wipe-head"><span>SELECTED <em>work</em></span></h2>
+          <p class="sec-sub">Production platforms, interactive 3D commerce, and AI systems built end to end.</p>
+        </div>
+      </div>
+
+      <div class="work-editorial" id="workEditorial"></div>
+      <div class="archive-list" id="archiveList"></div>
+    </section>
+
+    <!-- Beyond the Code: Visual Worlds Showcase + Live 3D Off-the-Clock Interests -->
+    <section id="worlds" class="section worlds-sec">
+      <div class="sec-header">
+        <div>
+          <span class="sec-kicker">Beyond the Code</span>
+          <h2 class="sec-title wipe-head"><span>WORLDS <em>that drive me</em></span></h2>
+          <p class="sec-sub">Interactive 3D builds inspired by motorsport, elemental balance, elastic physics, and navigation.</p>
+        </div>
+      </div>
+
+      <div class="worlds-gallery" id="worldsGallery">
+        <a href="lab/builder-3d.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveBuilder" aria-label="Interactive waving 3D twin"></canvas></div>
+          <div class="wg-meta"><strong>Builder 3D</strong><span>Chat</span></div>
+        </a>
+        <a href="lab/element-monk.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveMonk" aria-label="Interactive floating Element Monk 3D"></canvas></div>
+          <div class="wg-meta"><strong>Element Monk</strong><span>Open</span></div>
+        </a>
+        <a href="lab/rubber-gear.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveGear" aria-label="Interactive 3D white-cloud fighter"></canvas></div>
+          <div class="wg-meta"><strong>Rubber Gear</strong><span>Play</span></div>
+        </a>
+        <a href="lab/aero-tunnel.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveAero" aria-label="Interactive 3D rear wing wind tunnel"></canvas></div>
+          <div class="wg-meta"><strong>Aero Tunnel</strong><span>Open</span></div>
+        </a>
+        <a href="lab/drift-circuit.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveDrift" aria-label="Interactive 3D night drift circuit"></canvas></div>
+          <div class="wg-meta"><strong>Drift Circuit</strong><span>Play</span></div>
+        </a>
+        <a href="lab/web-swing.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveSwing" aria-label="Interactive 3D twilight skyline swing"></canvas></div>
+          <div class="wg-meta"><strong>Web Swing</strong><span>Play</span></div>
+        </a>
+        <a href="lab/arc-hud.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveHud" aria-label="Interactive 3D holographic reactor HUD"></canvas></div>
+          <div class="wg-meta"><strong>Arc HUD</strong><span>Open</span></div>
+        </a>
+        <a href="lab/log-pose.html" class="wg-item">
+          <div class="wg-media wg-live"><canvas id="wgLiveCompass" aria-label="Interactive 3D moonlit ocean compass"></canvas></div>
+          <div class="wg-meta"><strong>Log Pose</strong><span>Open</span></div>
+        </a>
+      </div>
+
+      <div class="hobby-3d" id="hobbyStrip" aria-label="Off the clock 3D showcase">
+        <div class="h3d-list" role="tablist">
+          <button type="button" class="hs-word active" role="tab" aria-selected="true" data-note="Active training — timing, composure & grit." data-mode="boxing">Boxing</button>
+          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Court vision, spacing & fast reads." data-mode="basket">Basketball</button>
+          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Team rhythm & instinct under pressure." data-mode="football">Football</button>
+          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Aero precision & late-braking obsession." data-mode="moto">Motorsport</button>
+          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Physics loops, sound & tactile game feel." data-mode="games">Game Craft</button>
+          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Led the GIU student group on campus." data-mode="lead">GIU Lead</button>
+          <p class="h3d-note" id="hsNote">Active training — timing, composure &amp; grit.</p>
+        </div>
+        <div class="h3d-stage">
+          <canvas id="hsCanvas" width="520" height="360" aria-label="Interactive 3D object for selected interest"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Creative Lab: Matte-Obsidian Borderless Bento Gallery -->
+    <section id="lab" class="section lab-obsidian">
+      <div class="sec-header lab-head">
+        <div>
+          <span class="sec-kicker">Interactive Playground</span>
+          <h2 class="sec-title">MOTION &amp; <em>material</em></h2>
+          <p class="sec-sub">Real-time graphics, character animation, shaders, and tactile interface studies built from scratch.</p>
+        </div>
+      </div>
+
+      <div class="lab-meta-row">
+        <span class="lab-count" id="labCount">31 studies</span>
+        <div class="lab-toolbar">
+          <div class="filter-row" role="tablist" aria-label="Filter experiments">
+            <button type="button" class="flt-btn active" data-cat="all">All</button>
+            <button type="button" class="flt-btn" data-cat="worlds">Worlds</button>
+            <button type="button" class="flt-btn" data-cat="3d">3D &amp; Toys</button>
+            <button type="button" class="flt-btn" data-cat="hardware">Hardware</button>
+            <button type="button" class="flt-btn" data-cat="shaders">Shaders</button>
+            <button type="button" class="flt-btn" data-cat="systems">Interactive</button>
+          </div>
+          <div class="view-switch" role="group" aria-label="Lab layout view">
+            <button type="button" class="vs-btn active" id="viewGridBtn" aria-pressed="true">Grid</button>
+            <button type="button" class="vs-btn" id="viewCanvasBtn" aria-pressed="false">Canvas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-stage-wrap" id="labStageWrap">
+      <div class="lab-grid" id="labGrid">
+        <!-- Row 1: 5:7 Asymmetric LIVE 3D Character Cards -->
+        <a href="lab/builder-3d.html" class="lab-card b-5" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveBuilder" aria-label="Live interactive 3D twin"></canvas></div>
+          <div class="lab-caption"><h3>Builder 3D</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/element-monk.html" class="lab-card b-7" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveMonk" aria-label="Live interactive 3D Element Monk"></canvas></div>
+          <div class="lab-caption"><h3>Element Monk</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <!-- Row 2: 7:5 Asymmetric LIVE 3D Feature Worlds -->
+        <a href="lab/rubber-gear.html" class="lab-card b-7" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveGear" aria-label="Live interactive 3D white-cloud fighter"></canvas></div>
+          <div class="lab-caption"><h3>Rubber Gear</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/aero-tunnel.html" class="lab-card b-5" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveAero" aria-label="Live interactive 3D rear wing wind tunnel"></canvas></div>
+          <div class="lab-caption"><h3>Aero Tunnel</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <!-- Row 3: Equal 3-Col LIVE 3D Worlds -->
+        <a href="lab/drift-circuit.html" class="lab-card" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveDrift" aria-label="Live interactive 3D night drift circuit"></canvas></div>
+          <div class="lab-caption"><h3>Drift Circuit</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/web-swing.html" class="lab-card" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveSwing" aria-label="Live interactive 3D twilight skyline swing"></canvas></div>
+          <div class="lab-caption"><h3>Web Swing</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/arc-hud.html" class="lab-card" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveHud" aria-label="Live interactive 3D holographic reactor HUD"></canvas></div>
+          <div class="lab-caption"><h3>Arc HUD</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <!-- Row 4: Equal 2-Col LIVE 3D Feature Pair -->
+        <a href="lab/log-pose.html" class="lab-card b-6" data-cat="worlds">
+          <div class="lab-frame"><canvas id="labLiveCompass" aria-label="Live interactive 3D moonlit ocean compass"></canvas></div>
+          <div class="lab-caption"><h3>Log Pose</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/vinyl-bots.html" class="lab-card b-6" data-cat="3d">
+          <div class="lab-frame"><canvas id="thBots" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>3D Bots</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/flip-card.html" class="lab-card" data-cat="hardware">
+          <div class="lab-frame"><canvas id="thCard" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Foil Card</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/liquid-rotor.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thRotor" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Liquid Rotor</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/cloth-poster.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thCloth" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Cloth Poster</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/rotary-dial.html" class="lab-card" data-cat="hardware">
+          <div class="lab-frame"><canvas id="thDial" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Rotary Dial</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/impossible-toggle.html" class="lab-card" data-cat="3d">
+          <div class="lab-frame"><canvas id="thToggle" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Impossible Toggle</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/pluck-strings.html" class="lab-card" data-cat="hardware">
+          <div class="lab-frame"><canvas id="thStrings" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Pluck Strings</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/tactile-keys.html" class="lab-card" data-cat="hardware">
+          <div class="lab-frame"><canvas id="thKeys" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Tactile Keys</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/gooey-mascot.html" class="lab-card" data-cat="3d">
+          <div class="lab-frame"><canvas id="thMascot" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Companion Toys</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/bust-3d.html" class="lab-card" data-cat="3d">
+          <div class="lab-frame"><canvas id="thBust" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Nebula Orb</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/brickify-studio.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thBrick" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Brickify Studio</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/prompt-to-design.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thPrompt" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Type Poster</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/spatial-glass.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thGlass" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Liquid Glass OS</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/particle-morph.html" class="lab-card" data-cat="3d">
+          <div class="lab-frame"><canvas id="thMorph" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Volumetric Morph</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/shader-caustics.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thCaustics" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Crystal Caustics</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/rag-constellation.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thRag" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>RAG Architecture</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/shader-nebula.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thShader" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Shader Nebula</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/heritage-lattice.html" class="lab-card" data-cat="3d">
+          <div class="lab-frame"><canvas id="thLattice" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Star Lattice</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/physics-pucks.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thPucks" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Glass Pucks</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/arcade-runner.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thGame" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Velocity Runner</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/liquid-arch.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thLiquid" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Liquid Architecture</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/thermal-smoke.html" class="lab-card" data-cat="shaders">
+          <div class="lab-frame"><canvas id="thPlasma" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Plasma Trails</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+        <a href="lab/kinetic-type.html" class="lab-card" data-cat="systems">
+          <div class="lab-frame"><canvas id="thType" width="480" height="360"></canvas></div>
+          <div class="lab-caption"><h3>Kinetic Type</h3><svg class="lab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+        </a>
+      </div>
+      </div>
+      <div class="canvas-hint" id="canvasHint" hidden>Drag anywhere to pan the spatial board &bull; <button type="button" id="resetBoardBtn" class="text-link">Reset view</button></div>
+    </section>
+
+    <!-- Notched Signature Contact Footer Card -->
+    <section id="contact" class="section footer-wrap">
+      <div class="notched-footer" id="contactCard">
+        <div class="nf-notch" aria-hidden="true"></div>
+        <div class="topo-bg nf-topo" aria-hidden="true"></div>
+
+        <div class="nf-body">
+          <div class="contact-left">
+            <span class="sec-kicker">Available February 2027</span>
+            <h2 class="nf-headline">ALWAYS SHIPPING <em>forward.</em></h2>
+            <p>Based in Geislingen an der Steige between Ulm and Stuttgart. Open to relocation across Europe for my mandatory Semester 8 internship.</p>
+            <div class="contact-details">
+              <a href="tel:+4915206747922">+49 1520 6747922</a>
+              <a href="https://www.linkedin.com/in/mohammed-waleed-657a60344/" target="_blank" rel="noopener">linkedin.com/in/mohammed-waleed-657a60344</a>
+            </div>
+            <div class="contact-actions">
+              <button type="button" class="pill-cta accent" id="inlineEmailBtn">Contact</button>
+              <button type="button" class="pill-cta ghost" id="saveVcfBtn">Save contact</button>
+            </div>
+          </div>
+
+          <div class="contact-right">
+            <div class="cv-stack">
+              <a href="cv/MohammedWaleed_CV_Tech_2027.pdf" download class="cv-row">
+                <div><strong>Tech, AI &amp; Data CV</strong><span>1-page PDF for engineering and data roles</span></div>
+                <em>Download</em>
+              </a>
+              <a href="cv/MohammedWaleed_CV_CreativeTech_2027.pdf" download class="cv-row">
+                <div><strong>Creative-Tech &amp; Marketing CV</strong><span>1-page PDF for 3D, video, games and growth</span></div>
+                <em>Download</em>
+              </a>
+              <a href="https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" target="_blank" rel="noopener" class="cv-row">
+                <div><strong>SuperPay 3D Showcase</strong><span>Live interactive WebGL payment terminal</span></div>
+                <em>Open</em>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="nf-portrait-peek" aria-hidden="true">
+          <img src="assets/hero-ferrari.jpg" alt="" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Mohammed Waleed Fatthy</span>
+    <div class="footer-links">
+      <a href="https://kiddo-kid.com/" target="_blank" rel="noopener">kiddo-kid.com</a>
+      <a href="https://s2cfood.com/" target="_blank" rel="noopener">s2cfood.com</a>
+      <a href="https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" target="_blank" rel="noopener">superpay-showcase</a>
+      <a href="https://www.linkedin.com/in/mohammed-waleed-657a60344/" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <div class="modal-media" id="modalMedia"></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/window-transition.js?v=m26"></script>
+  <script type="module" src="assets/worlds-live.js?v=9"></script>
+  <script src="app.js?v=20261228h39"></script>
+</body>
+</html>

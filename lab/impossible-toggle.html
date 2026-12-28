@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Impossible Toggle — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+  <style>
+    .arena {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 28px;
+      background: radial-gradient(circle at 50% 45%, #1d1d1f, #111112 72%);
+    }
+    .status-line {
+      font-size: 16px; font-weight: 500; color: var(--muted); min-height: 24px;
+      transition: color 200ms ease;
+    }
+    .toy-wrap { position: relative; width: 260px; height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+
+    /* Animated character peeking from behind the toggle box */
+    .peeker {
+      position: absolute; bottom: 56px; right: 26px; width: 82px; height: 82px;
+      border-radius: 36px 36px 14px 14px; background: var(--accent, #d4a26a);
+      transform: translateY(48px) scale(0.86);
+      transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+      display: flex; flex-direction: column; align-items: center; padding-top: 22px; gap: 6px;
+      z-index: 1;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35);
+    }
+    .peeker.show { transform: translateY(-28px) scale(1); }
+    .peeker.mad { transform: translateY(-38px) scale(1.06) rotate(-5deg); }
+    .eyes { display: flex; gap: 14px; }
+    .eyes i { width: 9px; height: 13px; border-radius: 5px; background: #141414; transition: transform 150ms ease; }
+    .peeker.mad .eyes i { height: 7px; border-radius: 2px; transform: rotate(16deg); }
+    .peeker.mad .eyes i:last-child { transform: rotate(-16deg); }
+
+    .paw {
+      position: absolute; bottom: 38px; right: 16px; width: 32px; height: 26px; border-radius: 16px;
+      background: var(--accent, #d4a26a); border: 2px solid #141414; z-index: 4;
+      opacity: 0; transform: translate(20px, -18px);
+      transition: transform 190ms cubic-bezier(0.23, 1, 0.32, 1), opacity 140ms ease;
+      pointer-events: none;
+    }
+    .paw.swat { opacity: 1; transform: translate(-84px, -2px) scale(1.08); }
+
+    .big-toggle {
+      position: relative; z-index: 2; width: 230px; height: 102px; border-radius: 999px;
+      background: #1a1a1c; border: 1.5px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 8px 22px rgba(0,0,0,0.6), 0 26px 60px rgba(0,0,0,0.55);
+      padding: 11px; transition: background 260ms ease, border-color 260ms ease;
+    }
+    .big-toggle.on {
+      background: var(--accent, #d4a26a);
+      border-color: rgba(255,255,255,0.35);
+    }
+    .knob {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: linear-gradient(180deg, #faf9f6, #d9d7d1);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.48), inset 0 2px 0 #fff;
+      transform: translateX(0);
+      transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .big-toggle.on .knob { transform: translateX(128px); }
+    .big-toggle:active .knob { transform: scale(0.94); }
+    .big-toggle.on:active .knob { transform: translateX(128px) scale(0.94); }
+  </style>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html" class="active">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="arena">
+    <div class="toy-wrap">
+      <div class="peeker" id="peeker"><div class="eyes"><i></i><i></i></div></div>
+      <button type="button" class="big-toggle" id="tog" aria-pressed="false" aria-label="Try to turn on">
+        <div class="knob"></div>
+      </button>
+      <div class="paw" id="paw"></div>
+    </div>
+    <p class="status-line" id="msg">Go ahead. Turn it on.</p>
+  </div>
+
+  <div class="hud-title">
+    <span class="tag">Character Timing &amp; UI Joke</span>
+    <h1>Impossible Toggle</h1>
+    <p>Flip the switch and watch an uncooperative companion pop out to swat it back off with escalating impatience.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Attempts</span><b id="cnt">0</b></div>
+      <div class="ctrl-head"><span>Sound</span><b id="sndL">On</b></div>
+    </div>
+    <button type="button" class="action-btn sec" id="sndBtn">Audio: On</button>
+  </aside>
+
+  <script>
+    const tog = document.getElementById("tog"), peeker = document.getElementById("peeker"), paw = document.getElementById("paw"), msg = document.getElementById("msg");
+    const LINES = [
+      "Nope. Leave it off.",
+      "Please stop clicking that.",
+      "I literally just turned it off.",
+      "Why are you like this?",
+      "Seriously. One more time.",
+      "Okay, I'm camping here now."
+    ];
+    let tries = 0, busy = false, soundOn = true, audio = null;
+
+    function beep(f1, f2, dur) {
+      if (!soundOn) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(f1, now); o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        o.connect(g).connect(audio.destination); o.start(now); o.stop(now + dur + 0.02);
+      } catch (e) {}
+    }
+
+    tog.addEventListener("click", () => {
+      if (busy) return;
+      busy = true; tries++;
+      document.getElementById("cnt").textContent = tries;
+      tog.classList.add("on"); tog.setAttribute("aria-pressed", "true");
+      beep(340, 520, 0.08);
+      const speed = Math.max(240, 620 - tries * 55);
+      msg.textContent = LINES[Math.min(LINES.length - 1, tries - 1)];
+
+      setTimeout(() => {
+        peeker.classList.add("show");
+        if (tries >= 3) peeker.classList.add("mad");
+      }, speed * 0.45);
+
+      setTimeout(() => {
+        paw.classList.add("swat");
+        beep(240, 110, 0.09);
+        tog.classList.remove("on"); tog.setAttribute("aria-pressed", "false");
+      }, speed);
+
+      setTimeout(() => { paw.classList.remove("swat"); }, speed + 180);
+      setTimeout(() => {
+        peeker.classList.remove("show", "mad");
+        busy = false;
+      }, speed + 520);
+    });
+
+    document.getElementById("sndBtn").onclick = e => {
+      soundOn = !soundOn; e.target.textContent = "Audio: " + (soundOn ? "On" : "Off");
+      document.getElementById("sndL").textContent = soundOn ? "On" : "Muted";
+    };
+
+    mountLabColors({
+      primary: "#d4a26a", secondary: "#f4f3ef",
+      onChange(a) { document.documentElement.style.setProperty("--accent", a); }
+    });
+  </script>
+</body>
+</html>

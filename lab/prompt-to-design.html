@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Type Poster — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html" class="active">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 14 — Poster Layout Generator</span>
+    <h1>Type Poster</h1>
+    <p>Type any phrase or brand name to lay out a clean Swiss, Bauhaus, Glass, or Halftone poster in your browser and export PNG.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Prompt / Headline</span><b id="seedTag">#402</b></div>
+      <input type="text" id="pIn" value="GENTA AI BERLIN" maxlength="28" />
+      <div class="chip-row" style="margin-top:4px">
+        <button class="chip" data-q="GENTA AI BERLIN">Genta</button>
+        <button class="chip" data-q="STUDIO MWF">Studio</button>
+        <button class="chip" data-q="MAWARETH ESCROW">Mawareth</button>
+        <button class="chip" data-q="SUPERPAY 3D">SuperPay</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Direction</span><b id="dirName">Swiss Grid</b></div>
+      <div class="chip-row" id="dirs">
+        <button class="chip active" data-d="swiss">Swiss Grid</button>
+        <button class="chip" data-d="bauhaus">Bauhaus</button>
+        <button class="chip" data-d="glass">Glass</button>
+        <button class="chip" data-d="halftone">Halftone</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="shufBtn" style="flex:1">Shuffle Layout</button>
+      <button type="button" class="action-btn" id="expBtn">Export PNG</button>
+    </div>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    let W, H, prompt = "GENTA AI BERLIN", dir = "swiss", seed = 402, col1 = "#d4a26a", col2 = "#f4f3ef";
+
+    function hash(str) {
+      let h = 2166136261 + seed;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return () => { h += 0x6D2B79F5; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+
+    function resize() { W = c.width = innerWidth; H = c.height = innerHeight; draw(); }
+    addEventListener("resize", resize);
+    document.getElementById("pIn").oninput = e => { prompt = (e.target.value || "STUDIO MWF").toUpperCase(); draw(); };
+    document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { prompt = b.dataset.q; document.getElementById("pIn").value = prompt; draw(); });
+    document.querySelectorAll("#dirs .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#dirs .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); dir = b.dataset.d; document.getElementById("dirName").textContent = b.textContent; draw();
+    });
+    document.getElementById("shufBtn").onclick = () => { seed = Math.floor(Math.random() * 999); document.getElementById("seedTag").textContent = "#" + seed; draw(); };
+    document.getElementById("expBtn").onclick = () => {
+      const a = document.createElement("a"); a.download = `poster-${seed}.png`; a.href = c.toDataURL("image/png"); a.click();
+    };
+
+    function draw() {
+      if (!W || !H) return;
+      ctx.fillStyle = "#121212"; ctx.fillRect(0, 0, W, H);
+      const rand = hash(prompt + dir);
+
+      // Poster centered crisp artboard (4:5 ratio)
+      const ph = Math.min(H * 0.78, 660), pw = ph * 0.76;
+      const px = (W - pw) / 2, py = (H - ph) / 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 26;
+      ctx.fillStyle = dir === "swiss" ? "#f4f3ef" : dir === "halftone" ? "#171717" : "#0e0e10";
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.clip();
+
+      const ink = dir === "swiss" ? "#111110" : col2;
+      const words = prompt.trim().split(/\s+/);
+
+      if (dir === "swiss") {
+        // Swiss editorial grid lines
+        ctx.strokeStyle = "rgba(17,17,16,0.1)"; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(px + pw*(i/4), py); ctx.lineTo(px + pw*(i/4), py+ph); ctx.stroke(); }
+        // Bold geometric focal orb + arc
+        const cx = px + pw * (0.28 + rand()*0.44), cy = py + ph * (0.36 + rand()*0.26);
+        const r = pw * (0.24 + rand()*0.14);
+        ctx.fillStyle = col1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#111110"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + r*0.38, cy - r*0.24, r*0.85, 0, Math.PI*2); ctx.stroke();
+      } else if (dir === "bauhaus") {
+        // Procedural overlapping modernist blocks
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 3 === 0 ? col1 : i % 3 === 1 ? col2 : "rgba(255,255,255,0.14)";
+          ctx.globalAlpha = i === 0 ? 0.92 : 0.65;
+          const x = px + rand()*pw*0.7, y = py + rand()*ph*0.65, w = 70 + rand()*160, h = 70 + rand()*160;
+          if (rand() < 0.5) { ctx.beginPath(); ctx.arc(x+w/2, y+w/2, w/2, 0, Math.PI*2); ctx.fill(); }
+          else { ctx.fillRect(x, y, w, h); }
+        }
+        ctx.globalAlpha = 1;
+      } else if (dir === "glass") {
+        // Chromatic diffused orbs behind frosted monolith panel
+        [[0.3,0.3,col1],[0.75,0.65,col2]].forEach(([fx,fy,cl]) => {
+          const gr = ctx.createRadialGradient(px+pw*fx, py+ph*fy, 10, px+pw*fx, py+ph*fy, pw*0.58);
+          gr.addColorStop(0, cl); gr.addColorStop(1, "rgba(14,14,16,0)");
+          ctx.fillStyle = gr; ctx.fillRect(px, py, pw, ph);
+        });
+        ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(px+pw*0.12, py+ph*0.16, pw*0.76, ph*0.68, 22); ctx.fill(); ctx.stroke();
+      } else {
+        // Halftone zine dot wave
+        for (let gy = py + 24; gy < py + ph - 24; gy += 16) {
+          for (let gx = px + 24; gx < px + pw - 24; gx += 16) {
+            const d = Math.hypot((gx-(px+pw*0.5))/pw, (gy-(py+ph*0.44))/ph);
+            const sz = Math.max(0.8, (1 - d * 1.45 + Math.sin(gx*0.02 + seed)*0.18) * 7.5);
+            ctx.fillStyle = d < 0.25 ? col1 : col2;
+            ctx.globalAlpha = d < 0.5 ? 0.9 : 0.26;
+            ctx.beginPath(); ctx.arc(gx, gy, sz, 0, Math.PI*2); ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Clean editorial lockup typography
+      ctx.fillStyle = ink; ctx.textAlign = "left";
+      ctx.font = `600 12px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillText(`EDITION ${seed}`, px + 30, py + 38);
+      ctx.textAlign = "right";
+      ctx.fillText("MWF STUDIO", px + pw - 30, py + 38);
+
+      ctx.textAlign = "left";
+      const fs = Math.min(72, Math.max(38, (pw - 60) / Math.max(4, Math.max(...words.map(w => w.length)) * 0.62)));
+      ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
+      words.slice(0, 4).forEach((w, i) => {
+        const yy = py + ph - 48 - (Math.min(words.length, 4) - 1 - i) * (fs * 0.95);
+        ctx.fillStyle = (i === words.length - 1 && dir !== "swiss") ? col1 : ink;
+        ctx.fillText(w, px + 30, yy);
+      });
+
+      ctx.restore();
+    }
+
+    mountLabColors({
+      primary: col1, secondary: col2,
+      onChange(a, b) { col1 = a; col2 = b; draw(); }
+    });
+    resize();
+  </script>
+</body>
+</html>

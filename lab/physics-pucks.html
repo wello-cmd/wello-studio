@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Glass Pucks Physics — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html" class="active">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 05 &bull; Rigid-Body Physics</span>
+    <h1>Glass Pucks</h1>
+    <p>Grab and fling any glowing glass puck to smash the cluster &mdash; real momentum, elastic collisions, friction, and magnetic pull.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>BOUNCE</span><b id="bV">0.88</b></div>
+      <input type="range" id="bounce" min="0.2" max="1.0" step="0.02" value="0.88" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>PHYSICS MODE</span></div>
+      <div class="chip-row">
+        <button class="chip" id="gravBtn">Gravity: OFF</button>
+        <button class="chip" id="magBtn">Magnet: OFF</button>
+      </div>
+    </div>
+    <div class="chip-row">
+      <button class="action-btn" id="boomBtn" style="flex:1">Shockwave!</button>
+      <button class="action-btn sec" id="resetBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    let W, H, bounce = 0.88, gravity = false, magnet = false;
+    const ITEMS = [
+      ["Genta", "#ff6b35"], ["Mawareth", "#2dd4bf"], ["Kiddo", "#e8c56b"], ["S2C", "#5ec4d4"],
+      ["Python", "#a78bfa"], ["PySpark", "#ff6b35"], ["AWS", "#e8c56b"], ["SAP AI", "#2dd4bf"],
+      ["3D Art", "#a78bfa"], ["AI Video", "#f472b6"]
+    ];
+    let pucks = [], dragging = null, lx = 0, ly = 0, mx = 0, my = 0;
+
+    function spawn() {
+      pucks = ITEMS.map(([label, col], i) => {
+        const ang = (i / ITEMS.length) * Math.PI * 2;
+        return {
+          label, col, r: 44,
+          x: W/2 + Math.cos(ang) * 145, y: H/2 + Math.sin(ang) * 115,
+          vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4
+        };
+      });
+    }
+    function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; if (!pucks.length) spawn(); }
+    addEventListener("resize", resize); resize();
+
+    c.addEventListener("pointerdown", e => {
+      const hit = pucks.find(p => Math.hypot(p.x - e.clientX, p.y - e.clientY) < p.r);
+      if (hit) { dragging = hit; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); }
+    });
+    c.addEventListener("pointermove", e => {
+      mx = e.clientX; my = e.clientY;
+      if (dragging) {
+        dragging.vx = (e.clientX - lx) * 0.72;
+        dragging.vy = (e.clientY - ly) * 0.72;
+        dragging.x = e.clientX; dragging.y = e.clientY;
+        lx = e.clientX; ly = e.clientY;
+      }
+    });
+    c.addEventListener("pointerup", () => dragging = null);
+
+    document.getElementById("bounce").oninput = e => { bounce = +e.target.value; document.getElementById("bV").textContent = bounce.toFixed(2); };
+    document.getElementById("gravBtn").onclick = e => { gravity = !gravity; e.target.classList.toggle("active", gravity); e.target.textContent = "Gravity: " + (gravity ? "ON" : "OFF"); };
+    document.getElementById("magBtn").onclick = e => { magnet = !magnet; e.target.classList.toggle("active", magnet); e.target.textContent = "Magnet: " + (magnet ? "ON" : "OFF"); };
+    document.getElementById("boomBtn").onclick = () => {
+      pucks.forEach(p => {
+        const dx = p.x - W/2, dy = p.y - H/2, d = Math.max(1, Math.hypot(dx, dy));
+        p.vx += (dx/d) * 18; p.vy += (dy/d) * 18;
+      });
+    };
+    document.getElementById("resetBtn").onclick = spawn;
+
+    function draw() {
+      ctx.fillStyle = "rgba(8,10,15,0.4)"; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < pucks.length; i++) {
+        const a = pucks[i];
+        if (a !== dragging) {
+          if (gravity) a.vy += 0.32;
+          if (magnet) { a.vx += (mx - a.x) * 0.002; a.vy += (my - a.y) * 0.002; }
+          a.vx *= 0.992; a.vy *= 0.992;
+          a.x += a.vx; a.y += a.vy;
+          if (a.x < a.r) { a.x = a.r; a.vx = Math.abs(a.vx) * bounce; }
+          if (a.x > W - a.r) { a.x = W - a.r; a.vx = -Math.abs(a.vx) * bounce; }
+          if (a.y < a.r + 64) { a.y = a.r + 64; a.vy = Math.abs(a.vy) * bounce; }
+          if (a.y > H - a.r) { a.y = H - a.r; a.vy = -Math.abs(a.vy) * bounce; }
+        }
+        for (let j = i + 1; j < pucks.length; j++) {
+          const b = pucks[j];
+          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), minD = a.r + b.r;
+          if (dist < minD && dist > 0.001) {
+            const nx = dx / dist, ny = dy / dist, pen = (minD - dist) / 2;
+            if (a !== dragging) { a.x -= nx * pen; a.y -= ny * pen; }
+            if (b !== dragging) { b.x += nx * pen; b.y += ny * pen; }
+            const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vel = rvx * nx + rvy * ny;
+            if (vel < 0) {
+              const imp = -(1 + bounce) * vel / 2;
+              if (a !== dragging) { a.vx -= imp * nx; a.vy -= imp * ny; }
+              if (b !== dragging) { b.vx += imp * nx; b.vy += imp * ny; }
+            }
+          }
+        }
+      }
+      pucks.forEach(p => {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        const g = ctx.createRadialGradient(p.x - p.r*0.32, p.y - p.r*0.32, 4, p.x, p.y, p.r);
+        g.addColorStop(0, "rgba(255,255,255,0.22)");
+        g.addColorStop(0.55, p.col + "33");
+        g.addColorStop(1, "rgba(12,16,24,0.85)");
+        ctx.fillStyle = g;
+        ctx.shadowColor = p.col; ctx.shadowBlur = p === dragging ? 30 : 14;
+        ctx.fill();
+        ctx.strokeStyle = p.col; ctx.lineWidth = p === dragging ? 2.5 : 1.5; ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#eef2f7"; ctx.font = "700 12.5px Space Grotesk, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(p.label, p.x, p.y + 4);
+        ctx.restore();
+      });
+      requestAnimationFrame(draw);
+    }
+    mountLabColors({ primary: "#d4a26a", secondary: "#2dd4bf", onChange(a, b) { pucks.forEach((pk, idx) => { pk.col = idx % 2 === 0 ? a : b; }); } });
+    draw();
+  </script>
+</body>
+</html>

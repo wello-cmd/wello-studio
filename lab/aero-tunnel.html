@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aero Tunnel · Rear Wing CFD — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <style>
+    html, body { background: #07090d; overflow: hidden; }
+    .stage { position: fixed; inset: 0; }
+    #c3d { width: 100%; height: 100%; display: block; cursor: grab; outline: none; touch-action: none; }
+    #c3d:active { cursor: grabbing; }
+
+    .chamber-pill {
+      position: fixed; top: 72px; left: 20px; z-index: 28; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(14, 17, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: rgba(245, 244, 240, 0.78); font-variant-numeric: tabular-nums;
+    }
+    .chamber-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #ff5b45;
+      box-shadow: 0 0 10px rgba(255, 91, 69, 0.85);
+      transition: background 220ms ease, box-shadow 220ms ease;
+    }
+    .chamber-dot.drs {
+      background: #38c6ff;
+      box-shadow: 0 0 10px rgba(56, 198, 255, 0.9);
+    }
+
+    .orbit-hint {
+      position: fixed; top: 72px; right: 20px; z-index: 28; pointer-events: none;
+      padding: 6px 11px; border-radius: 999px;
+      background: rgba(14, 17, 23, 0.62); border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 10.5px; font-weight: 500; color: rgba(245, 244, 240, 0.56);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+
+    .controls {
+      padding: 13px 14px;
+      gap: 8px;
+      width: min(312px, calc(100vw - 40px));
+    }
+    .controls input[type="range"] {
+      height: 24px;
+      margin: -4px 0;
+    }
+    .chip-row.presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .chip-row.presets .chip {
+      padding: 5px 6px;
+      font-size: 11px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .telemetry-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09); padding-top: 8px;
+    }
+    .tele-card {
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 11px; padding: 7px 8px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .tele-lbl { font-size: 9.5px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .tele-val { font-size: 13.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .tele-sub { font-size: 9.5px; color: rgba(245, 244, 240, 0.50); font-variant-numeric: tabular-nums; }
+    .tele-val.df { color: #ff6b57; }
+    .tele-val.dg { color: #f5b95b; }
+    .tele-val.ld { color: #4fc6ff; }
+
+    .btn-row { display: flex; gap: 6px; }
+    .btn-row .action-btn { flex: 1; padding: 8px 10px; font-size: 12px; min-width: 0; }
+
+    .webgl-err {
+      position: fixed; inset: 0; display: none; place-items: center; padding: 24px;
+      background: #080a0f; color: #f5f4f0; text-align: center; z-index: 60;
+      font-size: 14px; line-height: 1.6;
+    }
+    @media (max-width: 780px) {
+      .chamber-pill, .orbit-hint { display: none; }
+      .controls { padding: 12px 13px; gap: 7px; width: auto; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies" id="labNav"></nav>
+  </header>
+
+  <div class="stage"><canvas id="c3d"></canvas></div>
+  <div class="webgl-err" id="webglErr">WebGL is unavailable in this browser. Enable hardware acceleration to explore the 3D wind tunnel.</div>
+
+  <div class="chamber-pill" id="chamberPill">
+    <span class="chamber-dot" id="chamberDot"></span>
+    <span id="chamberTxt">CFD CHAMBER &bull; 290 KM/H &bull; HIGH DOWNFORCE</span>
+  </div>
+  <div class="orbit-hint">Drag to orbit 360&deg; &middot; Scroll to zoom</div>
+
+  <div class="hud-title">
+    <span class="tag">Rear Wing CFD &middot; Three.js WebGL</span>
+    <h1>Aero Tunnel</h1>
+    <p>Sculpted twill-carbon dual-element rear wing with articulated DRS flap. Drag to inspect flow separation, tip vortices, and pressure shifts in full 3D.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Track Preset</span><b id="presetLbl">Silverstone</b></div>
+      <div class="chip-row presets">
+        <button type="button" class="chip" id="presetMonaco" data-preset="monaco">Monaco</button>
+        <button type="button" class="chip active" id="presetSilverstone" data-preset="silverstone">Silverstone</button>
+        <button type="button" class="chip" id="presetMonza" data-preset="monza">Monza</button>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>DRS Flap</span><b id="drsLbl">Closed</b></div>
+      <div class="chip-row">
+        <button type="button" class="chip active" id="drsClosed">DRS Closed</button>
+        <button type="button" class="chip" id="drsOpen">DRS Open</button>
+        <button type="button" class="chip active" id="hmBtn">Pressure</button>
+      </div>
+    </div>
+
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Wind Speed</span><b id="spdVal">290 km/h</b></div>
+      <input type="range" id="spdRng" min="120" max="340" step="5" value="290" />
+    </div>
+
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Wing Angle</span><b id="angVal">20&deg;</b></div>
+      <input type="range" id="angRng" min="8" max="32" step="1" value="20" />
+    </div>
+
+    <div class="telemetry-grid" aria-live="polite">
+      <div class="tele-card">
+        <span class="tele-lbl">Downforce</span>
+        <span class="tele-val df" id="dfOut">1,167 kgf</span>
+        <span class="tele-sub" id="dfN">11,447 N</span>
+      </div>
+      <div class="tele-card">
+        <span class="tele-lbl">Drag</span>
+        <span class="tele-val dg" id="cdOut">0.94 Cd</span>
+        <span class="tele-sub" id="dgN">5,978 N</span>
+      </div>
+      <div class="tele-card">
+        <span class="tele-lbl">L / D</span>
+        <span class="tele-val ld" id="ldOut">1.91</span>
+        <span class="tele-sub" id="wakeLbl">Strong wake</span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="action-btn sec" id="spinBtn">Auto-Orbit</button>
+      <button type="button" class="action-btn sec" id="rstBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script src="../assets/window-transition.js?v=m26"></script>
+  <script src="lab-nav.js?v=20261228n1"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    const canvas = document.getElementById("c3d");
+    const errEl = document.getElementById("webglErr");
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    } catch (e) {
+      errEl.style.display = "grid";
+      throw e;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07090e);
+    scene.fog = new THREE.FogExp2(0x07090e, 0.036);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.76;
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(-5.20, 4.05, 5.65);
+    const DEFAULT_TARGET = new THREE.Vector3(0.35, 1.24, 0.0);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 14.5;
+    controls.maxPolarAngle = Math.PI * 0.488;
+    controls.minPolarAngle = 0.08;
+    controls.autoRotateSpeed = 0.9;
+    controls.update();
+
+    /* ---------- Procedural PBR Textures ---------- */
+    function makeCarbonTextures(repX = 4, repY = 4) {
+      const size = 256;
+      const col = document.createElement("canvas");
+      const rgh = document.createElement("canvas");
+      const bmp = document.createElement("canvas");
+      col.width = rgh.width = bmp.width = size;
+      col.height = rgh.height = bmp.height = size;
+      const cc = col.getContext("2d");
+      const rc = rgh.getContext("2d");
+      const bc = bmp.getContext("2d");
+
+      cc.fillStyle = "#101218";
+      cc.fillRect(0, 0, size, size);
+      rc.fillStyle = "#7c7c7c";
+      rc.fillRect(0, 0, size, size);
+      bc.fillStyle = "#484848";
+      bc.fillRect(0, 0, size, size);
+
+      const cell = 8;
+      for (let y = 0; y < size; y += cell) {
+        for (let x = 0; x < size; x += cell) {
+          const ix = (x / cell) | 0;
+          const iy = (y / cell) | 0;
+          const diag = (ix + iy) % 4;
+          const over = diag === 0 || diag === 1;
+
+          const gradC = over
+            ? cc.createLinearGradient(x, y, x + cell, y)
+            : cc.createLinearGradient(x, y, x, y + cell);
+          if (over) {
+            gradC.addColorStop(0.0, "#0b0d12");
+            gradC.addColorStop(0.45, "#2b303c");
+            gradC.addColorStop(0.6, "#1f232c");
+            gradC.addColorStop(1.0, "#0a0c10");
+          } else {
+            gradC.addColorStop(0.0, "#08090d");
+            gradC.addColorStop(0.45, "#1a1e26");
+            gradC.addColorStop(0.6, "#14171e");
+            gradC.addColorStop(1.0, "#080a0e");
+          }
+          cc.fillStyle = gradC;
+          cc.fillRect(x, y, cell - 0.35, cell - 0.35);
+
+          rc.fillStyle = over ? "#5a5a5a" : "#9c9c9c";
+          rc.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+
+          bc.fillStyle = over ? "#b8b8b8" : "#626262";
+          bc.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+        }
+      }
+
+      const setup = (cv, isColor) => {
+        const tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+        tex.anisotropy = 8;
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      return { map: setup(col, true), roughnessMap: setup(rgh, false), bumpMap: setup(bmp, false) };
+    }
+
+    function makeBrushedMetalTexture() {
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 256;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#3a404c";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 420; i++) {
+        const y = Math.random() * 256;
+        const v = 42 + Math.floor(Math.random() * 44);
+        g.fillStyle = `rgba(${v},${v + 4},${v + 12},0.35)`;
+        g.fillRect(0, y, 256, 1 + Math.random() * 1.4);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeFloorGridTexture() {
+      const cv = document.createElement("canvas");
+      cv.width = 1024; cv.height = 1024;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#0b0e14";
+      g.fillRect(0, 0, 1024, 1024);
+
+      // Subtle composite asphalt grain
+      for (let i = 0; i < 8500; i++) {
+        const x = Math.random() * 1024;
+        const y = Math.random() * 1024;
+        const v = 14 + Math.floor(Math.random() * 22);
+        g.fillStyle = `rgba(${v},${v + 2},${v + 6},0.28)`;
+        g.fillRect(x, y, 1.5, 1.5);
+      }
+
+      // Fine engineering grid lines
+      g.strokeStyle = "rgba(180,202,235,0.065)";
+      g.lineWidth = 1;
+      for (let i = 0; i <= 1024; i += 64) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(1024, i); g.stroke();
+      }
+      g.strokeStyle = "rgba(180,202,235,0.14)";
+      g.lineWidth = 1.6;
+      for (let i = 0; i <= 1024; i += 256) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 1024); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(1024, i); g.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 7);
+      tex.anisotropy = 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeRollingBeltTexture() {
+      const cv = document.createElement("canvas");
+      cv.width = 1024; cv.height = 512;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#10141c";
+      g.fillRect(0, 0, 1024, 512);
+
+      // Subtle dark brushed metallic steel rolling-road striations
+      for (let y = 0; y < 512; y += 2) {
+        const lum = 15 + ((y * 17) % 10);
+        g.fillStyle = `rgb(${lum},${lum + 3},${lum + 8})`;
+        g.fillRect(0, y, 1024, 2);
+      }
+
+      // Dashed centerline & speed ticks scrolling along +X
+      g.fillStyle = "rgba(235,240,248,0.20)";
+      for (let x = 24; x < 1024; x += 128) {
+        g.fillRect(x, 253, 56, 6);
+      }
+      // Side lane boundary bands
+      g.fillStyle = "rgba(200,40,32,0.52)";
+      g.fillRect(0, 14, 1024, 5);
+      g.fillRect(0, 493, 1024, 5);
+
+      // Transverse measurement hash marks
+      g.fillStyle = "rgba(180,210,255,0.13)";
+      for (let x = 0; x < 1024; x += 64) {
+        g.fillRect(x, 42, 2, 22);
+        g.fillRect(x, 448, 2, 22);
+        g.fillRect(x, 128, 1.5, 256);
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3.2, 1);
+      tex.anisotropy = 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeSoftGlowTexture(r, g, b) {
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext("2d");
+      const gr = ctx.createRadialGradient(128, 128, 4, 128, 128, 124);
+      gr.addColorStop(0.0, `rgba(${r},${g},${b},0.65)`);
+      gr.addColorStop(0.45, `rgba(${r},${g},${b},0.22)`);
+      gr.addColorStop(1.0, `rgba(${r},${g},${b},0.0)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* ---------- Materials ---------- */
+    const carbonMain = makeCarbonTextures(2.6, 1.4);
+    const carbonMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: carbonMain.map,
+      roughnessMap: carbonMain.roughnessMap,
+      bumpMap: carbonMain.bumpMap,
+      bumpScale: 0.012,
+      metalness: 0.24,
+      roughness: 0.44,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.20
+    });
+
+    const carbonPlate = makeCarbonTextures(1.8, 1.5);
+    const carbonPlateMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6e8ee,
+      map: carbonPlate.map,
+      roughnessMap: carbonPlate.roughnessMap,
+      bumpMap: carbonPlate.bumpMap,
+      bumpScale: 0.01,
+      metalness: 0.20,
+      roughness: 0.50,
+      clearcoat: 0.56,
+      clearcoatRoughness: 0.29
+    });
+
+    const carbonMatteMat = new THREE.MeshStandardMaterial({
+      color: 0x161920,
+      metalness: 0.32,
+      roughness: 0.56
+    });
+
+    const brushedTex = makeBrushedMetalTexture();
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0x8d96a6,
+      map: brushedTex,
+      metalness: 0.88,
+      roughness: 0.28
+    });
+
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xdce3ee,
+      metalness: 0.95,
+      roughness: 0.14
+    });
+
+    const accentRedMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc82820,
+      metalness: 0.65,
+      roughness: 0.24,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.15
+    });
+
+    /* ---------- Wind Tunnel Studio Lighting ---------- */
+    const hemi = new THREE.HemisphereLight(0xdce8ff, 0x141822, 0.64);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xf6f8ff, 2.5);
+    keyLight.position.set(-2.5, 9.2, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -5.5;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.025;
+    scene.add(keyLight);
+
+    const rimCool = new THREE.DirectionalLight(0x8bbef0, 0.72);
+    rimCool.position.set(4.8, 5.2, -5.2);
+    scene.add(rimCool);
+
+    const rimFront = new THREE.DirectionalLight(0xff7258, 0.52);
+    rimFront.position.set(-7.0, 2.0, -3.5);
+    scene.add(rimFront);
+
+    const hiGlowLight = new THREE.PointLight(0xff4a2e, 1.4, 7.5, 1.9);
+    hiGlowLight.position.set(-0.2, 2.5, 0.0);
+    scene.add(hiGlowLight);
+
+    const loGlowLight = new THREE.PointLight(0x3aaee8, 1.25, 6.2, 2.0);
+    loGlowLight.position.set(0.15, 0.78, 0.0);
+    scene.add(loGlowLight);
+
+    /* ---------- Wind Tunnel Floor & Architectural Rig ---------- */
+    const floorTex = makeFloorGridTexture();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 32),
+      new THREE.MeshPhysicalMaterial({
+        map: floorTex,
+        roughness: 0.28,
+        metalness: 0.36,
+        clearcoat: 0.48,
+        clearcoatRoughness: 0.24
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const beltTex = makeRollingBeltTexture();
+    const beltMat = new THREE.MeshPhysicalMaterial({
+      map: beltTex,
+      roughness: 0.22,
+      metalness: 0.52,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.16
+    });
+    const belt = new THREE.Mesh(new THREE.PlaneGeometry(24, 4.9), beltMat);
+    belt.rotation.x = -Math.PI / 2;
+    belt.position.y = 0.004;
+    belt.receiveShadow = true;
+    scene.add(belt);
+
+    // Subtle reflective pool highlight disc centered under the wing
+    const floorHighlight = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.0, 6.2),
+      new THREE.MeshBasicMaterial({
+        map: makeSoftGlowTexture(135, 195, 255),
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    floorHighlight.rotation.x = -Math.PI / 2;
+    floorHighlight.position.set(0.2, 0.008, 0);
+    scene.add(floorHighlight);
+
+    // Flush glowing edge rails along the rolling-road borders
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x20242e, metalness: 0.8, roughness: 0.35 });
+    const railLedMat = new THREE.MeshBasicMaterial({ color: 0xc82820 });
+    const coolLedMat = new THREE.MeshBasicMaterial({ color: 0xdcecff });
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.032, 0.16), railMat);
+      rail.position.set(0, 0.016, side * 2.54);
+      rail.receiveShadow = true;
+      scene.add(rail);
+
+      const led = new THREE.Mesh(new THREE.BoxGeometry(22, 0.012, 0.028), railLedMat);
+      led.position.set(0, 0.035, side * 2.47);
+      scene.add(led);
+    }
+
+    // Overhead wind-tunnel ceiling light bank (reflects cleanly in carbon clearcoat & floor!)
+    const ceilingGroup = new THREE.Group();
+    const stripGeo = new THREE.BoxGeometry(10.5, 0.06, 0.22);
+    const frameGeo = new THREE.BoxGeometry(11.0, 0.14, 0.36);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x151821, metalness: 0.7, roughness: 0.45 });
+    for (const zOff of [-2.4, -0.8, 0.8, 2.4]) {
+      const housing = new THREE.Mesh(frameGeo, frameMat);
+      housing.position.set(0.2, 5.55, zOff);
+      ceilingGroup.add(housing);
+
+      const strip = new THREE.Mesh(stripGeo, coolLedMat);
+      strip.position.set(0.2, 5.47, zOff);
+      ceilingGroup.add(strip);
+    }
+    // Wide distant side arch frames (far enough not to impede 360 orbiting)
+    for (const xPos of [-7.5, -2.5, 2.5, 7.5]) {
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 12.6), frameMat);
+      cross.position.set(xPos, 5.65, 0);
+      ceilingGroup.add(cross);
+      for (const side of [-1, 1]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.7, 0.22), frameMat);
+        col.position.set(xPos, 2.85, side * 6.3);
+        ceilingGroup.add(col);
+        const marker = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.9, 0.04), new THREE.MeshBasicMaterial({ color: 0x4baeff }));
+        marker.position.set(xPos, 1.35, side * 6.18);
+        ceilingGroup.add(marker);
+      }
+    }
+    scene.add(ceilingGroup);
+
+    // Subtle glowing floor calibration markers beneath leading & trailing wing edges
+    const tickMat = new THREE.MeshBasicMaterial({ color: 0x99b8e6, transparent: true, opacity: 0.25 });
+    for (let x = -4; x <= 4; x += 2) {
+      const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 4.7), tickMat);
+      tick.rotation.x = -Math.PI / 2;
+      tick.position.set(x, 0.007, 0);
+      scene.add(tick);
+    }
+
+    /* ---------- Airfoil Geometry Builder ---------- */
+    /**
+     * Generates a closed inverted motorsport airfoil Shape (camber arches downward
+     * for downforce when trailing edge rises).
+     * origin = "center" places LE at -chord/2, TE at +chord/2.
+     * origin = "te" places LE at -chord, TE at 0 (for trailing-edge DRS flap hinge).
+     */
+    function buildAirfoilShape(chord, camber, thickness, origin = "center", addGurney = false) {
+      const n = 34;
+      const ptsUpper = [];
+      const ptsLower = [];
+      const xShift = origin === "te" ? -chord : -chord * 0.5;
+
+      for (let i = 0; i <= n; i++) {
+        // Cosine spacing gives ultra-smooth rounded leading edge
+        const t = 0.5 * (1 - Math.cos((Math.PI * i) / n));
+        const x = t * chord;
+        // Negative camber arches down (faster suction flow underneath)
+        const yc = -camber * 4.0 * t * (1 - t);
+        // Classic airfoil thickness envelope
+        const yt = 5.0 * thickness * (
+          0.2969 * Math.sqrt(t)
+          - 0.1260 * t
+          - 0.3516 * t * t
+          + 0.2843 * t * t * t
+          - 0.1015 * t * t * t * t
+        );
+        ptsUpper.push(new THREE.Vector2(xShift + x, yc + yt));
+        ptsLower.push(new THREE.Vector2(xShift + x, yc - yt));
+      }
+
+      const shape = new THREE.Shape();
+      shape.moveTo(ptsUpper[0].x, ptsUpper[0].y);
+      for (let i = 1; i <= n; i++) shape.lineTo(ptsUpper[i].x, ptsUpper[i].y);
+      if (addGurney) {
+        // Crisp trailing-edge Gurney lip projecting upward into high-pressure side
+        const teX = xShift + chord;
+        shape.lineTo(teX, 0.044);
+        shape.lineTo(teX - 0.016, 0.044);
+        shape.lineTo(teX - 0.018, 0.008);
+      }
+      for (let i = n; i >= 0; i--) shape.lineTo(ptsLower[i].x, ptsLower[i].y);
+      shape.closePath();
+      return shape;
+    }
+
+    function extrudeCentered(shape, span, bevel = 0.008, segs = 28) {
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: span,
+        bevelEnabled: true,
+        bevelThickness: bevel,
+        bevelSize: bevel * 0.7,
+        bevelSegments: 3,
+        curveSegments: segs
+      });
+      geo.translate(0, 0, -span * 0.5);
+      // Scale UVs so carbon weave stays fine & consistent
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * 0.9, uv.getY(i) * 0.9);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    /* ---------- Sculpted Carbon Rear Wing Assembly ---------- */
+    const wingRoot = new THREE.Group();
+    scene.add(wingRoot);
+
+    const WING_SPAN = 3.56;
+    const ENDPLATE_Z = 1.81;
+    const MAIN_PIVOT = new THREE.Vector2(-0.28, 1.36);
+    const MAIN_CHORD = 1.12;
+    const FLAP_CHORD = 0.76;
+
+    // 1. Central Floor Sting / Rear Diffuser Pedestal
+    const pedestalShape = new THREE.Shape();
+    pedestalShape.moveTo(-1.05, 0.0);
+    pedestalShape.lineTo(0.88, 0.0);
+    pedestalShape.quadraticCurveTo(1.06, 0.16, 0.85, 0.42);
+    pedestalShape.lineTo(0.55, 0.74);
+    pedestalShape.quadraticCurveTo(0.22, 0.92, -0.18, 0.92);
+    pedestalShape.quadraticCurveTo(-0.76, 0.82, -1.04, 0.42);
+    pedestalShape.quadraticCurveTo(-1.14, 0.18, -1.05, 0.0);
+    pedestalShape.closePath();
+
+    const pedestalGeo = extrudeCentered(pedestalShape, 0.34, 0.032, 24);
+    const pedestal = new THREE.Mesh(pedestalGeo, carbonMatteMat);
+    pedestal.castShadow = true;
+    pedestal.receiveShadow = true;
+    wingRoot.add(pedestal);
+
+    // Lower titanium floor mounting flange bolted to rolling road
+    const flange = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.045, 0.88), titaniumMat);
+    flange.position.set(-0.08, 0.0225, 0);
+    flange.castShadow = true;
+    flange.receiveShadow = true;
+    wingRoot.add(flange);
+
+    for (const bx of [-0.96, -0.36, 0.24, 0.82]) {
+      for (const bz of [-0.34, 0.34]) {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.028, 12), accentRedMat);
+        bolt.position.set(bx, 0.052, bz);
+        wingRoot.add(bolt);
+      }
+    }
+
+    // 2. Sculpted Dual-Element Lower Beam Wing
+    const beamMainGeo = extrudeCentered(buildAirfoilShape(0.62, 0.068, 0.068, "center", false), WING_SPAN - 0.02, 0.006, 20);
+    const beamMain = new THREE.Mesh(beamMainGeo, carbonMat);
+    beamMain.position.set(-0.08, 0.56, 0);
+    beamMain.rotation.z = 0.20;
+    beamMain.castShadow = true;
+    beamMain.receiveShadow = true;
+    wingRoot.add(beamMain);
+
+    const beamRearGeo = extrudeCentered(buildAirfoilShape(0.42, 0.052, 0.052, "center", false), WING_SPAN - 0.02, 0.005, 18);
+    const beamRear = new THREE.Mesh(beamRearGeo, carbonMat);
+    beamRear.position.set(0.46, 0.72, 0);
+    beamRear.rotation.z = 0.32;
+    beamRear.castShadow = true;
+    beamRear.receiveShadow = true;
+    wingRoot.add(beamRear);
+
+    // 3. Central Swan-Neck Pylon Mounts (arcing cleanly around leading edge over top of mainplane!)
+    const swanShape = new THREE.Shape();
+    swanShape.moveTo(-0.46, 0.80);
+    swanShape.bezierCurveTo(-0.98, 1.02, -1.16, 1.56, -0.94, 1.94);
+    swanShape.bezierCurveTo(-0.76, 2.18, -0.34, 2.02, -0.22, 1.32);
+    swanShape.lineTo(-0.34, 1.31);
+    swanShape.bezierCurveTo(-0.44, 1.82, -0.70, 1.94, -0.82, 1.78);
+    swanShape.bezierCurveTo(-0.98, 1.52, -0.82, 1.08, -0.24, 0.84);
+    swanShape.closePath();
+
+    const swanGeo = extrudeCentered(swanShape, 0.055, 0.008, 28);
+    for (const side of [-1, 1]) {
+      const pylon = new THREE.Mesh(swanGeo, carbonPlateMat);
+      pylon.position.z = side * 0.25;
+      pylon.castShadow = true;
+      pylon.receiveShadow = true;
+      wingRoot.add(pylon);
+    }
+
+    // 4. Sculpted Carbon Endplates + Outwash Louvers + Anodized Pinstipes
+    const endplateShape = new THREE.Shape();
+    endplateShape.moveTo(-1.12, 0.34);
+    endplateShape.lineTo(0.84, 0.34);
+    endplateShape.quadraticCurveTo(1.16, 0.36, 1.18, 0.68);
+    endplateShape.lineTo(1.18, 2.12);
+    endplateShape.quadraticCurveTo(1.18, 2.40, 0.90, 2.42);
+    endplateShape.lineTo(-0.34, 2.42);
+    endplateShape.bezierCurveTo(-0.88, 2.42, -1.16, 2.12, -1.18, 1.56);
+    endplateShape.lineTo(-1.18, 0.98);
+    endplateShape.quadraticCurveTo(-1.18, 0.50, -0.82, 0.42);
+    endplateShape.lineTo(-1.12, 0.34);
+    endplateShape.closePath();
+
+    const endplateGeo = extrudeCentered(endplateShape, 0.056, 0.014, 26);
+
+    // Anodized crimson crown pinstripe along top edge of each endplate
+    const stripeShape = new THREE.Shape();
+    stripeShape.moveTo(-0.86, 2.12);
+    stripeShape.quadraticCurveTo(-0.62, 2.38, -0.26, 2.38);
+    stripeShape.lineTo(0.92, 2.38);
+    stripeShape.quadraticCurveTo(1.14, 2.38, 1.14, 2.14);
+    stripeShape.lineTo(1.14, 2.09);
+    stripeShape.quadraticCurveTo(1.12, 2.31, 0.90, 2.31);
+    stripeShape.lineTo(-0.26, 2.31);
+    stripeShape.quadraticCurveTo(-0.56, 2.31, -0.78, 2.09);
+    stripeShape.closePath();
+    const stripeGeo = extrudeCentered(stripeShape, 0.072, 0.004, 18);
+
+    const endplateHingeBosses = [];
+    for (const side of [-1, 1]) {
+      const ep = new THREE.Mesh(endplateGeo, carbonPlateMat);
+      ep.position.z = side * ENDPLATE_Z;
+      ep.castShadow = true;
+      ep.receiveShadow = true;
+      wingRoot.add(ep);
+
+      const stripe = new THREE.Mesh(stripeGeo, accentRedMat);
+      stripe.position.z = side * (ENDPLATE_Z + 0.003);
+      wingRoot.add(stripe);
+
+      // Lower footplate titanium rub rail
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.032, 0.14), titaniumMat);
+      foot.position.set(-0.08, 0.35, side * (ENDPLATE_Z - 0.02));
+      wingRoot.add(foot);
+
+      // 4 sculpted aerodynamic vortex louver strakes on upper-rear face
+      for (let li = 0; li < 4; li++) {
+        const louver = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.018, 0.095), li === 0 ? accentRedMat : titaniumMat);
+        louver.position.set(0.76, 1.24 + li * 0.15, side * (ENDPLATE_Z + 0.006));
+        louver.rotation.z = 0.24;
+        wingRoot.add(louver);
+      }
+
+      // Red anodized flap pivot boss on outer endplate wall (tracks flap hinge!)
+      const boss = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.082, 18), accentRedMat);
+      ring.rotation.x = Math.PI / 2;
+      boss.add(ring);
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.096, 14), chromeMat);
+      axle.rotation.x = Math.PI / 2;
+      boss.add(axle);
+      boss.position.z = side * ENDPLATE_Z;
+      wingRoot.add(boss);
+      endplateHingeBosses.push(boss);
+    }
+
+    // 5. Mainplane Airfoil
+    const mainplaneGeo = extrudeCentered(
+      buildAirfoilShape(MAIN_CHORD, 0.125, 0.118, "center", false),
+      WING_SPAN, 0.009, 32
+    );
+    const mainplanePivot = new THREE.Group();
+    mainplanePivot.position.set(MAIN_PIVOT.x, MAIN_PIVOT.y, 0);
+    const mainplaneMesh = new THREE.Mesh(mainplaneGeo, carbonMat);
+    mainplaneMesh.castShadow = true;
+    mainplaneMesh.receiveShadow = true;
+    mainplanePivot.add(mainplaneMesh);
+    // Saddle clamps mounted flush on mainplane upper concave surface (camber dips to -0.073 at midpoint)
+    for (const side of [-1, 1]) {
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.092), titaniumMat);
+      clamp.position.set(0.0, -0.045, side * 0.25);
+      mainplanePivot.add(clamp);
+
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.104, 14), accentRedMat);
+      pin.rotation.x = Math.PI / 2;
+      pin.position.set(0.0, -0.032, side * 0.25);
+      mainplanePivot.add(pin);
+    }
+    wingRoot.add(mainplanePivot);
+
+    // 6. Articulated DRS Upper Flap (origin at trailing edge hinge!)
+    const flapGeo = extrudeCentered(
+      buildAirfoilShape(FLAP_CHORD, 0.118, 0.082, "te", true),
+      WING_SPAN - 0.01, 0.008, 30
+    );
+    const flapPivot = new THREE.Group();
+    const flapMesh = new THREE.Mesh(flapGeo, carbonMat);
+    flapMesh.castShadow = true;
+    flapMesh.receiveShadow = true;
+    flapPivot.add(flapMesh);
+
+    // Subtle anodized red Gurney edge accent bar along flap trailing edge
+    const gurneyBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, WING_SPAN - 0.04), accentRedMat);
+    gurneyBar.position.set(-0.008, 0.038, 0);
+    flapPivot.add(gurneyBar);
+
+    // Titanium mounting tab recessed flush into flap leading zone where DRS pushrod attaches
+    const flapTab = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.088, 0.062), titaniumMat);
+    flapTab.position.set(-FLAP_CHORD * 0.72, -0.082, 0);
+    flapPivot.add(flapTab);
+
+    wingRoot.add(flapPivot);
+
+    // 7. Central DRS Actuator Pod + Dynamic Telescopic Hydraulic Pushrod
+    const podGroup = new THREE.Group();
+    const podBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.36, 10, 18), carbonMatteMat);
+    podBody.rotation.z = Math.PI * 0.43;
+    podBody.position.set(0.06, -0.015, 0);
+    podBody.castShadow = true;
+    podGroup.add(podBody);
+    const podCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.065, 16), accentRedMat);
+    podCollar.rotation.z = Math.PI * 0.43;
+    podCollar.position.set(0.24, 0.032, 0);
+    podGroup.add(podCollar);
+    mainplanePivot.add(podGroup);
+
+    // Dynamic cylinder linking pod tip to moving flap anchor
+    const rodOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 1, 12), titaniumMat);
+    const rodInner = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 12), chromeMat);
+    wingRoot.add(rodOuter, rodInner);
+
+    // Slot-gap separator brackets inside span (move smoothly with wing)
+    const slotBrackets = [];
+    for (const bz of [-0.95, 0.95]) {
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.042, 0.026), titaniumMat);
+      brk.position.z = bz;
+      wingRoot.add(brk);
+      slotBrackets.push(brk);
+    }
+
+    // 8. Soft Bernoulli Pressure Distribution Aura Planes (toggled by Pressure button)
+    const pressureGroup = new THREE.Group();
+    const hiTex = makeSoftGlowTexture(255, 76, 40);
+    const loTex = makeSoftGlowTexture(48, 188, 255);
+    const hiAuraMat = new THREE.MeshBasicMaterial({
+      map: hiTex, transparent: true, opacity: 0.42, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const loAuraMat = new THREE.MeshBasicMaterial({
+      map: loTex, transparent: true, opacity: 0.46, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const hiAura = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.3), hiAuraMat);
+    hiAura.position.set(0.08, 2.15, 0);
+    hiAura.rotation.x = Math.PI * 0.36;
+    const loAura = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.2), loAuraMat);
+    loAura.position.set(0.12, 0.92, 0);
+    loAura.rotation.x = Math.PI * 0.44;
+    pressureGroup.add(hiAura, loAura);
+    scene.add(pressureGroup);
+
+    /* ---------- Shared 3D Aero Flow / Deflection Model ---------- */
+    let drs = false;
+    let showHM = true;
+    let autoOrbit = false;
+    let angleDeg = 20;
+    let curAng = 20;
+    let speed = 290;
+    let curSpeed = 290;
+    let flapOpen = 0; // 0 = closed (high downforce), 1 = open (low drag)
+    let hmFade = 1;
+
+    const _vPodWorld = new THREE.Vector3();
+    const _vTabWorld = new THREE.Vector3();
+    const _vDir = new THREE.Vector3();
+    const _vUp = new THREE.Vector3(0, 1, 0);
+
+    function computeWingPose() {
+      const mainAoA = THREE.MathUtils.degToRad(curAng);
+      mainplanePivot.rotation.z = mainAoA;
+
+      const mainTE_x = MAIN_PIVOT.x + (MAIN_CHORD * 0.5) * Math.cos(mainAoA);
+      const mainTE_y = MAIN_PIVOT.y + (MAIN_CHORD * 0.5) * Math.sin(mainAoA);
+
+      // Guaranteed crisp slot gap ahead of flap LE
+      const closedFlapLE_x = mainTE_x + 0.045;
+      const closedFlapLE_y = mainTE_y + 0.115;
+
+      const closedFlapAngle = mainAoA * 0.72 + 0.34;
+      const openFlapAngle = 0.03 + mainAoA * 0.06;
+
+      // Trailing-edge hinge axle computed from closed flap posture
+      const hingeX = closedFlapLE_x + FLAP_CHORD * Math.cos(closedFlapAngle);
+      const hingeY = closedFlapLE_y + FLAP_CHORD * Math.sin(closedFlapAngle);
+
+      flapPivot.position.set(hingeX, hingeY, 0);
+      flapPivot.rotation.z = THREE.MathUtils.lerp(closedFlapAngle, openFlapAngle, flapOpen);
+
+      for (const b of endplateHingeBosses) {
+        b.position.x = hingeX;
+        b.position.y = hingeY;
+      }
+
+      wingRoot.updateMatrixWorld(true);
+
+      // Update hydraulic DRS pushrod connecting pod collar to flap tab
+      _vPodWorld.set(0.24, 0.032, 0).applyMatrix4(mainplanePivot.matrixWorld);
+      _vTabWorld.set(-FLAP_CHORD * 0.72, -0.095, 0).applyMatrix4(flapPivot.matrixWorld);
+      _vDir.subVectors(_vTabWorld, _vPodWorld);
+      const dist = Math.max(0.05, _vDir.length());
+      _vDir.normalize();
+
+      rodOuter.position.copy(_vPodWorld).addScaledVector(_vDir, dist * 0.36);
+      rodOuter.scale.set(1, dist * 0.72, 1);
+      rodOuter.quaternion.setFromUnitVectors(_vUp, _vDir);
+
+      rodInner.position.copy(_vPodWorld).addScaledVector(_vDir, dist * 0.58);
+      rodInner.scale.set(1, dist * 0.84, 1);
+      rodInner.quaternion.setFromUnitVectors(_vUp, _vDir);
+
+      // Position slot-gap separator brackets cleanly near mainplane trailing edge
+      for (const brk of slotBrackets) {
+        brk.position.x = mainTE_x + 0.022;
+        brk.position.y = mainTE_y + 0.056;
+        brk.rotation.z = mainAoA + 0.55;
+      }
+
+      return { mainAoA, mainTE_x, mainTE_y, hingeX, hingeY };
+    }
+
+    /**
+     * Evaluates displaced streamline Y, Z, and local pressure (-1 suction, +1 high pressure)
+     */
+    function evalFlow(x, y0, z0, t, seed, effAoA, vScale) {
+      const spanEnv = Math.exp(-Math.pow(Math.max(0, Math.abs(z0) - 1.55) / 0.85, 2));
+      const wx = 0.08;
+      const wy = 1.48;
+      const dx = x - wx;
+      const dy = y0 - wy;
+
+      const near = Math.exp(-(dx * dx) / 1.42 - (dy * dy) / 0.62) * spanEnv;
+      const wakeGate = 0.5 + 0.5 * Math.tanh((dx - 0.68) / 0.42);
+      const wakeDecay = Math.exp(-Math.max(0, dx - 0.68) / 3.2);
+      const wakeEnv = wakeGate * wakeDecay * Math.exp(-Math.abs(dy - 0.14) / 0.92) * spanEnv;
+
+      // Upper surface pushes slightly up and cups down; lower accelerates downward; wake sweeps UP (downforce!)
+      const pushBody = (dy >= 0 ? 0.34 : -0.32) * near * (0.45 + effAoA * 0.85);
+      const upwash = (0.35 + effAoA * 1.42) * wakeEnv;
+
+      // Turbulent Karman-style shedding behind flap when DRS is closed
+      const turbAmp = wakeEnv * (1.0 - flapOpen * 0.86) * (0.045 + effAoA * 0.32);
+      const eddy = Math.sin(x * 3.1 - t * 11.5 * vScale + seed * 1.37) * turbAmp
+        + Math.sin(x * 5.8 - t * 16.5 * vScale + seed * 2.13) * turbAmp * 0.38;
+      const zShift = Math.sin(x * 2.4 - t * 8.2 * vScale + seed * 1.7) * turbAmp * 0.45 * Math.sign(z0 || 1);
+
+      const y = Math.max(0.06, y0 + pushBody + upwash + eddy);
+      const z = z0 + zShift;
+
+      // Pressure signal: positive (warm red) above/front stagnation, negative (cyan) underneath suction
+      const upperSide = dy >= 0 ? 1.0 : -1.0;
+      const pStrength = Math.min(1.0, (near * 1.15 + wakeEnv * 0.25) * (1.0 - flapOpen * 0.62) * (0.55 + curAng / 28));
+      const pressure = upperSide * pStrength;
+
+      return { y, z, pressure, wakeEnv };
+    }
+
+    /* ---------- Volumetric 3D Streamline Ribbons (Zero-GC Buffers) ---------- */
+    function makeStreamMaterial(baseOpacity = 1.0) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uSpeed: { value: 1.0 },
+          uShowPressure: { value: 1.0 },
+          uOpacity: { value: baseOpacity }
+        },
+        vertexShader: `
+          attribute float aAlong;
+          attribute float aCross;
+          attribute float aPressure;
+          attribute float aPhase;
+          attribute float aWeight;
+          varying float vAlong;
+          varying float vCross;
+          varying float vPressure;
+          varying float vPhase;
+          varying float vWeight;
+          void main() {
+            vAlong = aAlong;
+            vCross = aCross;
+            vPressure = aPressure;
+            vPhase = aPhase;
+            vWeight = aWeight;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uSpeed;
+          uniform float uShowPressure;
+          uniform float uOpacity;
+          varying float vAlong;
+          varying float vCross;
+          varying float vPressure;
+          varying float vPhase;
+          varying float vWeight;
+          void main() {
+            float endFade = smoothstep(0.0, 0.13, vAlong) * (1.0 - smoothstep(0.74, 1.0, vAlong));
+            float edgeSoft = 1.0 - smoothstep(0.18, 1.0, abs(vCross));
+
+            float p1 = pow(max(0.0, 0.5 + 0.5 * sin(vAlong * 19.0 - uTime * uSpeed * 5.2 + vPhase)), 5.0);
+            float p2 = pow(max(0.0, 0.5 + 0.5 * sin(vAlong * 9.5 - uTime * uSpeed * 3.1 + vPhase * 1.7)), 3.0);
+            float glow = 0.24 + p1 * 0.78 + p2 * 0.30;
+
+            vec3 baseCol = vec3(0.84, 0.90, 0.98);
+            vec3 hiCol = vec3(1.0, 0.33, 0.16);
+            vec3 loCol = vec3(0.20, 0.78, 1.0);
+            float pAmt = abs(vPressure) * uShowPressure;
+            vec3 pCol = vPressure >= 0.0 ? hiCol : loCol;
+            vec3 col = mix(baseCol, pCol, clamp(pAmt * 1.15, 0.0, 1.0));
+            col += vec3(0.22, 0.24, 0.28) * p1;
+
+            float alpha = endFade * edgeSoft * glow * (0.28 + pAmt * 0.42) * vWeight * uOpacity;
+            if (alpha < 0.01) discard;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+    }
+
+    const STREAM_MAT = makeStreamMaterial(1.0);
+    const VORTEX_MAT = makeStreamMaterial(1.0);
+    const JET_MAT = makeStreamMaterial(0.0);
+
+    function createCrossRibbon(segs, phase, weight = 1.0, mat = STREAM_MAT) {
+      // Crossed vertical + horizontal ribbon pair => volumetric look from all 360 angles!
+      const quadsPerSeg = 2;
+      const vertsPerSeg = quadsPerSeg * 2;
+      const totalVerts = (segs + 1) * vertsPerSeg;
+
+      const pos = new Float32Array(totalVerts * 3);
+      const along = new Float32Array(totalVerts);
+      const cross = new Float32Array(totalVerts);
+      const pressure = new Float32Array(totalVerts);
+      const ph = new Float32Array(totalVerts);
+      const wt = new Float32Array(totalVerts);
+      const idx = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        for (let k = 0; k < 2; k++) {
+          const base = i * vertsPerSeg + k * 2;
+          along[base] = along[base + 1] = u;
+          cross[base] = -1; cross[base + 1] = 1;
+          ph[base] = ph[base + 1] = phase;
+          wt[base] = wt[base + 1] = weight;
+        }
+      }
+      for (let i = 0; i < segs; i++) {
+        for (let k = 0; k < 2; k++) {
+          const a = i * vertsPerSeg + k * 2;
+          const b = a + 1;
+          const c = (i + 1) * vertsPerSeg + k * 2;
+          const d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
+      geo.setAttribute("aCross", new THREE.BufferAttribute(cross, 1));
+      geo.setAttribute("aPressure", new THREE.BufferAttribute(pressure, 1));
+      geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+      geo.setAttribute("aWeight", new THREE.BufferAttribute(wt, 1));
+      geo.setIndex(idx);
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return { geo, pos, pressure, segs, vertsPerSeg, mesh };
+    }
+
+    function writeRibbonVertex(rib, i, x, y, z, halfW, pVal) {
+      const b = i * rib.vertsPerSeg;
+      // Vertical ribbon strip
+      rib.pos[b * 3] = x; rib.pos[b * 3 + 1] = y - halfW; rib.pos[b * 3 + 2] = z;
+      rib.pos[(b + 1) * 3] = x; rib.pos[(b + 1) * 3 + 1] = y + halfW; rib.pos[(b + 1) * 3 + 2] = z;
+      // Horizontal ribbon strip
+      rib.pos[(b + 2) * 3] = x; rib.pos[(b + 2) * 3 + 1] = y; rib.pos[(b + 2) * 3 + 2] = z - halfW;
+      rib.pos[(b + 3) * 3] = x; rib.pos[(b + 3) * 3 + 1] = y; rib.pos[(b + 3) * 3 + 2] = z + halfW;
+      rib.pressure[b] = rib.pressure[b + 1] = rib.pressure[b + 2] = rib.pressure[b + 3] = pVal;
+    }
+
+    // 35 main CFD streamlines across 5 spanwise planes x 7 elevations
+    const MAIN_RIBBONS = [];
+    const Z_PLANES = [-1.42, -0.74, 0.0, 0.74, 1.42];
+    const Y_LEVELS = [0.62, 0.96, 1.24, 1.50, 1.76, 2.04, 2.34];
+    const RIB_SEGS = 62;
+    let seedIdx = 0;
+    for (let zi = 0; zi < Z_PLANES.length; zi++) {
+      for (let yi = 0; yi < Y_LEVELS.length; yi++) {
+        const rib = createCrossRibbon(RIB_SEGS, seedIdx * 0.93, zi === 2 ? 1.15 : 0.92);
+        MAIN_RIBBONS.push({ rib, z0: Z_PLANES[zi], y0: Y_LEVELS[yi], seed: seedIdx++ });
+      }
+    }
+
+    // 2 trailing wingtip corkscrew vortex ribbons peeling from endplate upper crowns
+    const VORTEX_RIBBONS = [
+      { rib: createCrossRibbon(68, 1.4, 1.35, VORTEX_MAT), side: -1 },
+      { rib: createCrossRibbon(68, 4.1, 1.35, VORTEX_MAT), side: 1 }
+    ];
+
+    // 3 high-velocity cyan DRS Slot-Gap Jet Stream ribbons bursting through open gap
+    const JET_RIBBONS = [-0.95, 0.0, 0.95].map((zOff, i) => ({
+      rib: createCrossRibbon(40, i * 2.1, 1.35, JET_MAT),
+      z0: zOff
+    }));
+
+    /* ---------- Streaking 3D Wind Particles (LineSegments) ---------- */
+    const PARTICLE_COUNT = 320;
+    const pPos = new Float32Array(PARTICLE_COUNT * 2 * 3);
+    const pCol = new Float32Array(PARTICLE_COUNT * 2 * 3);
+    const pMeta = [];
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      pMeta.push({
+        x: -7.5 + Math.random() * 14.5,
+        y0: 0.25 + Math.random() * 2.95,
+        z0: (Math.random() - 0.5) * 5.2,
+        speedMul: 0.8 + Math.random() * 0.55,
+        seed: Math.random() * 100
+      });
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+    const pMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const windStreaks = new THREE.LineSegments(pGeo, pMat);
+    windStreaks.frustumCulled = false;
+    scene.add(windStreaks);
+
+    /* ---------- Telemetry & UI Controls ---------- */
+    const drsClosedBtn = document.getElementById("drsClosed");
+    const drsOpenBtn = document.getElementById("drsOpen");
+    const hmBtn = document.getElementById("hmBtn");
+    const drsLbl = document.getElementById("drsLbl");
+    const presetLbl = document.getElementById("presetLbl");
+    const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
+    const spdRng = document.getElementById("spdRng");
+    const spdVal = document.getElementById("spdVal");
+    const angRng = document.getElementById("angRng");
+    const angVal = document.getElementById("angVal");
+    const dfOut = document.getElementById("dfOut");
+    const dfN = document.getElementById("dfN");
+    const cdOut = document.getElementById("cdOut");
+    const dgN = document.getElementById("dgN");
+    const ldOut = document.getElementById("ldOut");
+    const wakeLbl = document.getElementById("wakeLbl");
+    const chamberTxt = document.getElementById("chamberTxt");
+    const chamberDot = document.getElementById("chamberDot");
+    const spinBtn = document.getElementById("spinBtn");
+    const rstBtn = document.getElementById("rstBtn");
+
+    const TRACK_PRESETS = {
+      monaco: { label: "Monaco", speed: 195, angleDeg: 31, drs: false },
+      silverstone: { label: "Silverstone", speed: 290, angleDeg: 20, drs: false },
+      monza: { label: "Monza", speed: 335, angleDeg: 9, drs: true }
+    };
+
+    function setActivePreset(key) {
+      for (const btn of presetBtns) {
+        btn.classList.toggle("active", btn.dataset.preset === key);
+      }
+      presetLbl.textContent = TRACK_PRESETS[key] ? TRACK_PRESETS[key].label : "Custom";
+    }
+
+    function applyPreset(key) {
+      const p = TRACK_PRESETS[key];
+      if (!p) return;
+      speed = p.speed;
+      angleDeg = p.angleDeg;
+      spdRng.value = p.speed;
+      angRng.value = p.angleDeg;
+      spdVal.textContent = `${p.speed} km/h`;
+      angVal.innerHTML = `${p.angleDeg}&deg;`;
+      setActivePreset(key);
+      setDrs(p.drs, true);
+    }
+
+    function updateTelemetry() {
+      const effAng = drs ? angleDeg * 0.28 : angleDeg;
+      const vMs = speed / 3.6;
+      const q = 0.5 * 1.225 * vMs * vMs; // dynamic pressure Pa
+      const cl = 0.68 + effAng * 0.056;
+      const cd = 0.44 + effAng * 0.025 + (drs ? -0.05 : 0.0);
+      const refArea = 1.60; // scaled rear aero package ref area m^2
+
+      const downforceN = Math.round(q * refArea * cl);
+      const downforceKg = Math.round(downforceN / 9.81);
+      const dragN = Math.round(q * refArea * cd);
+      const ld = downforceN / Math.max(1, dragN);
+
+      dfOut.textContent = `${downforceKg.toLocaleString()} kgf`;
+      dfN.textContent = `${downforceN.toLocaleString()} N`;
+      cdOut.textContent = `${cd.toFixed(2)} Cd`;
+      dgN.textContent = `${dragN.toLocaleString()} N`;
+      ldOut.textContent = ld.toFixed(2);
+      wakeLbl.textContent = drs ? "Clean jet" : (angleDeg > 24 ? "Heavy wake" : "Strong wake");
+
+      chamberTxt.innerHTML = `CFD CHAMBER &bull; ${speed} KM/H &bull; ${drs ? "DRS ACTIVE · LOW DRAG" : "HIGH DOWNFORCE"}`;
+      chamberDot.classList.toggle("drs", drs);
+    }
+
+    function setDrs(state, keepPreset = false) {
+      drs = state;
+      drsClosedBtn.classList.toggle("active", !drs);
+      drsOpenBtn.classList.toggle("active", drs);
+      drsLbl.textContent = drs ? "Open" : "Closed";
+      if (!keepPreset) setActivePreset(null);
+      updateTelemetry();
+    }
+
+    for (const btn of presetBtns) {
+      btn.onclick = () => applyPreset(btn.dataset.preset);
+    }
+    drsClosedBtn.onclick = () => setDrs(false);
+    drsOpenBtn.onclick = () => setDrs(true);
+    hmBtn.onclick = () => {
+      showHM = !showHM;
+      hmBtn.classList.toggle("active", showHM);
+    };
+    spdRng.oninput = (e) => {
+      speed = Number(e.target.value);
+      spdVal.textContent = `${speed} km/h`;
+      setActivePreset(null);
+      updateTelemetry();
+    };
+    angRng.oninput = (e) => {
+      angleDeg = Number(e.target.value);
+      angVal.innerHTML = `${angleDeg}&deg;`;
+      setActivePreset(null);
+      updateTelemetry();
+    };
+    spinBtn.onclick = () => {
+      autoOrbit = !autoOrbit;
+      controls.autoRotate = autoOrbit;
+      spinBtn.classList.toggle("active", autoOrbit);
+    };
+    rstBtn.onclick = () => {
+      showHM = true;
+      hmBtn.classList.add("active");
+      autoOrbit = false;
+      controls.autoRotate = false;
+      spinBtn.classList.remove("active");
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_TARGET);
+      controls.update();
+      applyPreset("silverstone");
+    };
+    updateTelemetry();
+
+    /* ---------- Resize ---------- */
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* ---------- Animation Loop ---------- */
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+      elapsed += dt;
+
+      // Smooth mechanical transitions
+      curAng += (angleDeg - curAng) * (1 - Math.exp(-dt * 9.0));
+      curSpeed += (speed - curSpeed) * (1 - Math.exp(-dt * 6.5));
+      flapOpen += ((drs ? 1 : 0) - flapOpen) * (1 - Math.exp(-dt * 8.5));
+      hmFade += ((showHM ? 1 : 0) - hmFade) * (1 - Math.exp(-dt * 7.5));
+
+      const effAoA = THREE.MathUtils.degToRad(curAng) * (1 - flapOpen * 0.72);
+      const vScale = curSpeed / 240;
+
+      const pose = computeWingPose();
+
+      // Scroll rolling-road belt texture matching wind speed (+X direction)
+      beltTex.offset.x -= dt * 1.15 * vScale;
+
+      // Modulate pressure aura lights & planes dynamically (soft cyan wash avoids endplate glare)
+      const aeroStrength = (1 - flapOpen * 0.65) * (0.45 + curAng / 34) * hmFade;
+      hiAuraMat.opacity = 0.38 * aeroStrength;
+      loAuraMat.opacity = 0.34 * aeroStrength;
+      hiGlowLight.intensity = 1.55 * aeroStrength;
+      loGlowLight.intensity = 1.35 * aeroStrength;
+      pressureGroup.visible = hmFade > 0.015;
+
+      // Update streamline shader uniforms
+      for (const sm of [STREAM_MAT, VORTEX_MAT, JET_MAT]) {
+        sm.uniforms.uTime.value = elapsed;
+        sm.uniforms.uSpeed.value = vScale;
+        sm.uniforms.uShowPressure.value = hmFade;
+      }
+      VORTEX_MAT.uniforms.uOpacity.value = Math.max(0, 1 - flapOpen * 1.08);
+      JET_MAT.uniforms.uOpacity.value = flapOpen;
+      JET_MAT.uniforms.uShowPressure.value = 1.0;
+
+      // Update 35 main 3D streamlines
+      const xStart = -6.8;
+      const xSpan = 14.8;
+      for (const item of MAIN_RIBBONS) {
+        const { rib, y0, z0, seed } = item;
+        for (let i = 0; i <= rib.segs; i++) {
+          const u = i / rib.segs;
+          const x = xStart + u * xSpan;
+          const f = evalFlow(x, y0, z0, elapsed, seed, effAoA, vScale);
+          const halfW = 0.019 + f.wakeEnv * (1 - flapOpen * 0.72) * 0.022;
+          writeRibbonVertex(rib, i, x, f.y, f.z, halfW, f.pressure);
+        }
+        rib.geo.attributes.position.needsUpdate = true;
+        rib.geo.attributes.aPressure.needsUpdate = true;
+      }
+
+      // Update twin corkscrew wingtip vortices
+      const tipStrength = (1 - flapOpen * 0.88) * (0.45 + curAng / 30);
+      const showVortex = VORTEX_MAT.uniforms.uOpacity.value > 0.015;
+      for (const vt of VORTEX_RIBBONS) {
+        const { rib, side } = vt;
+        rib.mesh.visible = showVortex;
+        if (!showVortex) continue;
+        for (let i = 0; i <= rib.segs; i++) {
+          const u = i / rib.segs;
+          const x = pose.hingeX + 0.05 + u * 6.4;
+          const theta = u * 16.5 - elapsed * 9.5 * vScale;
+          const rad = (0.04 + u * 0.44) * tipStrength;
+          const y = pose.hingeY + 0.08 + u * (0.28 + effAoA * 0.9) + Math.sin(theta) * rad;
+          const z = side * (ENDPLATE_Z - 0.04) + Math.cos(theta) * rad * side;
+          const halfW = (0.015 + u * 0.024) * Math.max(0.15, tipStrength);
+          const pVal = Math.min(1, 0.85 * tipStrength) * (1 - u * 0.5);
+          writeRibbonVertex(rib, i, x, y, z, halfW, pVal);
+        }
+        rib.geo.attributes.position.needsUpdate = true;
+        rib.geo.attributes.aPressure.needsUpdate = true;
+      }
+
+      // Update cyan DRS slot-gap jet streams when flap opens
+      const showJet = flapOpen > 0.015;
+      for (const jt of JET_RIBBONS) {
+        const { rib, z0 } = jt;
+        rib.mesh.visible = showJet;
+        if (!showJet) continue;
+        const jStr = flapOpen;
+        for (let i = 0; i <= rib.segs; i++) {
+          const u = i / rib.segs;
+          const x = pose.mainTE_x - 0.25 + u * 7.2;
+          const yGap = pose.mainTE_y + 0.24 + u * 0.08 + Math.sin(x * 3.8 - elapsed * 18 * vScale + z0) * 0.02 * (1 - u * 0.4);
+          const halfW = (0.008 + jStr * 0.042) * (1 - u * 0.55);
+          writeRibbonVertex(rib, i, x, yGap, z0, halfW, -1.0 * jStr);
+        }
+        rib.geo.attributes.position.needsUpdate = true;
+        rib.geo.attributes.aPressure.needsUpdate = true;
+      }
+
+      // Update high-speed streaking wind particles along same velocity field
+      const streakLen = 0.26 + vScale * 0.58;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const m = pMeta[i];
+        m.x += dt * 7.6 * vScale * m.speedMul;
+        if (m.x > 7.8) {
+          m.x = -7.6 - Math.random() * 1.4;
+          m.y0 = 0.22 + Math.random() * 2.9;
+          m.z0 = (Math.random() - 0.5) * 5.2;
+        }
+        const fHead = evalFlow(m.x, m.y0, m.z0, elapsed, m.seed, effAoA, vScale);
+        const fTail = evalFlow(m.x - streakLen, m.y0, m.z0, elapsed, m.seed, effAoA, vScale);
+        const bi = i * 6;
+        pPos[bi] = m.x - streakLen; pPos[bi + 1] = fTail.y; pPos[bi + 2] = fTail.z;
+        pPos[bi + 3] = m.x; pPos[bi + 4] = fHead.y; pPos[bi + 5] = fHead.z;
+
+        const pAmt = Math.abs(fHead.pressure) * hmFade;
+        const r = fHead.pressure >= 0 ? THREE.MathUtils.lerp(0.75, 1.0, pAmt) : THREE.MathUtils.lerp(0.75, 0.22, pAmt);
+        const g = fHead.pressure >= 0 ? THREE.MathUtils.lerp(0.84, 0.42, pAmt) : THREE.MathUtils.lerp(0.84, 0.80, pAmt);
+        const b = fHead.pressure >= 0 ? THREE.MathUtils.lerp(0.95, 0.24, pAmt) : THREE.MathUtils.lerp(0.95, 1.0, pAmt);
+
+        // Faint tail fading to crisp glowing nose
+        pCol[bi] = r * 0.08; pCol[bi + 1] = g * 0.08; pCol[bi + 2] = b * 0.08;
+        pCol[bi + 3] = r; pCol[bi + 4] = g; pCol[bi + 5] = b;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+      pGeo.attributes.color.needsUpdate = true;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rotary Dial — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html" class="active">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Precision Hardware Control</span>
+    <h1>Rotary Dial</h1>
+    <p>Spin the machined aluminum knob with drag, scroll wheel, or arrow keys. Snaps cleanly to magnetic detents with mechanical clicks.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Mode</span><b id="modeLbl">Aperture</b></div>
+      <div class="chip-row" id="modes">
+        <button class="chip active" data-m="0">Aperture</button>
+        <button class="chip" data-m="1">Gain</button>
+        <button class="chip" data-m="2">Tempo</button>
+        <button class="chip" data-m="3">Hue</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Readout</span><b id="valLbl">f/5.6</b></div>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="soundBtn" style="flex:1">Sound: On</button>
+      <button type="button" class="action-btn" id="resetBtn">Zero</button>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+    let W = 1280, H = 800, dpr = 1;
+    let accent = "#d4a26a", accent2 = "#f3f2ee";
+    let mode = 0, soundOn = true, audioCtx = null;
+    let stepIdx = 10, maxSteps = 24, angle = (10 / 24) * 260 - 130, targetAngle = angle;
+    let dragging = false, lastAng = 0, flash = 0, bpmT = 0;
+    const FSTOPS = ["f/1.4","f/1.8","f/2.0","f/2.4","f/2.8","f/3.2","f/3.5","f/4.0","f/4.5","f/5.0","f/5.6","f/6.3","f/7.1","f/8.0","f/9.0","f/10","f/11","f/13","f/14","f/16","f/18","f/20","f/22","f/25","f/32"];
+
+    function playClick(high) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(high ? 1120 : 760 + stepIdx * 18, t);
+        osc.frequency.exponentialRampToValueAtTime(220, t + 0.025);
+        gain.gain.setValueAtTime(high ? 0.08 : 0.055, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.032);
+      } catch (e) {}
+    }
+
+    function readout() {
+      if (mode === 0) return FSTOPS[Math.min(FSTOPS.length - 1, stepIdx)];
+      if (mode === 1) return `${(-24 + stepIdx * 1.5).toFixed(1)} dB`;
+      if (mode === 2) return `${60 + stepIdx * 5} BPM`;
+      return `${Math.round((stepIdx / maxSteps) * 360)}°`;
+    }
+    function setStep(ns) {
+      ns = Math.max(0, Math.min(maxSteps, Math.round(ns)));
+      if (ns !== stepIdx) {
+        stepIdx = ns;
+        flash = 1.0;
+        playClick(ns === 0 || ns === maxSteps || ns === maxSteps / 2);
+        document.getElementById("valLbl").textContent = readout();
+      }
+      targetAngle = (stepIdx / maxSteps) * 260 - 130;
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    addEventListener("resize", resize); resize();
+
+    function angTo(e) { return Math.atan2(e.clientY - H * 0.5, e.clientX - W * 0.5) * 180 / Math.PI; }
+    canvas.addEventListener("pointerdown", e => {
+      if (Math.hypot(e.clientX - W * 0.5, e.clientY - H * 0.5) < 190) {
+        dragging = true; lastAng = angTo(e); canvas.setPointerCapture(e.pointerId);
+      }
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      let a = angTo(e), da = a - lastAng;
+      if (da > 180) da -= 360;
+      if (da < -180) da += 360;
+      lastAng = a;
+      const curA = Math.max(-130, Math.min(130, targetAngle + da));
+      targetAngle = curA;
+      setStep(((curA + 130) / 260) * maxSteps);
+    });
+    canvas.addEventListener("pointerup", () => { dragging = false; targetAngle = (stepIdx / maxSteps) * 260 - 130; });
+    addEventListener("wheel", e => { setStep(stepIdx + (e.deltaY > 0 ? -1 : 1)); }, { passive: true });
+    addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") setStep(stepIdx + 1);
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") setStep(stepIdx - 1);
+    });
+
+    document.querySelectorAll("#modes .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#modes .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      mode = +b.dataset.m;
+      document.getElementById("modeLbl").textContent = b.textContent;
+      document.getElementById("valLbl").textContent = readout();
+      flash = 1.0; playClick(true);
+    });
+    document.getElementById("soundBtn").onclick = e => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "Sound: On" : "Sound: Off";
+    };
+    document.getElementById("resetBtn").onclick = () => { setStep(0); };
+
+    mountLabColors({
+      primary: accent, secondary: accent2,
+      onChange(a, b) { accent = a; accent2 = b; }
+    });
+
+    let last = performance.now();
+    (function draw(now) {
+      const dt = Math.min(0.05, (now - last) * 0.001); last = now;
+      angle += (targetAngle - angle) * 0.22;
+      flash *= 0.88;
+
+      const cx = W * 0.5, cy = H * 0.5;
+      const activeCol = mode === 3 ? `hsl(${Math.round((stepIdx / maxSteps) * 360)}, 72%, 62%)` : accent;
+      const [ar, ag, ab] = mode === 3 ? [212, 162, 106] : hexToRgb(accent);
+
+      ctx.fillStyle = "#121213"; ctx.fillRect(0, 0, W, H);
+
+      // Ambient mode glow
+      const glow = ctx.createRadialGradient(cx, cy, 80, cx, cy, 420);
+      glow.addColorStop(0, mode === 3
+        ? `hsla(${Math.round((stepIdx / maxSteps) * 360)}, 72%, 56%, 0.16)`
+        : `rgba(${ar},${ag},${ab},${(0.09 + flash * 0.07).toFixed(3)})`);
+      glow.addColorStop(1, "rgba(18,18,19,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+      // Subtle background mode visualization
+      if (mode === 0) {
+        // Animated camera iris blades around the dial!
+        const openR = 148 + (1 - stepIdx / maxSteps) * 84;
+        ctx.save(); ctx.translate(cx, cy);
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.rotate((i / 8) * Math.PI * 2 + (angle * 0.008));
+          ctx.strokeStyle = "rgba(255,255,255,0.065)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(openR, -110); ctx.lineTo(openR + 120, 90); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      } else if (mode === 1) {
+        // Tactile gain VU bars radiating below & flanking
+        const bars = 24;
+        for (let i = 0; i < bars; i++) {
+          const bx = cx - (bars - 1) * 14 + i * 28;
+          const bh = 8 + Math.sin(now * 0.006 + i * 0.5) * 6 + (i <= stepIdx ? (6 + i * 1.6) : 0);
+          ctx.fillStyle = i <= stepIdx ? activeCol : "rgba(255,255,255,0.08)";
+          ctx.beginPath(); ctx.roundRect(bx - 3, cy + 206 - bh * 0.5, 6, bh, 3); ctx.fill();
+        }
+      } else if (mode === 2) {
+        bpmT += dt * ((60 + stepIdx * 5) / 60);
+        const pulse = Math.pow(Math.max(0, 1 - (bpmT % 1) * 2.2), 2);
+        ctx.strokeStyle = activeCol;
+        ctx.globalAlpha = pulse * 0.55;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 188 + (1 - pulse) * 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Precision recessed ring LED ticks (25 detents)
+      for (let i = 0; i <= maxSteps; i++) {
+        const deg = (i / maxSteps) * 260 - 130 - 90;
+        const rad = deg * Math.PI / 180;
+        const on = i <= stepIdx;
+        const r1 = 152, r2 = i % 6 === 0 ? 168 : 162;
+        ctx.strokeStyle = on ? activeCol : "rgba(255,255,255,0.16)";
+        ctx.lineWidth = on ? (i === stepIdx ? 3.2 : 2.2) : 1.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+        ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+        ctx.stroke();
+      }
+
+      // Soft cast drop shadow under machined knob
+      const sh = ctx.createRadialGradient(cx, cy + 16, 40, cx, cy + 18, 152);
+      sh.addColorStop(0, "rgba(0,0,0,0.72)");
+      sh.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy + 16, 152, 0, Math.PI * 2); ctx.fill();
+
+      // Outer anodized bezel ring
+      const bez = ctx.createLinearGradient(cx - 128, cy - 128, cx + 128, cy + 128);
+      bez.addColorStop(0, "#3a3a3f"); bez.addColorStop(0.5, "#1d1d20"); bez.addColorStop(1, "#0c0c0e");
+      ctx.fillStyle = bez;
+      ctx.beginPath(); ctx.arc(cx, cy, 134, 0, Math.PI * 2); ctx.fill();
+
+      // Knurled grip teeth spinning with angle!
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle * Math.PI / 180);
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(255,255,255,0.13)" : "rgba(0,0,0,0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 116, Math.sin(a) * 116);
+        ctx.lineTo(Math.cos(a) * 130, Math.sin(a) * 130);
+        ctx.stroke();
+      }
+
+      // Top brushed metal disc
+      const topG = ctx.createRadialGradient(-28, -32, 8, 0, 0, 114);
+      topG.addColorStop(0, "#39393e"); topG.addColorStop(0.55, "#222225"); topG.addColorStop(1, "#161618");
+      ctx.fillStyle = topG;
+      ctx.beginPath(); ctx.arc(0, 0, 113, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 112.5, 0, Math.PI * 2); ctx.stroke();
+
+      // Recessed glowing indicator notch
+      ctx.fillStyle = activeCol;
+      ctx.shadowColor = activeCol; ctx.shadowBlur = 10 + flash * 8;
+      ctx.beginPath(); ctx.roundRect(-3.5, -104, 7, 26, 3.5); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      // Crisp centered readout
+      ctx.fillStyle = "#f4f3ef";
+      ctx.font = '600 32px "Plus Jakarta Sans",sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(readout(), cx, cy + 4);
+      ctx.fillStyle = "rgba(244,243,239,0.45)";
+      ctx.font = '500 12px "Plus Jakarta Sans",sans-serif';
+      ctx.fillText(document.getElementById("modeLbl").textContent, cx, cy + 34);
+
+      requestAnimationFrame(draw);
+    })(last);
+  </script>
+</body>
+</html>

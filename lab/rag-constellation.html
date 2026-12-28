@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RAG Architecture — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html" class="active">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 02 — Genta AI System Map</span>
+    <h1 id="nodeTitle">RAG Architecture</h1>
+    <p id="nodeInfo">Click any box in the pipeline to inspect its exact role, or route a query to watch packets flow privately through local or BYOK models.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Mode</span><b id="modeLbl">Local First</b></div>
+      <div class="chip-row" id="modes">
+        <button class="chip active" data-m="local">Local First</button>
+        <button class="chip" data-m="hybrid">BYOK API</button>
+        <button class="chip" data-m="fast">Edge Fast</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Latency</span><b id="latStat">184 ms</b></div>
+      <div class="ctrl-head"><span>Data Leaving Box</span><b id="leakStat">0 bytes</b></div>
+    </div>
+    <button type="button" class="action-btn" id="fireBtn">Route Query</button>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    let W, H, mode = "local", acc = "#d4a26a", sec = "#f4f3ef", selected = "router";
+
+    const NODES = [
+      { id:"query", label:"Query", sub:"User prompt", x:0.14, y:0.48, info:"Natural-language task enters locally with prompt sanitization." },
+      { id:"router", label:"Genta Router", sub:"Intent & cost", x:0.32, y:0.48, info:"Scores complexity & privacy sensitivity before choosing model tier." },
+      { id:"vault", label:"Vector Vault", sub:"Top-K RAG", x:0.52, y:0.68, info:"Retrieves local document chunks so private files stay on-device." },
+      { id:"local", label:"Local LLM", sub:"Private GPU", x:0.52, y:0.28, info:"Handles sensitive workflows at zero cloud egress (184ms)." },
+      { id:"byok", label:"BYOK API", sub:"Encrypted key", x:0.70, y:0.48, info:"Routes heavy reasoning to user-owned API keys without middleman logging." },
+      { id:"roi", label:"ROI Mirror", sub:"Savings & audit", x:0.86, y:0.48, info:"Measures time saved, token spend, and policy compliance per request." }
+    ];
+    const EDGES = [["query","router"],["router","local"],["router","vault"],["vault","byok"],["vault","local"],["local","roi"],["byok","roi"]];
+    let packets = [];
+
+    function resize() { W = c.width = innerWidth; H = c.height = innerHeight; }
+    addEventListener("resize", resize); resize();
+    const byId = id => NODES.find(n => n.id === id);
+
+    function fire() {
+      const mid = mode === "local" ? ["query","router","vault","local","roi"]
+                : mode === "hybrid" ? ["query","router","vault","byok","roi"]
+                : ["query","router","local","roi"];
+      for (let i = 0; i < 3; i++) packets.push({ path: mid, seg: 0, p: -i*0.24, spd: mode === "fast" ? 0.032 : 0.02 });
+      document.getElementById("latStat").textContent = mode === "fast" ? "92 ms" : mode === "local" ? "184 ms" : "248 ms";
+      document.getElementById("leakStat").textContent = mode === "hybrid" ? "BYOK TLS" : "0 bytes";
+    }
+    document.getElementById("fireBtn").onclick = fire;
+    document.querySelectorAll("#modes .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#modes .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); mode = b.dataset.m; document.getElementById("modeLbl").textContent = b.textContent; fire();
+    });
+    c.addEventListener("click", e => {
+      const hit = NODES.find(n => Math.abs(e.clientX - n.x*W) < 76 && Math.abs(e.clientY - n.y*H) < 36);
+      if (hit) {
+        selected = hit.id;
+        document.getElementById("nodeTitle").textContent = hit.label;
+        document.getElementById("nodeInfo").textContent = hit.info;
+      } else { fire(); }
+    });
+
+    function draw() {
+      ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, W, H);
+
+      // Subtle architectural dot matrix backdrop
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      for (let y = 32; y < H; y += 36) for (let x = 32; x < W; x += 36) ctx.fillRect(x, y, 1.5, 1.5);
+
+      // Clean Bezier tracks
+      EDGES.forEach(([a, b]) => {
+        const na = byId(a), nb = byId(b);
+        const x1 = na.x*W, y1 = na.y*H, x2 = nb.x*W, y2 = nb.y*H;
+        const mx = (x1 + x2) / 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(mx, y1, mx, y2, x2, y2); ctx.stroke();
+      });
+
+      // Moving packets
+      packets = packets.filter(pk => {
+        pk.p += pk.spd;
+        if (pk.p < 0) return true;
+        if (pk.p >= 1) { pk.p = 0; pk.seg++; if (pk.seg >= pk.path.length - 1) return false; }
+        const na = byId(pk.path[pk.seg]), nb = byId(pk.path[pk.seg + 1]);
+        const x1 = na.x*W, y1 = na.y*H, x2 = nb.x*W, y2 = nb.y*H, u = pk.p, mx = (x1+x2)/2;
+        const t = 1 - u;
+        const px = t*t*t*x1 + 3*t*t*u*mx + 3*t*u*u*mx + u*u*u*x2;
+        const py = t*t*t*y1 + 3*t*t*u*y1 + 3*t*u*u*y2 + u*u*u*y2;
+        ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+        return true;
+      });
+
+      // Crisp architectural cards
+      NODES.forEach(n => {
+        const nx = n.x*W, ny = n.y*H, bw = 138, bh = 62, active = selected === n.id;
+        ctx.fillStyle = active ? "#222222" : "#1a1a1a";
+        ctx.strokeStyle = active ? acc : "rgba(255,255,255,0.14)";
+        ctx.lineWidth = active ? 1.8 : 1;
+        ctx.beginPath(); ctx.roundRect(nx - bw/2, ny - bh/2, bw, bh, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = active ? acc : sec;
+        ctx.font = '600 13.5px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = "center";
+        ctx.fillText(n.label, nx, ny - 4);
+        ctx.fillStyle = "#8c8b86";
+        ctx.font = '400 11.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(n.sub, nx, ny + 15);
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    mountLabColors({ primary: acc, secondary: sec, onChange(a, b) { acc = a; sec = b; } });
+    fire(); setInterval(fire, 3200); draw();
+  </script>
+</body>
+</html>

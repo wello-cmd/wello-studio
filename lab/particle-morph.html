@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Volumetric Morph 3D — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html" class="active">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 11 — 3D Particle Physics</span>
+    <h1>Volumetric Morph</h1>
+    <p>2,000 spring-simulated 3D particles morphing cleanly between mathematical sculptures. Drag to orbit, move to scatter, and recolor live.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Sculpture</span><b id="shName">Torus Knot</b></div>
+      <div class="chip-row" id="shapes">
+        <button class="chip active" data-s="torus">Torus Knot</button>
+        <button class="chip" data-s="helix">Helix</button>
+        <button class="chip" data-s="sphere">Sphere</button>
+        <button class="chip" data-s="pyramid">Pyramid</button>
+        <button class="chip" data-s="wave">Wave</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Point Size</span><b id="szVal">2.2px</b></div>
+      <input type="range" id="szR" min="1.0" max="4.5" step="0.1" value="2.2" />
+    </div>
+    <button type="button" class="action-btn" id="burstBtn">Scatter Burst</button>
+  </aside>
+
+  <script src="color-engine.js"></script>
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const N = 2000;
+    let W, H, col1 = "#d4a26a", col2 = "#f3f2ee", ptSz = 2.2;
+    let rx = 0.35, ry = 0, dragging = false, lx = 0, ly = 0, mx = -999, my = -999, t = 0;
+
+    function resize() { W = c.width = innerWidth; H = c.height = innerHeight; }
+    addEventListener("resize", resize); resize();
+
+    const pts = Array.from({ length: N }, (_, i) => ({
+      x: (Math.random() - 0.5) * 400, y: (Math.random() - 0.5) * 400, z: (Math.random() - 0.5) * 400,
+      tx: 0, ty: 0, tz: 0, vx: 0, vy: 0, vz: 0, ratio: i / N
+    }));
+
+    function setShape(kind) {
+      for (let i = 0; i < N; i++) {
+        const u = (i / N) * Math.PI * 2;
+        const f = i / N;
+        let x = 0, y = 0, z = 0;
+        if (kind === "torus") {
+          const p = 2, q = 3, s = u * 1.0, r = 135 + 48 * Math.cos(q * s);
+          x = r * Math.cos(p * s) + (Math.random() - 0.5) * 14;
+          y = r * Math.sin(p * s) + (Math.random() - 0.5) * 14;
+          z = 75 * Math.sin(q * s) + (Math.random() - 0.5) * 14;
+        } else if (kind === "helix") {
+          const strand = i % 2 === 0 ? 0 : Math.PI;
+          const a = f * Math.PI * 10 + strand;
+          const r = 115;
+          x = Math.cos(a) * r; y = (f - 0.5) * 340; z = Math.sin(a) * r;
+          if (i % 10 === 0) { x *= Math.random(); z *= Math.random(); }
+        } else if (kind === "sphere") {
+          const phi = Math.acos(1 - 2 * f);
+          const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+          const r = 185;
+          x = r * Math.sin(phi) * Math.cos(theta);
+          y = r * Math.sin(phi) * Math.sin(theta);
+          z = r * Math.cos(phi);
+        } else if (kind === "pyramid") {
+          const level = Math.sqrt(f);
+          const side = i % 4;
+          const edge = (Math.random() - 0.5) * 2 * level * 195;
+          const y0 = (level - 0.5) * 280;
+          if (side === 0) { x = edge; z = level * 195; }
+          else if (side === 1) { x = level * 195; z = edge; }
+          else if (side === 2) { x = edge; z = -level * 195; }
+          else { x = -level * 195; z = edge; }
+          y = y0;
+        } else {
+          const side = Math.sqrt(N);
+          const gx = ((i % side) / side - 0.5) * 420;
+          const gz = (Math.floor(i / side) / side - 0.5) * 420;
+          x = gx; z = gz;
+          y = Math.sin(gx * 0.022) * 52 + Math.cos(gz * 0.022) * 52;
+        }
+        pts[i].tx = x; pts[i].ty = y; pts[i].tz = z;
+      }
+    }
+    setShape("torus");
+
+    document.querySelectorAll("#shapes .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#shapes .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById("shName").textContent = b.textContent;
+      setShape(b.dataset.s);
+    });
+    document.getElementById("szR").oninput = e => { ptSz = +e.target.value; document.getElementById("szVal").textContent = ptSz.toFixed(1) + "px"; };
+    document.getElementById("burstBtn").onclick = () => {
+      pts.forEach(p => { p.vx += (Math.random() - 0.5) * 32; p.vy += (Math.random() - 0.5) * 32; p.vz += (Math.random() - 0.5) * 32; });
+    };
+
+    c.addEventListener("pointerdown", e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    addEventListener("pointerup", () => dragging = false);
+    addEventListener("pointermove", e => {
+      mx = e.clientX; my = e.clientY;
+      if (dragging) { ry += (e.clientX - lx) * 0.008; rx += (e.clientY - ly) * 0.008; lx = e.clientX; ly = e.clientY; }
+    }, { passive: true });
+
+    let rgb1 = hexToRgb(col1), rgb2 = hexToRgb(col2);
+    mountLabColors({
+      primary: col1, secondary: col2,
+      onChange(p, s) { col1 = p; col2 = s; rgb1 = hexToRgb(p); rgb2 = hexToRgb(s); }
+    });
+
+    (function loop() {
+      t += 0.008;
+      if (!dragging) ry += 0.0045;
+      ctx.fillStyle = "rgba(20,20,20,0.34)";
+      ctx.fillRect(0, 0, W, H);
+      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      const fov = 680;
+      const proj = [];
+      for (let i = 0; i < N; i++) {
+        const p = pts[i];
+        p.vx = (p.vx + (p.tx - p.x) * 0.045) * 0.84;
+        p.vy = (p.vy + (p.ty - p.y) * 0.045) * 0.84;
+        p.vz = (p.vz + (p.tz - p.z) * 0.045) * 0.84;
+        p.x += p.vx; p.y += p.vy; p.z += p.vz;
+        const x1 = p.x * cy - p.z * sy, z1 = p.x * sy + p.z * cy;
+        const y1 = p.y * cx - z1 * sx, z2 = p.y * sx + z1 * cx;
+        const k = fov / (fov + z2 + 320);
+        let px = W / 2 + x1 * k, py = H / 2 + y1 * k;
+        const d = Math.hypot(px - mx, py - my);
+        if (d < 110 && d > 1) {
+          const push = (110 - d) / 110 * 24;
+          px += (px - mx) / d * push; py += (py - my) / d * push;
+        }
+        proj.push({ px, py, z2, k, r: p.ratio });
+      }
+      proj.sort((a, b) => b.z2 - a.z2);
+      for (let i = 0; i < proj.length; i++) {
+        const q = proj[i];
+        const m = q.r;
+        const r = Math.round(rgb1[0] * (1 - m) + rgb2[0] * m);
+        const g = Math.round(rgb1[1] * (1 - m) + rgb2[1] * m);
+        const b = Math.round(rgb1[2] * (1 - m) + rgb2[2] * m);
+        ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(1, 0.25 + q.k * 0.72)})`;
+        const s = ptSz * q.k;
+        ctx.fillRect(q.px, q.py, s, s);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

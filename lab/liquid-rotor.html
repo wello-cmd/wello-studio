@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Liquid Rotor — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html" class="active">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Iridescent WebGL Turbine</span>
+    <h1>Liquid Rotor</h1>
+    <p>Flick the molten turbine to spin it fast, adjust blade viscosity, or switch between Scuderia Red, Oil Slick, Chrome, and Gold finishes.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Finish</span><b id="finLbl">Rosso Corsa</b></div>
+      <div class="chip-row" id="fins">
+        <button class="chip active" data-f="0">Rosso</button>
+        <button class="chip" data-f="1">Oil Slick</button>
+        <button class="chip" data-f="2">Chrome</button>
+        <button class="chip" data-f="3">Gold</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Liquid</span><b id="liqV">62%</b></div>
+      <input type="range" id="liqR" min="0" max="1" step="0.02" value="0.62" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Blades</span><b id="bldV">6</b></div>
+      <input type="range" id="bldR" min="3" max="9" step="1" value="6" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn" id="flickBtn" style="flex:1">Flick Rotor</button>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl", { antialias: true });
+    const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.0,1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 u_res, u_m;
+      uniform float u_ang, u_liq, u_blades, u_fin, u_spd;
+      uniform vec3 u_c1, u_c2;
+
+      vec3 palette(float t){
+        return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+        vec2 mu = (u_m - 0.5 * u_res) / min(u_res.x, u_res.y);
+        uv -= mu * 0.04;
+
+        float r = length(uv);
+        float a = atan(uv.y, uv.x);
+        float bgGlow = exp(-r * 2.5) * 0.14;
+        vec3 col = vec3(0.052, 0.052, 0.056) + mix(u_c1, u_c2, 0.3) * bgGlow;
+
+        // Crisp sculpted liquid turbine — zero blurry edges, fits clear of top nav
+        float twist = u_liq * 2.1 * exp(-r * 1.9) + u_spd * 0.06 * r;
+        float theta = a - u_ang - twist;
+        float wave = cos(theta * u_blades);
+        float outerR = 0.28 + 0.042 * wave * (1.0 + u_liq * 0.32);
+        float bladeMask = smoothstep(0.008, -0.006, r - outerR);
+        float lobe = smoothstep(-0.28, 0.72, wave);
+        float hub = smoothstep(0.088, 0.080, r);
+
+        // Faux 3D glossy normal from radial + blade ridge derivatives
+        float ridge = sin(theta * u_blades);
+        vec3 n = normalize(vec3(
+          cos(a) * r * 1.9 + ridge * -sin(a) * (0.95 + u_liq * 0.65),
+          sin(a) * r * 1.9 + ridge *  cos(a) * (0.95 + u_liq * 0.65),
+          sqrt(max(0.08, 1.0 - r * r * 3.0))
+        ));
+        vec3 v = vec3(0.0, 0.0, 1.0);
+        vec3 l1 = normalize(vec3(-0.55, 0.7, 0.75));
+        vec3 l2 = normalize(vec3(0.75, -0.35, 0.55));
+        float sp1 = pow(max(dot(n, normalize(l1 + v)), 0.0), 58.0);
+        float sp2 = pow(max(dot(n, normalize(l2 + v)), 0.0), 22.0);
+        float fres = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+
+        vec3 matCol = u_c1;
+        if (u_fin > 0.5 && u_fin < 1.5) {
+          matCol = palette(theta * 0.4 + r * 2.4 + fres * 0.9);
+        } else if (u_fin >= 1.5 && u_fin < 2.5) {
+          matCol = mix(vec3(0.20, 0.21, 0.24), vec3(0.94, 0.96, 1.0), pow(0.5 + 0.5 * n.y, 1.4));
+        } else if (u_fin >= 2.5) {
+          matCol = mix(vec3(0.32, 0.22, 0.09), vec3(0.98, 0.80, 0.46), pow(0.5 + 0.5 * n.y, 1.2));
+        } else {
+          matCol = mix(u_c1 * 0.30, u_c1 * 1.18, lobe * 0.75 + 0.25);
+        }
+
+        float metal = 0.24 + 0.76 * max(dot(n, l1), 0.0);
+        vec3 rotorCol = matCol * metal + vec3(1.0, 0.98, 0.95) * (sp1 * 1.05 + sp2 * 0.24) + mix(u_c2, vec3(1.0), 0.45) * fres * 0.5;
+        // Clean machined center cap (no spiral artifacts inside hub!)
+        vec3 hubN = normalize(vec3(uv * 3.8, 0.9));
+        float hubSp = pow(max(dot(hubN, normalize(l1 + v)), 0.0), 42.0);
+        vec3 hubCol = vec3(0.09, 0.09, 0.105) + vec3(1.0) * hubSp * 0.42;
+        float ring = smoothstep(0.008, 0.002, abs(r - 0.088));
+        rotorCol = mix(rotorCol, hubCol, hub) + vec3(1.0) * ring * 0.35;
+
+        col = mix(col, rotorCol, bladeMask);
+
+        col = col / (1.0 + col * 0.22);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    function sh(type, src){
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n);
+
+    const FINS = [
+      { name:"Rosso Corsa", c1:"#c82820", c2:"#e5e4df" },
+      { name:"Oil Slick",   c1:"#8e6bff", c2:"#38e8d6" },
+      { name:"Chrome",      c1:"#d8dde6", c2:"#ffffff" },
+      { name:"Gold",        c1:"#e5b25d", c2:"#fff0cc" }
+    ];
+    let fin = 0, c1 = hexToVec3(FINS[0].c1), c2 = hexToVec3(FINS[0].c2);
+    let ang = 0, vel = 1.2, liq = 0.62, blades = 6;
+    let mx = innerWidth * 0.5, my = innerHeight * 0.5;
+
+    function resize(){
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { mx = e.clientX; my = innerHeight - e.clientY; }, { passive: true });
+    canvas.addEventListener("click", () => { vel += 7.5; });
+    document.getElementById("flickBtn").onclick = () => { vel += 10.0; };
+    document.getElementById("liqR").oninput = e => { liq = +e.target.value; document.getElementById("liqV").textContent = Math.round(liq * 100) + "%"; };
+    document.getElementById("bldR").oninput = e => { blades = +e.target.value; document.getElementById("bldV").textContent = blades; };
+
+    document.querySelectorAll("#fins .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#fins .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      fin = +b.dataset.f;
+      const f = FINS[fin];
+      document.getElementById("finLbl").textContent = f.name;
+      c1 = hexToVec3(f.c1); c2 = hexToVec3(f.c2);
+      const hx = document.getElementById("labColorHex"); if (hx) hx.textContent = f.c1.toUpperCase();
+      document.documentElement.style.setProperty("--accent", f.c1);
+    });
+
+    mountLabColors({
+      primary: FINS[0].c1, secondary: FINS[0].c2,
+      swatches: ["#ff2800", "#d4a26a", "#2dd4bf", "#a78bfa", "#3b82f6", "#f5f4f0", "#f59e0b"],
+      onChange(a, b) { c1 = hexToVec3(a); c2 = hexToVec3(b); fin = 0; document.getElementById("finLbl").textContent = "Custom"; }
+    });
+
+    let last = performance.now();
+    (function draw(now){
+      const dt = Math.min(0.05, (now - last) * 0.001); last = now;
+      vel += (0.85 - vel) * 0.018; // graceful coast back to idle hum
+      ang += vel * dt;
+      const dpr = canvas.width / innerWidth;
+      gl.uniform2f(u("u_res"), canvas.width, canvas.height);
+      gl.uniform2f(u("u_m"), mx * dpr, my * dpr);
+      gl.uniform1f(u("u_ang"), ang);
+      gl.uniform1f(u("u_liq"), liq);
+      gl.uniform1f(u("u_blades"), blades);
+      gl.uniform1f(u("u_fin"), fin);
+      gl.uniform1f(u("u_spd"), Math.min(10, vel));
+      gl.uniform3fv(u("u_c1"), c1);
+      gl.uniform3fv(u("u_c2"), c2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(draw);
+    })(last);
+  </script>
+</body>
+</html>

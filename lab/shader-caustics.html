@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Crystal Caustics — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html" class="active">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 12 — WebGL Optical Refraction</span>
+    <h1>Crystal Caustics</h1>
+    <p>Real-time refracted light caustics with chromatic dispersion and cursor lens ripples. Pick any primary &amp; secondary hue below.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Focus</span><b id="focV">1.8</b></div>
+      <input type="range" id="foc" min="0.8" max="3.2" step="0.05" value="1.8" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Dispersion</span><b id="disV">0.03</b></div>
+      <input type="range" id="dis" min="0" max="0.09" step="0.005" value="0.03" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Flow Speed</span><b id="spV">0.9</b></div>
+      <input type="range" id="spd" min="0.1" max="2.5" step="0.1" value="0.9" />
+    </div>
+  </aside>
+
+  <script src="color-engine.js"></script>
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl");
+    const vs = `attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 u_res, u_m;
+      uniform float u_t, u_foc, u_dis;
+      uniform vec3 u_c1, u_c2;
+      float caustic(vec2 p, float t){
+        vec2 i = p;
+        float c = 0.0;
+        for(int n=0;n<4;n++){
+          float ft = t * (0.55 + float(n) * 0.16);
+          i = p + vec2(cos(ft - i.x) + sin(ft + i.y), sin(ft - i.y) + cos(ft + i.x));
+          float d = abs(sin(i.x + ft) + cos(i.y + ft));
+          c += pow(clamp(1.0 - d * 0.55, 0.0, 1.0), 3.0);
+        }
+        return clamp(pow(c / 3.2, u_foc * 0.68) * 1.45, 0.0, 1.6);
+      }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5*u_res) / min(u_res.x, u_res.y);
+        vec2 mu = (u_m - 0.5*u_res) / min(u_res.x, u_res.y);
+        float d = length(uv - mu);
+        vec2 ripple = normalize(uv - mu + 0.0001) * sin(d * 20.0 - u_t * 3.5) * exp(-d * 2.8) * 0.09;
+        vec2 p = (uv + ripple) * 3.2;
+        float cr = caustic(p + vec2(u_dis * 2.6, 0.0), u_t);
+        float cg = caustic(p, u_t);
+        float cb = caustic(p - vec2(u_dis * 2.6, 0.0), u_t);
+        vec3 base = vec3(0.055, 0.06, 0.075);
+        vec3 col = base + u_c1 * cg * 0.95 + u_c2 * vec3(cr * 0.85, cg * 0.65, cb * 0.95) * 0.62;
+        float vg = smoothstep(1.5, 0.1, length(uv));
+        gl_FragColor = vec4(col * (0.62 + 0.52 * vg), 1.0);
+      }
+    `;
+    function sh(t, s){ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); return x; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(prog, n);
+
+    let W, H, mx = innerWidth/2, my = innerHeight/2, foc = 1.8, dis = 0.03, spd = 0.9, simT = 0;
+    let c1 = hexToVec3("#d4a26a"), c2 = hexToVec3("#f3f2ee");
+    function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; gl.viewport(0,0,W,H); }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { mx=e.clientX; my=H-e.clientY; }, { passive: true });
+    document.getElementById("foc").oninput = e => { foc=+e.target.value; document.getElementById("focV").textContent=foc.toFixed(2); };
+    document.getElementById("dis").oninput = e => { dis=+e.target.value; document.getElementById("disV").textContent=dis.toFixed(3); };
+    document.getElementById("spd").oninput = e => { spd=+e.target.value; document.getElementById("spV").textContent=spd.toFixed(1); };
+    mountLabColors({ primary:"#d4a26a", secondary:"#f3f2ee", onChange(p,s){ c1=hexToVec3(p); c2=hexToVec3(s); } });
+
+    let last = performance.now();
+    (function draw(now){
+      simT += (now - last) * 0.001 * spd; last = now;
+      gl.uniform2f(u("u_res"), W, H);
+      gl.uniform2f(u("u_m"), mx, my);
+      gl.uniform1f(u("u_t"), simT);
+      gl.uniform1f(u("u_foc"), foc);
+      gl.uniform1f(u("u_dis"), dis);
+      gl.uniform3fv(u("u_c1"), c1);
+      gl.uniform3fv(u("u_c2"), c2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(draw);
+    })(last);
+  </script>
+</body>
+</html>

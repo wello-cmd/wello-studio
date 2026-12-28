@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Liquid Architecture — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <style>
+    .goo-svg { width: 100%; height: 100%; display: block; touch-action: none; }
+    .node-label { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; fill: #080a0f; pointer-events: none; user-select: none; text-anchor: middle; dominant-baseline: central; }
+    .node-sub { font-family: "JetBrains Mono", monospace; font-size: 9px; fill: rgba(238,242,247,0.75); pointer-events: none; user-select: none; text-anchor: middle; }
+    .goo-node { cursor: grab; }
+    .goo-node:active { cursor: grabbing; }
+  </style>
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html" class="active">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage">
+    <svg id="svg" class="goo-svg" viewBox="0 0 1280 760" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <filter id="goo" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur id="gooBlur" in="SourceGraphic" stdDeviation="16" result="blur" />
+          <feColorMatrix id="gooMat" in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo" />
+          <feBlend in="SourceGraphic" in2="goo" />
+        </filter>
+        <radialGradient id="bgGlow" cx="50%" cy="48%" r="55%">
+          <stop offset="0%" stop-color="#141c2c" />
+          <stop offset="100%" stop-color="#080a0f" />
+        </radialGradient>
+      </defs>
+      <rect width="1280" height="760" fill="url(#bgGlow)" />
+      <g id="gooLayer" filter="url(#goo)"></g>
+      <g id="labelLayer"></g>
+    </svg>
+  </div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 07 &bull; SVG Metaball Filter</span>
+    <h1>Liquid Architecture</h1>
+    <p>Drag any glowing system node close to another and watch molten SVG bridges snap, fuse, and stretch using live Gaussian alpha-thresholding.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>SYSTEM TOPOLOGY</span><b id="topoName">Genta AI</b></div>
+      <div class="chip-row" id="topos">
+        <button class="chip active" data-t="genta">Genta AI</button>
+        <button class="chip" data-t="mawareth">Mawareth</button>
+        <button class="chip" data-t="s2c">S2C Group</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>VISCOSITY (BLUR)</span><b id="viscVal">16px</b></div>
+      <input type="range" id="visc" min="6" max="28" step="1" value="16" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>TENSION (THRESHOLD)</span><b id="tenVal">24</b></div>
+      <input type="range" id="ten" min="12" max="42" step="1" value="24" />
+    </div>
+    <button type="button" class="action-btn" id="pulseBtn">Trigger Fluid Pulse</button>
+  </aside>
+
+  <script>
+    const svg = document.getElementById("svg");
+    const gooLayer = document.getElementById("gooLayer");
+    const labelLayer = document.getElementById("labelLayer");
+    const NS = "http://www.w3.org/2000/svg";
+
+    const TOPOS = {
+      genta: {
+        name: "Genta AI",
+        nodes: [
+          { id:"u", label:"USER", sub:"Prompt", x:250, y:360, r:44, c:"#2dd4bf" },
+          { id:"r", label:"ROUTER", sub:"Orchestrator", x:470, y:330, r:52, c:"#ff6b35" },
+          { id:"v", label:"RAG", sub:"Vector DB", x:635, y:500, r:46, c:"#e8c56b" },
+          { id:"m1", label:"LOCAL", sub:"Private LLM", x:720, y:240, r:48, c:"#a78bfa" },
+          { id:"m2", label:"BYOK", sub:"Cloud API", x:850, y:410, r:44, c:"#5ec4d4" },
+          { id:"roi", label:"ROI", sub:"Mirror Out", x:1030, y:310, r:46, c:"#ff6b35" }
+        ],
+        edges: [[0,1],[1,2],[1,3],[1,4],[2,4],[3,5],[4,5]]
+      },
+      mawareth: {
+        name: "Mawareth",
+        nodes: [
+          { id:"f", label:"HEIRS", sub:"Case Input", x:280, y:370, r:46, c:"#2dd4bf" },
+          { id:"l", label:"RULES", sub:"Law Engine", x:520, y:340, r:54, c:"#e8c56b" },
+          { id:"w", label:"AUDIT", sub:"Workflow", x:720, y:230, r:44, c:"#a78bfa" },
+          { id:"p", label:"ESCROW", sub:"2.5% Dual Fee", x:750, y:475, r:48, c:"#ff6b35" },
+          { id:"b", label:"B2B", sub:"Lawyers SaaS", x:990, y:350, r:48, c:"#5ec4d4" }
+        ],
+        edges: [[0,1],[1,2],[1,3],[2,4],[3,4]]
+      },
+      s2c: {
+        name: "S2C Group",
+        nodes: [
+          { id:"h", label:"S2C", sub:"s2cfood.com", x:640, y:355, r:58, c:"#5ec4d4" },
+          { id:"k", label:"KIDDO", sub:"kiddo-kid.com", x:390, y:260, r:48, c:"#e8c56b" },
+          { id:"n", label:"NOUNA", sub:"Brand", x:420, y:485, r:42, c:"#ff6b35" },
+          { id:"u", label:"4U", sub:"Brand", x:880, y:275, r:42, c:"#a78bfa" },
+          { id:"s", label:"SEO", sub:"JSON-LD EN/AR", x:890, y:475, r:44, c:"#2dd4bf" }
+        ],
+        edges: [[0,1],[0,2],[0,3],[0,4],[1,4]]
+      }
+    };
+
+    let nodes = [], edges = [], dragIdx = -1, t = 0, pulseBoost = 0;
+
+    function mk(tag, attrs, parent) {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      parent && parent.appendChild(el);
+      return el;
+    }
+
+    function loadTopo(key) {
+      const tp = TOPOS[key];
+      document.getElementById("topoName").textContent = tp.name;
+      nodes = tp.nodes.map(n => ({ ...n, bx: n.x, by: n.y, vx: 0, vy: 0, phase: Math.random()*6.28 }));
+      edges = tp.edges;
+      renderDOM();
+    }
+
+    let edgeEls = [], nodeCircles = [], labelGroups = [];
+    function renderDOM() {
+      gooLayer.innerHTML = ""; labelLayer.innerHTML = "";
+      edgeEls = edges.map(([a, b]) => mk("line", { stroke: nodes[a].c, "stroke-width": 20, "stroke-linecap": "round", opacity: 0.72 }, gooLayer));
+      nodeCircles = nodes.map((n, i) => {
+        const c = mk("circle", { cx: n.x, cy: n.y, r: n.r, fill: n.c, class: "goo-node" }, gooLayer);
+        c.addEventListener("pointerdown", e => { dragIdx = i; c.setPointerCapture(e.pointerId); });
+        return c;
+      });
+      labelGroups = nodes.map((n, i) => {
+        const g = mk("g", { transform: `translate(${n.x},${n.y})` }, labelLayer);
+        const t1 = mk("text", { class: "node-label" }, g); t1.textContent = n.label;
+        const t2 = mk("text", { class: "node-sub", y: n.r + 16 }, g); t2.textContent = n.sub;
+        return g;
+      });
+    }
+
+    function toSvgPt(e) {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    svg.addEventListener("pointermove", e => {
+      if (dragIdx < 0) return;
+      const p = toSvgPt(e);
+      nodes[dragIdx].x = Math.max(70, Math.min(1210, p.x));
+      nodes[dragIdx].y = Math.max(80, Math.min(680, p.y));
+      nodes[dragIdx].bx = nodes[dragIdx].x;
+      nodes[dragIdx].by = nodes[dragIdx].y;
+    });
+    addEventListener("pointerup", () => { dragIdx = -1; });
+
+    document.querySelectorAll("#topos .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#topos .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); loadTopo(b.dataset.t);
+    });
+    document.getElementById("visc").oninput = e => {
+      document.getElementById("gooBlur").setAttribute("stdDeviation", e.target.value);
+      document.getElementById("viscVal").textContent = e.target.value + "px";
+    };
+    document.getElementById("ten").oninput = e => {
+      const v = +e.target.value;
+      document.getElementById("gooMat").setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${v} ${-Math.round(v*0.42)}`);
+      document.getElementById("tenVal").textContent = v;
+    };
+    document.getElementById("pulseBtn").onclick = () => { pulseBoost = 1.0; };
+
+    loadTopo("genta");
+    mountLabColors({ primary: "#d4a26a", secondary: "#2dd4bf", onChange(a, b) { nodes.forEach((n, idx) => { n.c = idx % 2 === 0 ? a : b; nodeCircles[idx].setAttribute("fill", n.c); }); edgeEls.forEach((el, idx) => el.setAttribute("stroke", idx % 2 === 0 ? a : b)); } });
+    (function loop() {
+      t += 0.025;
+      pulseBoost *= 0.94;
+      nodes.forEach((n, i) => {
+        if (i !== dragIdx) {
+          n.x = n.bx + Math.sin(t + n.phase) * (8 + pulseBoost * 24);
+          n.y = n.by + Math.cos(t * 0.85 + n.phase) * (10 + pulseBoost * 18);
+        }
+        const rr = n.r + Math.sin(t * 1.8 + n.phase) * 2.5 + pulseBoost * 10;
+        nodeCircles[i].setAttribute("cx", n.x);
+        nodeCircles[i].setAttribute("cy", n.y);
+        nodeCircles[i].setAttribute("r", rr);
+        labelGroups[i].setAttribute("transform", `translate(${n.x},${n.y})`);
+      });
+      edges.forEach(([a, b], i) => {
+        const d = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y);
+        const w = Math.max(4, Math.min(28, 34 - d * 0.06)) + pulseBoost * 10;
+        edgeEls[i].setAttribute("x1", nodes[a].x); edgeEls[i].setAttribute("y1", nodes[a].y);
+        edgeEls[i].setAttribute("x2", nodes[b].x); edgeEls[i].setAttribute("y2", nodes[b].y);
+        edgeEls[i].setAttribute("stroke-width", w);
+      });
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Velocity Runner — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html" class="active">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 06 &bull; Game Dev Prototype</span>
+    <h1>Velocity Runner</h1>
+    <p>Move your mouse / finger or press A/D &amp; arrows. Catch golden sparks to build combos, dodge crimson blocks, beat your high score.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>SCORE</span><b id="sc">0</b></div>
+      <div class="ctrl-head"><span>BEST</span><b id="best">0</b></div>
+      <div class="ctrl-head"><span>COMBO</span><b id="combo">x1</b></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>SPEED</span></div>
+      <div class="chip-row" id="diffs">
+        <button class="chip" data-d="0.8">Chill</button>
+        <button class="chip active" data-d="1.15">Turbo</button>
+        <button class="chip" data-d="1.6">Insane</button>
+      </div>
+    </div>
+    <button class="action-btn" id="startBtn">Play / Restart</button>
+  </aside>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    let W, H, px = 0, py = 0, diff = 1.15, score = 0, best = 0, combo = 1, alive = true, t = 0;
+    try { best = +localStorage.getItem("mw_runner_best") || 0; } catch(e){}
+    document.getElementById("best").textContent = best;
+    let items = [], sparks = [], keys = {}, shipCol = "#d4a26a", sparkCol = "#f4f3ef";
+
+    function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; px = W/2; py = H - 110; }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { px = Math.max(40, Math.min(W-40, e.clientX)); }, { passive: true });
+    addEventListener("keydown", e => keys[e.key] = true);
+    addEventListener("keyup", e => keys[e.key] = false);
+
+    function reset(){ score = 0; combo = 1; alive = true; items = []; sparks = []; sync(); }
+    function sync(){
+      document.getElementById("sc").textContent = score;
+      document.getElementById("combo").textContent = "x" + combo;
+      if (score > best) { best = score; document.getElementById("best").textContent = best; try { localStorage.setItem("mw_runner_best", best); } catch(e){} }
+    }
+    document.getElementById("startBtn").onclick = reset;
+    document.querySelectorAll("#diffs .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#diffs .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); diff = +b.dataset.d;
+    });
+
+    function burst(x, y, col, n) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random()*Math.PI*2, s = 2 + Math.random()*5;
+        sparks.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, col });
+      }
+    }
+
+    setInterval(() => {
+      if (!alive) return;
+      const isBad = Math.random() < 0.34;
+      items.push({ x: 50 + Math.random()*(W-100), y: -24, bad: isBad, vy: (3.2 + Math.random()*2.5) * diff, sz: isBad ? 22 : 11 });
+    }, 340);
+
+    function draw() {
+      t += 0.02;
+      if (keys.ArrowLeft || keys.a) px = Math.max(40, px - 9);
+      if (keys.ArrowRight || keys.d) px = Math.min(W-40, px + 9);
+
+      ctx.fillStyle = "rgba(20,20,20,0.36)"; ctx.fillRect(0, 0, W, H);
+      // Perspective floor grid
+      const [sr, sg, sb] = hexToRgb(shipCol);
+      ctx.strokeStyle = `rgba(${sr},${sg},${sb},0.18)`;
+      const horizon = H * 0.34;
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath(); ctx.moveTo(W/2 + i*35, horizon); ctx.lineTo(W/2 + i*200, H); ctx.stroke();
+      }
+      for (let y = 0; y < 8; y++) {
+        const fy = horizon + ((y/8 + (t*0.25*diff)%1/8)) * (H - horizon);
+        ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
+      }
+
+      // Items
+      items = items.filter(it => {
+        if (alive) it.y += it.vy;
+        if (it.bad) {
+          ctx.fillStyle = "#ff4d4d"; ctx.shadowColor = "#ff4d4d"; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.roundRect(it.x - it.sz, it.y - it.sz*0.5, it.sz*2, it.sz, 5); ctx.fill();
+        } else {
+          ctx.fillStyle = sparkCol; ctx.shadowColor = sparkCol; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.arc(it.x, it.y, it.sz, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        if (alive && Math.abs(it.x - px) < (it.bad ? 46 : 48) && Math.abs(it.y - py) < 22) {
+          if (it.bad) {
+            alive = false; burst(px, py, "#ff4d4d", 28);
+          } else {
+            score += 10 * combo; combo = Math.min(8, combo + 1);
+            burst(it.x, it.y, sparkCol, 14); sync();
+          }
+          return false;
+        }
+        return it.y < H + 40;
+      });
+
+      // Particles
+      sparks = sparks.filter(s => {
+        s.x += s.vx; s.y += s.vy; s.life -= 0.03;
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillStyle = s.col; ctx.fillRect(s.x, s.y, 4, 4);
+        return s.life > 0;
+      });
+      ctx.globalAlpha = 1;
+
+      // Ship / paddle
+      if (alive) {
+        ctx.fillStyle = shipCol; ctx.shadowColor = shipCol; ctx.shadowBlur = 22;
+        ctx.beginPath(); ctx.roundRect(px - 42, py - 8, 84, 16, 8); ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = "#f4f3ef"; ctx.font = '700 36px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = "center";
+        ctx.fillText("RUN OVER — " + score + " PTS", W/2, H/2);
+        ctx.fillStyle = shipCol; ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText("Press Space or click Play / Restart", W/2, H/2 + 34);
+      }
+      requestAnimationFrame(draw);
+    }
+    addEventListener("keydown", e => { if (e.code === "Space" && !alive) reset(); });
+    mountLabColors({ primary: "#d4a26a", secondary: "#f4f3ef", onChange(a, b) { shipCol = a; sparkCol = b; } });
+    draw();
+  </script>
+</body>
+</html>

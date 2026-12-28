@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Element Monk — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <style>
+    html, body { background: #0a1222; overflow: hidden; }
+    .stage { position: fixed; inset: 0; }
+    #c3d { width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
+    #c3d:active { cursor: grabbing; }
+    .b-loader {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 600 12px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(245,244,240,0.82); pointer-events: none; z-index: 12; transition: opacity 0.35s ease;
+    }
+    .b-loader.hide { opacity: 0; }
+    .controls { gap: 9px; padding: 14px; width: min(328px, calc(100vw - 40px)); }
+    .controls .chip { padding: 4px 9.5px; font-size: 11px; }
+    body.clean-shot .lab-topbar, body.clean-shot .hud-title, body.clean-shot .controls { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies" id="labNav"></nav>
+  </header>
+
+  <div class="stage"><canvas id="c3d"></canvas></div>
+  <div class="b-loader" id="loader">Loading Element Monk&hellip;</div>
+
+  <div class="hud-title">
+    <span class="tag">Meshy 6 Lite &middot; Elemental 3D Study</span>
+    <h1>Element Monk</h1>
+    <p>Switch between flowing Water, flickering Fire, carved Earth, spiraling Air, or unified Flow State orbiting the rigged 3D monk.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Element</span><b id="eLbl">Flow State</b></div>
+      <div class="chip-row" id="eBtns">
+        <button class="chip active" data-e="flow">Flow</button>
+        <button class="chip" data-e="air">Air</button>
+        <button class="chip" data-e="water">Water</button>
+        <button class="chip" data-e="earth">Earth</button>
+        <button class="chip" data-e="fire">Fire</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Motion</span><b id="mLbl">Idle</b></div>
+      <div class="chip-row" id="mBtns">
+        <button type="button" class="chip active" data-a="Idle">Idle</button>
+        <button type="button" class="chip" data-a="Walk">Walk</button>
+        <button type="button" class="chip" data-a="Run">Run</button>
+        <button type="button" class="chip" data-a="Wave">Wave</button>
+        <button type="button" class="chip" data-a="Meditate">Meditate</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Face</span><b id="fLbl">Focused</b></div>
+      <div class="chip-row" id="fBtns">
+        <button type="button" class="chip" data-f="neutral">Neutral</button>
+        <button type="button" class="chip" data-f="smile">Smile</button>
+        <button type="button" class="chip" data-f="laugh">Laugh</button>
+        <button type="button" class="chip" data-f="wink">Wink</button>
+        <button type="button" class="chip" data-f="surprised">Surprised</button>
+        <button type="button" class="chip active" data-f="focused">Focused</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Orbit Speed</span><b id="spdLbl">1.0&times;</b></div>
+      <input type="range" id="spdRng" min="0.2" max="2.5" step="0.1" value="1.0" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="surgeBtn">Surge</button>
+      <button type="button" class="action-btn sec" id="spinBtn">Auto-Spin</button>
+      <button type="button" class="action-btn sec" id="rstBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script src="../assets/window-transition.js?v=m26"></script>
+  <script src="lab-nav.js?v=20261228n1"></script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import { rotateBoneWorld, findBone, attachFaceLife, _vX, _vY } from "../assets/char-life.js?v=6";
+
+    const canvas = document.getElementById("c3d");
+    if (location.search.includes("clean=1")) document.body.classList.add("clean-shot");
+    const loaderEl = document.getElementById("loader");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1222);
+    scene.fog = new THREE.FogExp2(0x0a1222, 0.058);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.56;
+
+    const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 45);
+    camera.position.set(0.32, 1.48, 4.95);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.set(0.14, 0.98, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 1.7;
+    controls.maxDistance = 9.0;
+    controls.maxPolarAngle = Math.PI * 0.56;
+    controls.update();
+
+    scene.add(new THREE.DirectionalLight(0xfff1dc, 1.75).translateX(3.2).translateY(5.2).translateZ(4.0));
+    const rim = new THREE.DirectionalLight(0x7dd3fc, 2.0);
+    rim.position.set(0, 3.6, -4.6); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xdff2ff, 0x201c28, 0.72));
+
+    // Dynamic glowing point lights for elemental realism
+    const arrowLight = new THREE.PointLight(0x7dd3fc, 1.4, 3.4);
+    arrowLight.position.set(0, 1.85, 0.35); scene.add(arrowLight);
+    const fireLight = new THREE.PointLight(0xff6b1a, 2.2, 6.0);
+    const waterLight = new THREE.PointLight(0x22c8ff, 1.8, 5.5);
+    const underLight = new THREE.PointLight(0xbbe8ff, 1.4, 4.2);
+    underLight.position.set(0, 0.18, 0); scene.add(fireLight, waterLight, underLight);
+
+    // ===== Procedural Canvas Textures (zero external images!) =====
+    function makeRockTex() {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#3a403a"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256, r = 3 + Math.random() * 18;
+        const v = 38 + Math.floor(Math.random() * 54);
+        g.fillStyle = `rgba(${v},${v + 4},${v - 2},0.34)`;
+        g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.55, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = "rgba(18,22,18,0.52)"; g.lineWidth = 1.6;
+      for (let i = 0; i < 16; i++) {
+        let px = Math.random() * 256, py = Math.random() * 256;
+        g.beginPath(); g.moveTo(px, py);
+        for (let s = 0; s < 5; s++) { px += (Math.random() - 0.5) * 44; py += (Math.random() - 0.5) * 28; g.lineTo(px, py); }
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeVeinTex() {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#000000"; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = "#f59e0b"; g.lineWidth = 2.4; g.shadowColor = "#fbbf24"; g.shadowBlur = 8;
+      for (let i = 0; i < 7; i++) {
+        let px = Math.random() * 256, py = Math.random() * 256;
+        g.beginPath(); g.moveTo(px, py);
+        for (let s = 0; s < 4; s++) { px += (Math.random() - 0.5) * 60; py += (Math.random() - 0.5) * 40; g.lineTo(px, py); }
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makePuffTex() {
+      const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      gr.addColorStop(0.0, "rgba(255,255,255,1)");
+      gr.addColorStop(0.28, "rgba(255,255,255,0.82)");
+      gr.addColorStop(0.62, "rgba(255,255,255,0.22)");
+      gr.addColorStop(1.0, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeFlowTex(c1, c2, streaks) {
+      const c = document.createElement("canvas"); c.width = 512; c.height = 128;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, 512, 128);
+      for (let i = 0; i < streaks; i++) {
+        const y = 14 + Math.random() * 100;
+        const h = 4 + Math.random() * 18;
+        const x = Math.random() * 512;
+        const w = 70 + Math.random() * 190;
+        const gr = g.createLinearGradient(x, y, x + w, y);
+        gr.addColorStop(0, "rgba(255,255,255,0)");
+        gr.addColorStop(0.35, c1);
+        gr.addColorStop(0.65, c2);
+        gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr;
+        g.beginPath(); g.ellipse(x + w * 0.5, y, w * 0.5, h, 0, 0, Math.PI * 2); g.fill();
+        if (x + w > 512) {
+          const gr2 = g.createLinearGradient(x - 512, y, x + w - 512, y);
+          gr2.addColorStop(0, "rgba(255,255,255,0)"); gr2.addColorStop(0.35, c1); gr2.addColorStop(0.65, c2); gr2.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = gr2;
+          g.beginPath(); g.ellipse(x - 512 + w * 0.5, y, w * 0.5, h, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const puffTex = makePuffTex();
+    const rockTex = makeRockTex();
+    const veinTex = makeVeinTex();
+
+    // Soft additive glowing particle material with per-vertex size/color/alpha
+    function makeElementPoints(count, isAdditive = true) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const siz = new Float32Array(count);
+      const alp = new Float32Array(count);
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      geo.setAttribute("aSize", new THREE.BufferAttribute(siz, 1));
+      geo.setAttribute("aAlpha", new THREE.BufferAttribute(alp, 1));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uTex: { value: puffTex }, uScale: { value: Math.min(devicePixelRatio || 1, 2) * 540.0 } },
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aAlpha;
+          varying vec3 vColor;
+          varying float vAlpha;
+          uniform float uScale;
+          void main() {
+            vColor = aColor; vAlpha = aAlpha;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = clamp(aSize * uScale / max(1.0, -mv.z), 3.0, 160.0);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          uniform sampler2D uTex;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            float m = texture2D(uTex, gl_PointCoord).a;
+            float a = m * vAlpha;
+            if (a < 0.015) discard;
+            gl_FragColor = vec4(vColor, a);
+          }`,
+        transparent: true,
+        depthWrite: false,
+        blending: isAdditive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      });
+      const pts = new THREE.Points(geo, mat);
+      pts.frustumCulled = false;
+      return { pts, pos, col, siz, alp };
+    }
+
+    // Dynamic tapered ribbon (smoothly narrows to 0 at both ends — zero stiff hula-hoops!)
+    function makeDynamicRibbon(segs, mat) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array((segs + 1) * 2 * 3);
+      const uvs = new Float32Array((segs + 1) * 2 * 2);
+      const idx = [];
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        uvs[i * 4 + 0] = u * 2.2; uvs[i * 4 + 1] = 0;
+        uvs[i * 4 + 2] = u * 2.2; uvs[i * 4 + 3] = 1;
+        if (i < segs) {
+          const a = i * 2;
+          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      return { mesh, geo, pos, segs };
+    }
+
+    function updateRibbon(rib, ptsFn, widthFn, sideVecFn) {
+      const { pos, geo, segs } = rib;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const taper = Math.sin(u * Math.PI);
+        const w = widthFn(u) * Math.pow(taper, 0.72);
+        const p = ptsFn(u);
+        const n = sideVecFn(u, p);
+        const b = i * 6;
+        pos[b]     = p[0] + n[0] * w; pos[b + 1] = p[1] + n[1] * w; pos[b + 2] = p[2] + n[2] * w;
+        pos[b + 3] = p[0] - n[0] * w; pos[b + 4] = p[1] - n[1] * w; pos[b + 5] = p[2] - n[2] * w;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.computeVertexNormals();
+    }
+
+    // ===== Tiered Carved Sanctuary Stone Plinth =====
+    const padGrp = new THREE.Group();
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x262d3d, map: rockTex, bumpMap: rockTex, bumpScale: 0.04, roughness: 0.84, metalness: 0.14 });
+    const plinthTop = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.24, 0.16, 48), stoneMat);
+    plinthTop.position.y = -0.09; padGrp.add(plinthTop);
+    const plinthBase = new THREE.Mesh(new THREE.CylinderGeometry(1.36, 1.54, 0.2, 48), stoneMat);
+    plinthBase.position.y = -0.25; padGrp.add(plinthBase);
+    const runeMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+    const runeRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 0.96, 64), runeMat);
+    runeRing.rotation.x = -Math.PI / 2; runeRing.position.y = -0.006; padGrp.add(runeRing);
+    scene.add(padGrp);
+
+    // ===== 1. WATER — Flowing Caustic Liquid Streams + Spray Droplets =====
+    const waterGroup = new THREE.Group();
+    const waterTex = makeFlowTex("rgba(34,200,255,0.9)", "rgba(210,248,255,0.95)", 24);
+    const waterFoamTex = makeFlowTex("rgba(186,242,255,0.95)", "rgba(255,255,255,0.92)", 18);
+    const waterRib1 = makeDynamicRibbon(72, new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.92,
+      map: waterTex, transparent: true, opacity: 0.90, roughness: 0.05, metalness: 0.16,
+      clearcoat: 1.0, clearcoatRoughness: 0.04, side: THREE.DoubleSide, depthWrite: false
+    }));
+    const waterRib2 = makeDynamicRibbon(64, new THREE.MeshBasicMaterial({
+      color: 0xbaf2ff, map: waterFoamTex, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    }));
+    const waterDrops = makeElementPoints(240, true);
+    const waterSeed = Array.from({ length: 240 }, (_, i) => ({
+      u: Math.random(), sp: 0.18 + Math.random() * 0.24,
+      ro: (Math.random() - 0.5) * 0.26, yo: (Math.random() - 0.5) * 0.28,
+      sz: 0.05 + Math.random() * 0.12, ph: Math.random() * 6.28, twin: i % 2
+    }));
+    waterGroup.add(waterRib1.mesh, waterRib2.mesh, waterDrops.pts);
+    scene.add(waterGroup);
+
+    // ===== 2. FIRE — Flickering Helical Flame Vortex + Embers + Ribbon =====
+    const fireGroup = new THREE.Group();
+    const fireTex = makeFlowTex("rgba(255,96,16,0.98)", "rgba(255,238,130,0.98)", 34);
+    const fireRib = makeDynamicRibbon(64, new THREE.MeshBasicMaterial({
+      color: 0xff7014, map: fireTex, transparent: true, opacity: 0.84,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    }));
+    const firePuffs = makeElementPoints(220, true);
+    const fireSeed = Array.from({ length: 220 }, () => ({
+      ph: Math.random(), sp: 0.45 + Math.random() * 0.45,
+      arm: Math.random() < 0.5 ? 0 : Math.PI,
+      rad: (Math.random() - 0.5) * 0.24,
+      sz: 0.28 + Math.random() * 0.44,
+      wob: Math.random() * 6.28
+    }));
+    const embers = makeElementPoints(120, true);
+    const emberSeed = Array.from({ length: 120 }, () => ({
+      a: Math.random() * 6.28, r: 1.15 + Math.random() * 0.65,
+      h: Math.random(), sp: 0.35 + Math.random() * 0.55,
+      sz: 0.045 + Math.random() * 0.085, ph: Math.random() * 6.28
+    }));
+    fireGroup.add(fireRib.mesh, firePuffs.pts, embers.pts);
+    scene.add(fireGroup);
+
+    // ===== 3. AIR — Layered Sweeping Wind Ribbons + Levitation Gusts =====
+    const airGroup = new THREE.Group();
+    const windTex = makeFlowTex("rgba(220,248,255,0.75)", "rgba(255,255,255,0.92)", 12);
+    const airRibs = [0, 1, 2, 3].map(() => makeDynamicRibbon(52, new THREE.MeshBasicMaterial({
+      color: 0xdcf4ff, map: windTex, transparent: true, opacity: 0.58,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    })));
+    const airMotes = makeElementPoints(140, true);
+    const airSeed = Array.from({ length: 140 }, () => ({
+      a: Math.random() * 6.28, r: 0.85 + Math.random() * 0.95,
+      y: Math.random() * 2.15, sp: 0.9 + Math.random() * 1.1,
+      sz: 0.045 + Math.random() * 0.09, ph: Math.random() * 6.28
+    }));
+    airRibs.forEach(r => airGroup.add(r.mesh));
+    airGroup.add(airMotes.pts);
+    scene.add(airGroup);
+
+    // ===== 4. EARTH — Sculpted Displaced Basalt Boulders + Amber Veins =====
+    const earthGroup = new THREE.Group();
+    function makeBoulder(radius, seed) {
+      const geo = new THREE.IcosahedronGeometry(radius, 3);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const n1 = Math.sin(x * 8.5 + seed) * Math.cos(y * 7.2 - seed * 0.7) * Math.sin(z * 9.1 + seed * 1.3);
+        const n2 = Math.cos(x * 16.0 - z * 14.0 + seed * 2.1) * 0.35;
+        const d = 1.0 + n1 * 0.24 + n2 * 0.12;
+        x *= d * 1.12; y *= d * 0.78; z *= d * 1.04;
+        p.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+    const boulderMat = new THREE.MeshStandardMaterial({
+      color: 0x626b5c, map: rockTex, bumpMap: rockTex, bumpScale: 0.08,
+      emissive: 0xd97706, emissiveMap: veinTex, emissiveIntensity: 0.95,
+      roughness: 0.86, metalness: 0.12
+    });
+    const boulders = [];
+    for (let i = 0; i < 7; i++) {
+      const sz = 0.13 + (i % 3) * 0.045;
+      const m = new THREE.Mesh(makeBoulder(sz, i * 2.37 + 1.1), boulderMat);
+      m.userData = { angle: (i / 7) * Math.PI * 2, rad: 1.54 + (i % 2) * 0.26, yBase: 0.22 + (i % 3) * 0.15, ph: i * 1.4, rx: 0.4 + Math.random() * 0.6, ry: 0.5 + Math.random() * 0.7 };
+      earthGroup.add(m); boulders.push(m);
+    }
+    const earthDust = makeElementPoints(55, false);
+    const dustSeed = Array.from({ length: 55 }, () => ({
+      a: Math.random() * 6.28, r: 1.42 + Math.random() * 0.52,
+      y: 0.08 + Math.random() * 0.68, sp: 0.35 + Math.random() * 0.25,
+      sz: 0.03 + Math.random() * 0.055
+    }));
+    earthGroup.add(earthDust.pts);
+    scene.add(earthGroup);
+
+    // ===== 5. FLOW STATE — Crackling Cyan-White Energy Arcs =====
+    const arcGroup = new THREE.Group();
+    const arcMat = new THREE.LineBasicMaterial({ color: 0xe0f8ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending });
+    const arcs = [0, 1, 2].map(() => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(11 * 3), 3));
+      const l = new THREE.Line(g, arcMat);
+      l.frustumCulled = false;
+      arcGroup.add(l);
+      return l;
+    });
+    scene.add(arcGroup);
+    let arcTimer = 0, arcFade = 0;
+    function refreshArcs() {
+      arcs.forEach(line => {
+        const arr = line.geometry.attributes.position.array;
+        const a0 = Math.random() * Math.PI * 2, r0 = 1.18 + Math.random() * 0.48, y0 = 0.35 + Math.random() * 1.45;
+        const a1 = a0 + (Math.random() - 0.5) * 1.7, r1 = 1.18 + Math.random() * 0.48, y1 = 0.35 + Math.random() * 1.45;
+        const p0 = [Math.cos(a0) * r0, y0, Math.sin(a0) * r0];
+        const p1 = [Math.cos(a1) * r1, y1, Math.sin(a1) * r1];
+        for (let i = 0; i <= 10; i++) {
+          const u = i / 10, j = i === 0 || i === 10 ? 0 : 0.16;
+          arr[i * 3]     = p0[0] + (p1[0] - p0[0]) * u + (Math.random() - 0.5) * j;
+          arr[i * 3 + 1] = p0[1] + (p1[1] - p0[1]) * u + (Math.random() - 0.5) * j;
+          arr[i * 3 + 2] = p0[2] + (p1[2] - p0[2]) * u + (Math.random() - 0.5) * j;
+        }
+        line.geometry.attributes.position.needsUpdate = true;
+      });
+      arcFade = 0.92;
+    }
+
+    // ===== Theme Switching =====
+    const THEMES = {
+      flow:  { bg: 0x0a1222, rim: 0x7dd3fc, rune: 0x7dd3fc, lbl: "Flow State", air: 1, water: 1, earth: 1, fire: 1, arcs: 1 },
+      air:   { bg: 0x0f1f2e, rim: 0xe0f5ff, rune: 0xcbeeff, lbl: "Air",        air: 1, water: 0, earth: 0, fire: 0, arcs: 0 },
+      water: { bg: 0x06192c, rim: 0x38bdf8, rune: 0x22c8ff, lbl: "Water",      air: 0, water: 1, earth: 0, fire: 0, arcs: 0 },
+      earth: { bg: 0x131912, rim: 0xd97706, rune: 0xf59e0b, lbl: "Earth",      air: 0, water: 0, earth: 1, fire: 0, arcs: 0 },
+      fire:  { bg: 0x1d0a06, rim: 0xff6b1a, rune: 0xff6b1a, lbl: "Fire",       air: 0, water: 0, earth: 0, fire: 1, arcs: 0 },
+    };
+    const FACE_LABELS = { neutral: "Neutral", smile: "Smile", laugh: "Laugh", wink: "Wink", surprised: "Surprised", focused: "Focused" };
+    const setFace = nm => {
+      if (faceLife) faceLife.setExpression(nm);
+      document.getElementById("fLbl").textContent = FACE_LABELS[nm] || "Neutral";
+      document.querySelectorAll("#fBtns .chip[data-f]").forEach(b => b.classList.toggle("active", b.dataset.f === nm));
+    };
+    let curEl = "flow", tBg = new THREE.Color(THEMES.flow.bg), tRim = new THREE.Color(THEMES.flow.rim), tRune = new THREE.Color(THEMES.flow.rune);
+    const setEl = k => {
+      curEl = k; const th = THEMES[k];
+      tBg.setHex(th.bg); tRim.setHex(th.rim); tRune.setHex(th.rune);
+      airGroup.visible = !!th.air;
+      waterGroup.visible = !!th.water;
+      earthGroup.visible = !!th.earth;
+      fireGroup.visible = !!th.fire;
+      arcGroup.visible = !!th.arcs;
+      document.getElementById("eLbl").textContent = th.lbl;
+      document.querySelectorAll("#eBtns .chip").forEach(b => b.classList.toggle("active", b.dataset.e === k));
+      setFace(k === "flow" ? "focused" : "neutral");
+    };
+    document.querySelectorAll("#eBtns .chip").forEach(b => b.onclick = () => setEl(b.dataset.e));
+
+    // ===== Load v3 Rigged Monk GLB (real Blender shape keys & Actions) =====
+    const holder = new THREE.Group(); scene.add(holder);
+    let mixer = null, acts = {}, activeAction = null, curAct = "Idle", bHead = null, faceLife = null;
+    let mx = 0, my = 0, smx = 0, smy = 0, orbitSpd = 1.0, surgeT = 0, hasHeadQ = false;
+    const mixerHeadQ = new THREE.Quaternion();
+
+    const findClipAction = nm => acts[nm] || Object.entries(acts).find(([k]) => k.toLowerCase() === nm.toLowerCase())?.[1] || null;
+    const setAnim = (nm, fade = 0.22) => {
+      const next = findClipAction(nm);
+      if (next && activeAction !== next) {
+        if (activeAction) activeAction.fadeOut(fade);
+        next.reset().setEffectiveWeight(1).fadeIn(fade).play();
+        activeAction = next;
+      }
+      curAct = nm;
+      document.getElementById("mLbl").textContent = nm;
+      document.querySelectorAll("#mBtns .chip[data-a]").forEach(b => b.classList.toggle("active", b.dataset.a === nm));
+    };
+
+    new GLTFLoader().load("../assets/meshy-airmonk.glb?v=3", gltf => {
+      const root = gltf.scene;
+      root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      holder.add(root);
+      bHead = findBone(root, "mixamorigHead");
+      faceLife = attachFaceLife(root, { defaultExpression: curEl === "flow" ? "focused" : "neutral" });
+      mixer = new THREE.AnimationMixer(root);
+      for (const c of gltf.animations) {
+        const a = mixer.clipAction(c);
+        a.setLoop(THREE.LoopRepeat, Infinity);
+        acts[c.name] = a;
+      }
+      const startAct = findClipAction("Idle") || Object.values(acts)[0] || null;
+      if (startAct) {
+        startAct.reset().play();
+        activeAction = startAct;
+        if (bHead) { hasHeadQ = true; mixerHeadQ.copy(bHead.quaternion); }
+      }
+      loaderEl.classList.add("hide");
+    }, undefined, err => { console.error(err); loaderEl.textContent = "Failed to load 3D model."; });
+
+    document.querySelectorAll("#mBtns .chip[data-a]").forEach(b => b.onclick = () => setAnim(b.dataset.a));
+    document.querySelectorAll("#fBtns .chip[data-f]").forEach(b => b.onclick = () => setFace(b.dataset.f));
+    document.getElementById("spdRng").oninput = e => { orbitSpd = parseFloat(e.target.value) || 1.0; document.getElementById("spdLbl").textContent = `${orbitSpd.toFixed(1)}×`; };
+    document.getElementById("surgeBtn").onclick = () => { surgeT = 1.3; refreshArcs(); arcGroup.visible = true; if (faceLife && faceLife.getExpression() !== "laugh") faceLife.setExpression("focused", 1.3); };
+    document.getElementById("spinBtn").onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.textContent = controls.autoRotate ? "Spin: On" : "Auto-Spin"; };
+    document.getElementById("rstBtn").onclick = () => {
+      camera.position.set(0.32, 1.48, 4.95); controls.target.set(0.14, 0.98, 0);
+      controls.autoRotate = false; document.getElementById("spinBtn").textContent = "Auto-Spin"; setEl("flow"); setAnim("Idle");
+    };
+    addEventListener("pointermove", e => { mx = (e.clientX / innerWidth - 0.5) * 2; my = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
+    addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+    const clock = new THREE.Clock(), _wp = new THREE.Vector3();
+    let elT = 0;
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, clock.getDelta()), tReal = clock.elapsedTime;
+      if (surgeT > 0) surgeT = Math.max(0, surgeT - dt);
+      elT += dt * orbitSpd * (1 + surgeT * 1.4);
+      const t = elT;
+      smx += (mx - smx) * 0.08; smy += (my - smy) * 0.08;
+      scene.background.lerp(tBg, 0.06); scene.fog.color.lerp(tBg, 0.06);
+      rim.color.lerp(tRim, 0.08); runeMat.color.lerp(tRune, 0.08);
+
+      const fState = faceLife ? faceLife.update(dt, tReal, 0) : { joy: 0, laughBounce: 0 };
+      const hovering = curEl === "flow" || curEl === "air";
+      const grounded = curAct === "Walk" || curAct === "Run";
+      holder.position.y = grounded
+        ? 0
+        : (hovering ? 0.16 : 0.04) + Math.sin(tReal * (curAct === "Meditate" ? 1.6 : 2.1)) * (hovering ? 0.075 : 0.025) + Math.max(0, fState.laughBounce * 0.30);
+      holder.rotation.x = !grounded && hovering ? Math.sin(tReal * 1.4) * 0.022 : 0;
+
+      if (bHead && hasHeadQ) bHead.quaternion.copy(mixerHeadQ);
+      if (mixer) mixer.update(dt);
+      if (bHead) { mixerHeadQ.copy(bHead.quaternion); hasHeadQ = true; }
+      holder.updateMatrixWorld(true);
+
+      // Scroll procedural fluid/flame/wind textures continuously
+      waterTex.offset.x = -t * 0.65;
+      waterFoamTex.offset.x = -t * 0.95;
+      fireTex.offset.x = -t * 1.35;
+      windTex.offset.x = -t * 1.35;
+
+      // 1. Update lush flowing Water whips & glistening spray (framed clear of face!)
+      if (waterGroup.visible) {
+        const wFn = (phase, rBase, yBase, arcSpan) => u => {
+          const ang = t * 1.05 + phase + u * arcSpan;
+          const r = rBase + Math.sin(u * 9.0 - t * 3.8 + phase) * 0.13;
+          const y = yBase + Math.sin(u * 4.8 + t * 2.4 + phase) * 0.32;
+          return [Math.cos(ang) * r, y, Math.sin(ang) * r];
+        };
+        updateRibbon(waterRib1, wFn(0.0, 1.56, 0.92, Math.PI * 1.48), u => 0.22 + Math.sin(u * 12.0 - t * 4.2) * 0.045, () => [0, 1, 0]);
+        updateRibbon(waterRib2, wFn(Math.PI, 1.48, 0.84, Math.PI * 1.32), u => 0.14 + Math.cos(u * 10.0 - t * 5.0) * 0.03, () => [0, 1, 0]);
+        for (let i = 0; i < waterSeed.length; i++) {
+          const s = waterSeed[i], uu = (s.u + t * s.sp) % 1.0;
+          const ph = s.twin ? Math.PI : 0.0, rB = s.twin ? 1.48 : 1.56, yB = s.twin ? 0.84 : 0.92, span = s.twin ? Math.PI * 1.32 : Math.PI * 1.48;
+          const ang = t * 1.05 + ph + uu * span;
+          const r = rB + Math.sin(uu * 9.0 - t * 3.8 + ph) * 0.13 + s.ro;
+          const y = yB + Math.sin(uu * 4.8 + t * 2.4 + ph) * 0.32 + s.yo * Math.sin(uu * Math.PI);
+          const b = i * 3;
+          waterDrops.pos[b] = Math.cos(ang) * r; waterDrops.pos[b + 1] = y; waterDrops.pos[b + 2] = Math.sin(ang) * r;
+          const cMix = 0.55 + 0.45 * Math.sin(t * 4.0 + s.ph);
+          waterDrops.col[b] = 0.18 + 0.72 * cMix; waterDrops.col[b + 1] = 0.82 + 0.16 * cMix; waterDrops.col[b + 2] = 1.0;
+          waterDrops.siz[i] = s.sz * (0.78 + 0.42 * Math.sin(uu * Math.PI));
+          waterDrops.alp[i] = Math.sin(uu * Math.PI) * 0.90;
+        }
+        waterDrops.pts.geometry.attributes.position.needsUpdate = true;
+        waterDrops.pts.geometry.attributes.aColor.needsUpdate = true;
+        waterDrops.pts.geometry.attributes.aSize.needsUpdate = true;
+        waterDrops.pts.geometry.attributes.aAlpha.needsUpdate = true;
+        waterLight.intensity = 1.9 + Math.sin(t * 3.5) * 0.4;
+        waterLight.position.set(Math.cos(t * 1.05) * 1.6, 0.95, Math.sin(t * 1.05) * 1.6);
+      } else { waterLight.intensity = 0; }
+
+      // 2. Update blazing Fire vortex, billowing flame puffs & embers (kept clear of eyes!)
+      if (fireGroup.visible) {
+        updateRibbon(fireRib, u => {
+          const ang = -t * 1.75 + u * Math.PI * 1.65;
+          const r = 1.38 + Math.sin(u * 10.0 - t * 6.0) * 0.08;
+          const y = 0.28 + u * 0.88 + Math.sin(u * 7.0 + t * 5.0) * 0.08;
+          return [Math.cos(ang) * r, y, Math.sin(ang) * r];
+        }, u => 0.21 + Math.sin(u * 16.0 - t * 9.0) * 0.055, () => [0, 1, 0]);
+        for (let i = 0; i < fireSeed.length; i++) {
+          const s = fireSeed[i], life = (s.ph + t * s.sp) % 1.0;
+          const ang = -t * 1.75 + s.arm + life * Math.PI * 1.55 + Math.sin(t * 4.5 + s.wob) * 0.09;
+          const r = 1.36 + Math.sin(life * 6.0) * 0.12 + s.rad;
+          const y = 0.24 + life * 1.02;
+          const b = i * 3;
+          firePuffs.pos[b] = Math.cos(ang) * r; firePuffs.pos[b + 1] = y; firePuffs.pos[b + 2] = Math.sin(ang) * r;
+          // Hot white-gold core -> blazing orange -> smoky crimson tip
+          if (life < 0.34) {
+            firePuffs.col[b] = 1.0; firePuffs.col[b + 1] = 0.94 - life * 0.85; firePuffs.col[b + 2] = 0.58 - life * 1.3;
+          } else {
+            const k = (life - 0.34) / 0.66;
+            firePuffs.col[b] = 1.0 - k * 0.16; firePuffs.col[b + 1] = 0.60 - k * 0.52; firePuffs.col[b + 2] = 0.08 * (1 - k);
+          }
+          firePuffs.siz[i] = s.sz * (1.0 - life * 0.55) * (0.85 + 0.25 * Math.sin(t * 12.0 + s.wob));
+          firePuffs.alp[i] = Math.sin(life * Math.PI) * 0.82;
+        }
+        firePuffs.pts.geometry.attributes.position.needsUpdate = true;
+        firePuffs.pts.geometry.attributes.aColor.needsUpdate = true;
+        firePuffs.pts.geometry.attributes.aSize.needsUpdate = true;
+        firePuffs.pts.geometry.attributes.aAlpha.needsUpdate = true;
+        for (let i = 0; i < emberSeed.length; i++) {
+          const s = emberSeed[i], l = (s.h + t * s.sp * 0.45) % 1.0;
+          const ang = s.a - t * 0.6 + Math.sin(t * 3.0 + s.ph) * 0.25;
+          const b = i * 3;
+          embers.pos[b] = Math.cos(ang) * s.r; embers.pos[b + 1] = 0.12 + l * 2.15; embers.pos[b + 2] = Math.sin(ang) * s.r;
+          embers.col[b] = 1.0; embers.col[b + 1] = 0.68 + 0.28 * Math.sin(t * 10 + s.ph); embers.col[b + 2] = 0.20;
+          embers.siz[i] = s.sz;
+          embers.alp[i] = Math.sin(l * Math.PI) * (0.62 + 0.38 * Math.sin(t * 14 + s.ph));
+        }
+        embers.pts.geometry.attributes.position.needsUpdate = true;
+        embers.pts.geometry.attributes.aColor.needsUpdate = true;
+        embers.pts.geometry.attributes.aSize.needsUpdate = true;
+        embers.pts.geometry.attributes.aAlpha.needsUpdate = true;
+        fireLight.intensity = 2.4 + Math.sin(t * 15.0) * 0.6 + Math.cos(t * 9.0) * 0.3;
+        fireLight.position.set(Math.cos(-t * 1.75) * 1.42, 0.9, Math.sin(-t * 1.75) * 1.42);
+      } else { fireLight.intensity = 0; }
+
+      // 3. Update layered delicate Air ribbons & rising breeze motes (clear of face!)
+      if (airGroup.visible) {
+        airRibs.forEach((rib, idx) => {
+          const yBase = idx === 3 ? 0.14 : 0.48 + idx * 0.29;
+          const rad = idx === 3 ? 0.72 : 1.42 + idx * 0.15;
+          const sp = idx === 3 ? 2.8 : 1.35 + idx * 0.22;
+          const dir = idx % 2 === 0 ? 1 : -1;
+          const tilt = idx === 3 ? 0.05 : 0.18 + idx * 0.08;
+          updateRibbon(rib, u => {
+            const ang = dir * t * sp + idx * 1.65 + u * Math.PI * 1.35;
+            const rr = rad + Math.sin(u * 6.0 + t * 2.5 + idx) * 0.08;
+            const yy = yBase + Math.sin(ang + idx) * tilt;
+            return [Math.cos(ang) * rr, yy, Math.sin(ang) * rr];
+          }, () => (idx === 3 ? 0.095 : 0.072), () => [0, 1, 0]);
+        });
+        for (let i = 0; i < airSeed.length; i++) {
+          const s = airSeed[i], ang = s.a + t * s.sp;
+          const y = (s.y + t * 0.32) % 2.15;
+          const b = i * 3;
+          airMotes.pos[b] = Math.cos(ang) * s.r; airMotes.pos[b + 1] = y; airMotes.pos[b + 2] = Math.sin(ang) * s.r;
+          airMotes.col[b] = 0.85; airMotes.col[b + 1] = 0.96; airMotes.col[b + 2] = 1.0;
+          airMotes.siz[i] = s.sz;
+          airMotes.alp[i] = Math.sin((y / 2.15) * Math.PI) * 0.52;
+        }
+        airMotes.pts.geometry.attributes.position.needsUpdate = true;
+        airMotes.pts.geometry.attributes.aColor.needsUpdate = true;
+        airMotes.pts.geometry.attributes.aSize.needsUpdate = true;
+        airMotes.pts.geometry.attributes.aAlpha.needsUpdate = true;
+        underLight.intensity = 1.35 + Math.sin(t * 4.5) * 0.25;
+      } else { underLight.intensity = 0; }
+
+      // 4. Update sculpted Earth boulders & dust trail
+      if (earthGroup.visible) {
+        boulders.forEach(m => {
+          const d = m.userData;
+          const ang = d.angle + t * 0.38;
+          m.position.set(Math.cos(ang) * d.rad, d.yBase + Math.sin(t * 1.9 + d.ph) * 0.14, Math.sin(ang) * d.rad);
+          m.rotation.x += dt * d.rx * 0.45;
+          m.rotation.y += dt * d.ry * 0.45;
+        });
+        boulderMat.emissiveIntensity = (curEl === "earth" ? 1.35 : 0.82) + Math.sin(t * 2.8) * 0.28;
+        for (let i = 0; i < dustSeed.length; i++) {
+          const s = dustSeed[i], ang = s.a + t * s.sp;
+          const b = i * 3;
+          earthDust.pos[b] = Math.cos(ang) * s.r; earthDust.pos[b + 1] = s.y + Math.sin(t * 2.0 + i) * 0.08; earthDust.pos[b + 2] = Math.sin(ang) * s.r;
+          earthDust.col[b] = 0.72; earthDust.col[b + 1] = 0.62; earthDust.col[b + 2] = 0.42;
+          earthDust.siz[i] = s.sz;
+          earthDust.alp[i] = 0.52;
+        }
+        earthDust.pts.geometry.attributes.position.needsUpdate = true;
+        earthDust.pts.geometry.attributes.aColor.needsUpdate = true;
+        earthDust.pts.geometry.attributes.aSize.needsUpdate = true;
+        earthDust.pts.geometry.attributes.aAlpha.needsUpdate = true;
+      }
+
+      // 5. Update crackling Flow State energy arcs
+      if (arcGroup.visible || surgeT > 0) {
+        arcTimer -= dt;
+        if (arcTimer <= 0) { refreshArcs(); arcTimer = surgeT > 0 ? 0.08 : (0.14 + Math.random() * 0.26); }
+        arcFade = Math.max(0, arcFade - dt * (surgeT > 0 ? 3.2 : 5.2));
+        arcMat.opacity = Math.min(1, arcFade + (surgeT > 0 ? 0.4 : 0));
+      } else { arcGroup.visible = false; }
+
+      // Track head smoothly + soft forehead arrow glow
+      if (bHead) {
+        rotateBoneWorld(bHead, _vY, smx * 0.34);
+        rotateBoneWorld(bHead, _vX, smy * 0.14 - fState.laughBounce * 0.9);
+        bHead.getWorldPosition(_wp);
+        arrowLight.position.set(_wp.x, _wp.y + 0.16, _wp.z + 0.24);
+      }
+      arrowLight.intensity = (curEl === "flow" ? 1.15 : curEl === "air" ? 0.72 : 0.25) + surgeT * 1.4 + Math.sin(tReal * 3.8) * 0.25;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    loop();
+  </script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Plasma Trails Shader — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html" class="active">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 08 &bull; Interactive GLSL Fluid Glow</span>
+    <h1>Plasma Trails</h1>
+    <p>Move your cursor across the screen to inject glowing ribbons of thermal curl-noise plasma directly into the WebGL fragment shader.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>PALETTE</span><b id="palName">Solar Plasma</b></div>
+      <div class="chip-row" id="pals">
+        <button class="chip active" data-p="0">Solar</button>
+        <button class="chip" data-p="1">Cairo Gold</button>
+        <button class="chip" data-p="2">Glacier</button>
+        <button class="chip" data-p="3">Cyber Violet</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>HEAT INTENSITY</span><b id="heatVal">1.15</b></div>
+      <input type="range" id="heat" min="0.5" max="2.2" step="0.05" value="1.15" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>CURL TURBULENCE</span><b id="curlVal">1.60</b></div>
+      <input type="range" id="curl" min="0.3" max="3.4" step="0.05" value="1.60" />
+    </div>
+    <button type="button" class="action-btn sec" id="orbitBtn">Auto-Ribbon: ON</button>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl");
+    const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 u_res;
+      uniform float u_time, u_heat, u_curl;
+      uniform int u_pal;
+      uniform vec3 u_c1, u_c2;
+      uniform vec2 u_trail[8];
+
+      vec2 hash(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return -1.+2.*fract(sin(p)*43758.5453); }
+      float noise(vec2 p){
+        vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f);
+        return mix(mix(dot(hash(i),f),dot(hash(i+vec2(1,0)),f-vec2(1,0)),u.x),
+                   mix(dot(hash(i+vec2(0,1)),f-vec2(0,1)),dot(hash(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y);
+      }
+      float fbm(vec2 p){
+        float v=0., a=0.5;
+        for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; }
+        return v;
+      }
+      vec3 palCol(float d){
+        vec3 c0 = vec3(0.03,0.04,0.06);
+        vec3 c1 = vec3(1.00,0.28,0.09);
+        vec3 c2 = vec3(1.00,0.82,0.42);
+        vec3 c3 = vec3(0.17,0.85,0.75);
+        if(u_pal==1){ c1=vec3(0.68,0.42,0.12); c2=vec3(0.95,0.82,0.48); c3=vec3(1.0,0.96,0.86); }
+        else if(u_pal==2){ c1=vec3(0.06,0.38,0.68); c2=vec3(0.18,0.83,0.78); c3=vec3(0.92,0.98,1.0); }
+        else if(u_pal==3){ c1=vec3(0.45,0.12,0.86); c2=vec3(0.96,0.38,0.72); c3=vec3(0.25,0.92,0.98); }
+        else { c1=u_c1*0.75; c2=u_c1; c3=u_c2; }
+        vec3 col = mix(c0, c1, smoothstep(0.0, 0.45, d));
+        col = mix(col, c2, smoothstep(0.35, 0.85, d));
+        col = mix(col, c3, smoothstep(0.75, 1.35, d));
+        return col;
+      }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5*u_res) / min(u_res.x, u_res.y);
+        float t = u_time * 0.45;
+        vec2 q = vec2(fbm(uv*u_curl + vec2(t*0.6,-t*0.4)), fbm(uv*u_curl + vec2(-t*0.3,t*0.5)+3.1));
+        float energy = 0.0;
+        for(int i=0;i<8;i++){
+          vec2 tp = (u_trail[i] - 0.5*u_res) / min(u_res.x, u_res.y);
+          float w = 1.0 - float(i)/8.5;
+          vec2 diff = uv - tp + q * (0.20 + float(i)*0.028);
+          energy += (0.085 * w) / (length(diff) + 0.09);
+        }
+        float ambient = max(0., fbm(uv*2.2 + q*1.6 + vec2(0.,-t))) * 0.35;
+        float d = (energy * 0.42 + ambient) * u_heat;
+        vec3 col = palCol(d);
+        col += vec3(0.04,0.05,0.08) * (1.0 - smoothstep(0.0, 1.2, length(uv)));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+    function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(prog, "u_res");
+    const uTime = gl.getUniformLocation(prog, "u_time");
+    const uHeat = gl.getUniformLocation(prog, "u_heat");
+    const uCurl = gl.getUniformLocation(prog, "u_curl");
+    const uPal = gl.getUniformLocation(prog, "u_pal");
+    const uTrail = gl.getUniformLocation(prog, "u_trail");
+    const uC1 = gl.getUniformLocation(prog, "u_c1");
+    const uC2 = gl.getUniformLocation(prog, "u_c2");
+
+    let W, H, pal = 0, heat = 1.15, curl = 1.6, autoRibbon = true, userIdle = 0, cc1 = hexToVec3("#d4a26a"), cc2 = hexToVec3("#f3f2ee");
+    const trail = Array.from({ length: 8 }, () => [innerWidth/2, innerHeight/2]);
+    let tx = innerWidth/2, ty = innerHeight/2;
+
+    function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; gl.viewport(0,0,W,H); }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { tx = e.clientX; ty = H - e.clientY; userIdle = 0; }, { passive: true });
+
+    const pNames = ["Solar Plasma", "Cairo Gold", "Glacier Frost", "Cyber Violet"];
+    document.querySelectorAll("#pals .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#pals .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); pal = +b.dataset.p;
+      document.getElementById("palName").textContent = pNames[pal];
+    });
+    document.getElementById("heat").oninput = e => { heat = +e.target.value; document.getElementById("heatVal").textContent = heat.toFixed(2); };
+    document.getElementById("curl").oninput = e => { curl = +e.target.value; document.getElementById("curlVal").textContent = curl.toFixed(2); };
+    document.getElementById("orbitBtn").onclick = e => {
+      autoRibbon = !autoRibbon;
+      e.target.textContent = "Auto-Ribbon: " + (autoRibbon ? "ON" : "OFF");
+    };
+
+    mountLabColors({ primary: "#d4a26a", secondary: "#f3f2ee", onChange(a, b) { cc1 = hexToVec3(a); cc2 = hexToVec3(b); pal = 4; document.getElementById("palName").textContent = "Custom"; document.querySelectorAll("#pals .chip").forEach(x => x.classList.remove("active")); } });
+    const t0 = performance.now();
+    (function draw(now){
+      const sec = (now - t0) / 1000;
+      userIdle += 1;
+      if (autoRibbon && userIdle > 45) {
+        tx = W/2 + Math.sin(sec*0.85) * W*0.26;
+        ty = H/2 + Math.sin(sec*1.7) * H*0.18;
+      }
+      trail[0][0] += (tx - trail[0][0]) * 0.22;
+      trail[0][1] += (ty - trail[0][1]) * 0.22;
+      for (let i = 1; i < 8; i++) {
+        trail[i][0] += (trail[i-1][0] - trail[i][0]) * 0.24;
+        trail[i][1] += (trail[i-1][1] - trail[i][1]) * 0.24;
+      }
+      gl.uniform2f(uRes, W, H);
+      gl.uniform1f(uTime, sec);
+      gl.uniform1f(uHeat, heat);
+      gl.uniform1f(uCurl, curl);
+      gl.uniform1i(uPal, pal);
+      gl.uniform3fv(uC1, cc1);
+      gl.uniform3fv(uC2, cc2);
+      gl.uniform2fv(uTrail, new Float32Array(trail.flat()));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(draw);
+    })(t0);
+  </script>
+</body>
+</html>

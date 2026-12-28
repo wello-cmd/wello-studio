@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Shader Nebula (WebGL GLSL) — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html" class="active">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">Lab 03 &bull; Real-Time WebGL GLSL</span>
+    <h1>Shader Nebula</h1>
+    <p>Custom GPU domain-warped fBM fragment shader. Move your cursor to stir the vortex and tweak live optical presets inspired by desert dusk, glaciers, and molten copper.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>PALETTE</span><b id="palName">Sinai Dusk</b></div>
+      <div class="chip-row" id="pals">
+        <button class="chip active" data-p="0">Sinai Dusk</button>
+        <button class="chip" data-p="1">Glacier</button>
+        <button class="chip" data-p="2">Solar</button>
+        <button class="chip" data-p="3">Oil Slick</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>WARP</span><b id="warpV">2.2</b></div>
+      <input type="range" id="warp" min="0.4" max="4.5" step="0.1" value="2.2" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>SPEED</span><b id="spdV">1.0</b></div>
+      <input type="range" id="spd" min="0.1" max="3.0" step="0.1" value="1.0" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>SCALE</span><b id="sclV">3.0</b></div>
+      <input type="range" id="scl" min="1.2" max="6.0" step="0.1" value="3.0" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>CHROMA</span><b id="chrV">0.5</b></div>
+      <input type="range" id="chr" min="0" max="1.2" step="0.05" value="0.5" />
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 r, m;
+      uniform float t, uWarp, uScale, uChroma, uPal;
+      uniform vec3 uC1, uC2;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){
+        vec2 i = floor(p), f = fract(p);
+        f = f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0, a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for(int i=0;i<5;i++){ v += a*noise(p); p = rot*p*2.02; a *= 0.5; }
+        return v;
+      }
+      vec3 pal(float v){
+        if(uPal < 0.5) return mix(mix(vec3(0.04,0.05,0.09), vec3(0.95,0.42,0.20), smoothstep(0.15,0.62,v)), vec3(0.18,0.83,0.75), smoothstep(0.58,0.95,v));
+        if(uPal < 1.5) return mix(mix(vec3(0.02,0.05,0.10), vec3(0.12,0.62,0.78), smoothstep(0.1,0.6,v)), vec3(0.90,0.96,1.0), smoothstep(0.65,0.98,v));
+        if(uPal < 2.5) return mix(mix(vec3(0.07,0.02,0.02), vec3(0.98,0.38,0.08), smoothstep(0.1,0.58,v)), vec3(0.99,0.88,0.45), smoothstep(0.6,0.96,v));
+        if(uPal < 3.5) return 0.5 + 0.5 * cos(6.28318 * (v * 1.15 + vec3(0.0, 0.33, 0.67) + uChroma));
+        return mix(mix(vec3(0.06,0.06,0.07), uC1, smoothstep(0.15,0.6,v)), uC2, smoothstep(0.55,0.96,v));
+      }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - 0.5*r) / min(r.x, r.y);
+        vec2 mu = (m - 0.5*r) / min(r.x, r.y);
+        float d = length(uv - mu);
+        uv += normalize(uv - mu + 0.0001) * exp(-d * 3.8) * 0.22;
+        vec2 p = uv * uScale;
+        vec2 q = vec2(fbm(p + vec2(0.0, t*0.18)), fbm(p + vec2(5.2, 1.3 - t*0.14)));
+        vec2 w = vec2(fbm(p + uWarp*q + vec2(1.7, 9.2 + t*0.12)), fbm(p + uWarp*q + vec2(8.3, 2.8 - t*0.10)));
+        float f = fbm(p + uWarp * w);
+        vec3 col = pal(f);
+        col += vec3(0.08, 0.06, 0.03) * pow(max(0.0, 1.0 - d*1.6), 3.0);
+        float vg = smoothstep(1.45, 0.25, length(uv));
+        gl_FragColor = vec4(col * (0.65 + 0.45*vg), 1.0);
+      }`;
+
+    function compile(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const u = name => gl.getUniformLocation(prog, name);
+    let mx = innerWidth/2, my = innerHeight/2, warp = 2.2, spd = 1.0, scl = 3.0, chr = 0.5, palIdx = 0, simT = 0, cc1 = hexToVec3("#d4a26a"), cc2 = hexToVec3("#2dd4bf");
+    function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+    addEventListener("resize", resize); resize();
+    addEventListener("pointermove", e => { mx = e.clientX; my = innerHeight - e.clientY; }, { passive: true });
+
+    const pNames = ["Sinai Dusk", "Glacier", "Solar", "Oil Slick"];
+    document.querySelectorAll("#pals .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#pals .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); palIdx = +b.dataset.p;
+      document.getElementById("palName").textContent = pNames[palIdx];
+    });
+    document.getElementById("warp").oninput = e => { warp = +e.target.value; document.getElementById("warpV").textContent = warp.toFixed(1); };
+    document.getElementById("spd").oninput = e => { spd = +e.target.value; document.getElementById("spdV").textContent = spd.toFixed(1); };
+    document.getElementById("scl").oninput = e => { scl = +e.target.value; document.getElementById("sclV").textContent = scl.toFixed(1); };
+    document.getElementById("chr").oninput = e => { chr = +e.target.value; document.getElementById("chrV").textContent = chr.toFixed(2); };
+
+    mountLabColors({ primary: "#d4a26a", secondary: "#2dd4bf", onChange(a, b) { cc1 = hexToVec3(a); cc2 = hexToVec3(b); palIdx = 4; document.getElementById("palName").textContent = "Custom"; document.querySelectorAll("#pals .chip").forEach(x => x.classList.remove("active")); } });
+    let last = performance.now();
+    (function loop(now){
+      simT += (now - last) * 0.001 * spd; last = now;
+      gl.uniform2f(u("r"), canvas.width, canvas.height);
+      gl.uniform2f(u("m"), mx, my);
+      gl.uniform1f(u("t"), simT);
+      gl.uniform1f(u("uWarp"), warp);
+      gl.uniform1f(u("uScale"), scl);
+      gl.uniform1f(u("uChroma"), chr);
+      gl.uniform1f(u("uPal"), palIdx);
+      gl.uniform3fv(u("uC1"), cc1);
+      gl.uniform3fv(u("uC2"), cc2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

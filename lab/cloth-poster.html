@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cloth Poster — Mohammed Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <script src="color-engine.js"></script>
+  <script src="../assets/window-transition.js"></script>
+</head>
+<body>
+  <header class="lab-topbar">
+    <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
+    <nav class="lab-pill studies">
+      <a href="vinyl-bots.html">Bots</a>
+      <a href="cloth-poster.html" class="active">Cloth</a>
+      <a href="rotary-dial.html">Dial</a>
+      <a href="flip-card.html">Card</a>
+      <a href="liquid-rotor.html">Rotor</a>
+      <a href="impossible-toggle.html">Toggle</a>
+      <a href="pluck-strings.html">Strings</a>
+      <a href="tactile-keys.html">Keys</a>
+      <a href="gooey-mascot.html">Toys</a>
+      <a href="bust-3d.html">Orb</a>
+      <a href="brickify-studio.html">Brickify</a>
+      <a href="prompt-to-design.html">Poster</a>
+      <a href="spatial-glass.html">Glass</a>
+      <a href="particle-morph.html">Morph 3D</a>
+      <a href="shader-caustics.html">Caustics</a>
+      <a href="rag-constellation.html">RAG</a>
+      <a href="shader-nebula.html">Nebula</a>
+      <a href="heritage-lattice.html">Lattice</a>
+      <a href="physics-pucks.html">Pucks</a>
+      <a href="arcade-runner.html">Runner</a>
+      <a href="liquid-arch.html">Liquid</a>
+      <a href="thermal-smoke.html">Plasma</a>
+      <a href="kinetic-type.html">Type</a>
+    </nav>
+  </header>
+
+  <div class="stage"><canvas id="gl"></canvas></div>
+
+  <div class="hud-title">
+    <span class="tag">WebGL Silk Simulation</span>
+    <h1>Cloth Poster</h1>
+    <p>Move through the fabric to ripple silky waves, drag any corner to drape and fling it, or trigger a wind gust.</p>
+  </div>
+
+  <aside class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Print</span><b id="patLbl">MWF Type</b></div>
+      <div class="chip-row" id="pats">
+        <button class="chip active" data-p="0">MWF Type</button>
+        <button class="chip" data-p="1">Grid</button>
+        <button class="chip" data-p="2">Stripe</button>
+        <button class="chip" data-p="3">Pure Silk</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Wind</span><b id="windV">0.55</b></div>
+      <input type="range" id="windR" min="0" max="1.6" step="0.05" value="0.55" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><span>Gravity</span><b id="gravV">0.90</b></div>
+      <input type="range" id="gravR" min="0.3" max="1.6" step="0.05" value="0.90" />
+    </div>
+    <div class="chip-row">
+      <button type="button" class="action-btn sec" id="gustBtn" style="flex:1">Wind Gust</button>
+      <button type="button" class="action-btn sec" id="dropBtn" style="flex:1">Unpin Side</button>
+      <button type="button" class="action-btn" id="resetBtn">Reset</button>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById("gl");
+    const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+    const COLS = 36, ROWS = 26, COUNT = COLS * ROWS;
+
+    const vs = `
+      attribute vec3 a_pos;
+      attribute vec3 a_norm;
+      attribute vec2 a_uv;
+      uniform vec2 u_res;
+      varying vec3 v_norm;
+      varying vec2 v_uv;
+      varying vec3 v_pos;
+      void main(){
+        vec2 ndc = (a_pos.xy / u_res) * 2.0 - 1.0;
+        ndc.y = -ndc.y;
+        float persp = 1.0 / (1.0 - a_pos.z * 0.0014);
+        gl_Position = vec4(ndc * persp, -a_pos.z * 0.002, 1.0);
+        v_norm = a_norm;
+        v_uv = a_uv;
+        v_pos = a_pos;
+      }
+    `;
+    const fs = `
+      precision highp float;
+      uniform sampler2D u_tex;
+      varying vec3 v_norm;
+      varying vec2 v_uv;
+      varying vec3 v_pos;
+      void main(){
+        vec3 n = normalize(v_norm);
+        if (!gl_FrontFacing) n = -n;
+        // Accentuate silk fold curvature for rich studio contrast
+        n = normalize(vec3(n.xy * 2.6, max(0.18, n.z)));
+        vec3 tex = texture2D(u_tex, v_uv).rgb;
+        vec3 l1 = normalize(vec3(-0.48, -0.52, 0.70));
+        vec3 l2 = normalize(vec3(0.62, 0.30, 0.68));
+        vec3 v = vec3(0.0, 0.0, 1.0);
+        float d1 = pow(max(dot(n, l1), 0.0), 1.35);
+        float d2 = max(dot(n, l2), 0.0);
+        float spec = pow(max(dot(n, normalize(l1 + v)), 0.0), 20.0);
+        float sheen = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+        vec3 col = tex * (0.28 + d1 * 0.92 + d2 * 0.22)
+                 + vec3(1.0, 0.95, 0.88) * (spec * 0.56 + sheen * 0.24);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function sh(type, src){
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.075, 0.075, 0.08, 1.0);
+
+    // High-resolution print texture (1024x1024 power-of-two so linear mipmaps stay silky crisp!)
+    const texC = document.createElement("canvas");
+    texC.width = 1024; texC.height = 1024;
+    const tx = texC.getContext("2d");
+    const glTex = gl.createTexture();
+    let clothCol = "#d4a26a", inkCol = "#141414", patIdx = 0;
+
+    function buildTexture(){
+      tx.fillStyle = clothCol;
+      tx.fillRect(0, 0, 1024, 1024);
+
+      if (patIdx === 0) {
+        tx.fillStyle = inkCol;
+        tx.fillRect(64, 72, 896, 8);
+        tx.fillRect(64, 944, 896, 6);
+        tx.font = '700 300px "Plus Jakarta Sans", -apple-system, sans-serif';
+        tx.textAlign = "left"; tx.textBaseline = "middle";
+        tx.fillText("MWF", 56, 420);
+        tx.font = '600 54px "Plus Jakarta Sans", -apple-system, sans-serif';
+        tx.fillText("MOTION & MATERIAL", 68, 660);
+        tx.fillRect(68, 748, 320, 10);
+        tx.beginPath(); tx.arc(872, 744, 76, 0, Math.PI * 2); tx.fill();
+      } else if (patIdx === 1) {
+        tx.strokeStyle = inkCol; tx.globalAlpha = 0.45; tx.lineWidth = 4;
+        for (let i = 0; i <= 1024; i += 64) {
+          tx.beginPath(); tx.moveTo(i, 0); tx.lineTo(i, 1024); tx.stroke();
+          tx.beginPath(); tx.moveTo(0, i); tx.lineTo(1024, i); tx.stroke();
+        }
+        tx.globalAlpha = 1; tx.fillStyle = inkCol;
+        tx.beginPath(); tx.arc(512, 512, 168, 0, Math.PI * 2); tx.fill();
+      } else if (patIdx === 2) {
+        tx.fillStyle = inkCol;
+        for (let y = 0; y < 1024; y += 110) tx.fillRect(0, y + 36, 1024, y % 220 === 0 ? 44 : 14);
+      }
+      // Subtle woven linen micro-sheen
+      tx.fillStyle = "rgba(255,255,255,0.03)";
+      for (let y = 0; y < 1024; y += 8) tx.fillRect(0, y, 1024, 1);
+
+      gl.bindTexture(gl.TEXTURE_2D, glTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texC);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+
+    // Static UV + triangle index buffers
+    const uvs = new Float32Array(COUNT * 2);
+    const idxList = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const i = r * COLS + c;
+        uvs[i * 2] = c / (COLS - 1);
+        uvs[i * 2 + 1] = r / (ROWS - 1);
+        if (r < ROWS - 1 && c < COLS - 1) {
+          const a = i, b = i + 1, d = i + COLS, e = i + COLS + 1;
+          idxList.push(a, d, b, b, d, e);
+        }
+      }
+    }
+    const indices = new Uint16Array(idxList);
+    const posData = new Float32Array(COUNT * 3);
+    const normData = new Float32Array(COUNT * 3);
+
+    const posBuf = gl.createBuffer(), normBuf = gl.createBuffer(), uvBuf = gl.createBuffer(), idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
+    const uvLoc = gl.getAttribLocation(prog, "a_uv"); gl.enableVertexAttribArray(uvLoc); gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+
+    const posLoc = gl.getAttribLocation(prog, "a_pos");
+    const normLoc = gl.getAttribLocation(prog, "a_norm");
+    const resLoc = gl.getUniformLocation(prog, "u_res");
+
+    let W = 1280, H = 800, pts = [], links = [], windAmt = 0.55, gravAmt = 0.90, gust = 0, unpinned = false;
+    let px = -999, py = -999, pvx = 0, pvy = 0, dragIdx = -1, simT = 0;
+
+    function initCloth(){
+      pts = []; links = []; unpinned = false;
+      document.getElementById("dropBtn").textContent = "Unpin Side";
+      const cw = Math.min(W * 0.48, 560), ch = Math.min(H * 0.52, 420);
+      const rx = cw / (COLS - 1), ry = ch / (ROWS - 1);
+      const sx = W * 0.5 - cw * 0.5, sy = Math.max(108, H * 0.16);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = sx + c * rx, y = sy + r * ry, z = Math.sin(c * 0.35) * 8;
+          pts.push({ x, y, z, ox: x, oy: y, oz: z, pin: r === 0 });
+        }
+      }
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          if (c < COLS - 1) links.push([i, i + 1, rx]);
+          if (r < ROWS - 1) links.push([i, i + COLS, ry]);
+        }
+      }
+      buildTexture();
+    }
+
+    function resize(){
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      initCloth();
+    }
+    addEventListener("resize", resize); resize();
+
+    canvas.addEventListener("pointerdown", e => {
+      let best = -1, bestD = 56;
+      for (let i = 0; i < COUNT; i++) {
+        const d = Math.hypot(e.clientX - pts[i].x, e.clientY - pts[i].y);
+        if (d < bestD && !pts[i].pin) { bestD = d; best = i; }
+      }
+      dragIdx = best;
+      if (best >= 0) canvas.setPointerCapture(e.pointerId);
+      px = e.clientX; py = e.clientY;
+    });
+    canvas.addEventListener("pointermove", e => {
+      pvx = e.clientX - px; pvy = e.clientY - py;
+      px = e.clientX; py = e.clientY;
+      if (dragIdx >= 0) { pts[dragIdx].x = e.clientX; pts[dragIdx].y = e.clientY; pts[dragIdx].z = 38; }
+    });
+    canvas.addEventListener("pointerup", () => { dragIdx = -1; });
+    canvas.addEventListener("pointerleave", () => { px = -999; py = -999; pvx = 0; pvy = 0; });
+
+    document.querySelectorAll("#pats .chip").forEach(b => b.onclick = () => {
+      document.querySelectorAll("#pats .chip").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      patIdx = +b.dataset.p;
+      document.getElementById("patLbl").textContent = b.textContent;
+      buildTexture();
+    });
+    document.getElementById("windR").oninput = e => { windAmt = +e.target.value; document.getElementById("windV").textContent = windAmt.toFixed(2); };
+    document.getElementById("gravR").oninput = e => { gravAmt = +e.target.value; document.getElementById("gravV").textContent = gravAmt.toFixed(2); };
+    document.getElementById("gustBtn").onclick = () => { gust = 1.9; };
+    document.getElementById("dropBtn").onclick = e => {
+      unpinned = !unpinned;
+      e.target.textContent = unpinned ? "Pin Side" : "Unpin Side";
+      for (let c = Math.floor(COLS * 0.55); c < COLS; c++) pts[c].pin = !unpinned;
+    };
+    document.getElementById("resetBtn").onclick = initCloth;
+
+    mountLabColors({
+      primary: clothCol, secondary: inkCol,
+      onChange(a, b) { clothCol = a; inkCol = b; buildTexture(); }
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(buildTexture);
+
+    function step(){
+      simT += 0.016;
+      gust *= 0.96;
+      const damp = 0.965;
+      for (let i = 0; i < COUNT; i++) {
+        const p = pts[i];
+        if (p.pin || i === dragIdx) continue;
+        const vx = (p.x - p.ox) * damp, vy = (p.y - p.oy) * damp, vz = (p.z - p.oz) * damp;
+        p.ox = p.x; p.oy = p.y; p.oz = p.z;
+        const u = (i % COLS) / (COLS - 1), v = Math.floor(i / COLS) / (ROWS - 1);
+        const w = Math.sin(simT * 2.1 + u * 5.2 + v * 1.8) * 0.75 + Math.cos(simT * 1.4 + v * 3.0) * 0.35;
+        const wz = (w * windAmt + gust * Math.sin(simT * 3.4 + u * 6.0 - v * 1.2) * 1.45) * v;
+        const wx = (Math.sin(simT * 1.8 + v * 3.2) * 0.22 * windAmt + gust * 0.28) * v;
+        let ix = 0, iy = 0, iz = 0;
+        const d = Math.hypot(p.x - px, p.y - py);
+        if (d < 105 && dragIdx < 0) {
+          const f = (1 - d / 105) * 0.28;
+          ix = pvx * f; iy = pvy * f; iz = (Math.hypot(pvx, pvy) * 0.22 + 1.8) * f;
+        }
+        p.x += vx + wx + ix;
+        p.y += vy + gravAmt * 0.46 + iy;
+        p.z += vz + wz - p.z * 0.045 + iz;
+      }
+      pvx *= 0.72; pvy *= 0.72;
+      for (let k = 0; k < 8; k++) {
+        for (let i = 0; i < links.length; i++) {
+          const [a, b, rest] = links[i];
+          const p1 = pts[a], p2 = pts[b];
+          const dx = p2.x - p1.x, dy = p2.y - p1.y, dz = p2.z - p1.z;
+          const dist = Math.hypot(dx, dy, dz) || 0.0001;
+          const diff = (dist - rest) / dist;
+          if (!p1.pin && !p2.pin && a !== dragIdx && b !== dragIdx) {
+            p1.x += dx * diff * 0.5; p1.y += dy * diff * 0.5; p1.z += dz * diff * 0.5;
+            p2.x -= dx * diff * 0.5; p2.y -= dy * diff * 0.5; p2.z -= dz * diff * 0.5;
+          } else if (p1.pin || a === dragIdx) {
+            p2.x -= dx * diff; p2.y -= dy * diff; p2.z -= dz * diff;
+          } else {
+            p1.x += dx * diff; p1.y += dy * diff; p1.z += dz * diff;
+          }
+        }
+      }
+
+      // Write positions + smooth averaged vertex normals
+      normData.fill(0);
+      for (let i = 0; i < COUNT; i++) {
+        posData[i * 3] = pts[i].x;
+        posData[i * 3 + 1] = pts[i].y;
+        posData[i * 3 + 2] = pts[i].z;
+      }
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+        const ux = posData[b] - posData[a], uy = posData[b + 1] - posData[a + 1], uz = posData[b + 2] - posData[a + 2];
+        const vx = posData[c] - posData[a], vy = posData[c + 1] - posData[a + 1], vz = posData[c + 2] - posData[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        normData[a] += nx; normData[a + 1] += ny; normData[a + 2] += nz;
+        normData[b] += nx; normData[b + 1] += ny; normData[b + 2] += nz;
+        normData[c] += nx; normData[c + 1] += ny; normData[c + 2] += nz;
+      }
+    }
+
+    (function draw(){
+      step();
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(resLoc, W, H);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, posData, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(posLoc); gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, normData, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(normLoc); gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+
+      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
