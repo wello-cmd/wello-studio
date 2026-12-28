@@ -19,46 +19,22 @@
   <meta property="og:image" content="https://wello.studio/assets/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <link rel="stylesheet" href="lab.css?v=20261228n3" />
   <script src="color-engine.js"></script>
   <script src="../assets/window-transition.js?v=m29"></script>
 </head>
 <body>
   <header class="lab-topbar">
     <div class="lab-pill"><a class="lab-back" href="../index.html#lab">&larr; Portfolio</a></div>
-    <nav class="lab-pill studies">
-      <a href="vinyl-bots.html">Bots</a>
-      <a href="cloth-poster.html">Cloth</a>
-      <a href="rotary-dial.html">Dial</a>
-      <a href="flip-card.html">Card</a>
-      <a href="liquid-rotor.html">Rotor</a>
-      <a href="impossible-toggle.html">Toggle</a>
-      <a href="pluck-strings.html">Strings</a>
-      <a href="tactile-keys.html">Keys</a>
-      <a href="gooey-mascot.html">Toys</a>
-      <a href="bust-3d.html">Orb</a>
-      <a href="brickify-studio.html" class="active">Brickify</a>
-      <a href="prompt-to-design.html">Poster</a>
-      <a href="spatial-glass.html">Glass</a>
-      <a href="particle-morph.html">Morph 3D</a>
-      <a href="shader-caustics.html">Caustics</a>
-      <a href="rag-constellation.html">RAG</a>
-      <a href="shader-nebula.html">Nebula</a>
-      <a href="heritage-lattice.html">Lattice</a>
-      <a href="physics-pucks.html">Pucks</a>
-      <a href="arcade-runner.html">Runner</a>
-      <a href="liquid-arch.html">Liquid</a>
-      <a href="thermal-smoke.html">Plasma</a>
-      <a href="kinetic-type.html">Type</a>
-    </nav>
+    <nav class="lab-pill studies" id="labNav"></nav>
   </header>
 
   <div class="stage"><canvas id="c"></canvas></div>
 
   <div class="hud-title">
-    <span class="tag">Lab 13 — Photo to LEGO &amp; 3D</span>
+    <span class="tag">Lab 13 — Photo to Bricks &amp; 3D</span>
     <h1>Brickify Studio</h1>
-    <p>Upload any photo or pick a portrait below. Convert it into real shaded LEGO brick mosaics, extruded 3D voxels, clay relief, or halftone art — and export PNG.</p>
+    <p>Turn any photo into brick mosaics, voxels, clay, or halftone.</p>
   </div>
 
   <aside class="controls">
@@ -73,9 +49,9 @@
       </div>
     </div>
     <div class="ctrl-row">
-      <div class="ctrl-head"><span>Style</span><b id="stName">LEGO Bricks</b></div>
+      <div class="ctrl-head"><span>Style</span><b id="stName">Toy Bricks</b></div>
       <div class="chip-row" id="styles">
-        <button class="chip active" data-s="lego">LEGO Bricks</button>
+        <button class="chip active" data-s="lego">Toy Bricks</button>
         <button class="chip" data-s="voxel">3D Voxels</button>
         <button class="chip" data-s="halftone">Halftone</button>
         <button class="chip" data-s="clay">Clay Relief</button>
@@ -197,7 +173,7 @@
             ctx.fillRect(bx + 0.5, by + 0.5, s - 1, Math.max(1.5, s * 0.12));
             ctx.fillStyle = "rgba(0,0,0,0.22)";
             ctx.fillRect(bx + 0.5, by + s - Math.max(1.5, s * 0.12), s - 1, Math.max(1.5, s * 0.12));
-            // Raised circular LEGO stud shadow
+            // Raised circular stud shadow
             const cx = bx + s * 0.5, cy = by + s * 0.5, sr = s * 0.29;
             ctx.fillStyle = "rgba(0,0,0,0.28)";
             ctx.beginPath(); ctx.arc(cx + s * 0.05, cy + s * 0.08, sr, 0, Math.PI * 2); ctx.fill();
@@ -287,5 +263,6 @@
     });
     resize();
   </script>
+  <script src="lab-nav.js?v=20261228n3"></script>
 </body>
 </html>

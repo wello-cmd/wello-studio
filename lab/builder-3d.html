@@ -19,7 +19,7 @@
   <meta property="og:image" content="https://wello.studio/assets/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <link rel="stylesheet" href="lab.css?v=20261228n3" />
   <style>
     html, body { background: #0c0d12; overflow: hidden; transition: background 0.35s ease; }
     body.light { background: #f2f1ed; color: #14151a; }
@@ -90,9 +90,9 @@
   <div class="b-loader" id="loader">Loading 3D Mohammed&hellip;</div>
 
   <div class="hud-title">
-    <span class="tag">Meshy 6 Lite &middot; Interactive 3D Twin</span>
+    <span class="tag">Interactive 3D Twin</span>
     <h1>Builder 3D</h1>
-    <p>Spin around my rigged 3D twin, toggle light or dark studio lighting, trigger wave/walk motions, and ask anything in EN or AR.</p>
+    <p>Spin my rigged 3D twin, switch studio lighting, trigger motions, and chat live.</p>
   </div>
 
   <section class="guide-cloud" id="cloud" aria-label="Chat with 3D Mohammed">
@@ -138,7 +138,7 @@
   </aside>
 
   <script src="../assets/window-transition.js?v=m29"></script>
-  <script src="lab-nav.js?v=20261228n2"></script>
+  <script src="lab-nav.js?v=20261228n3"></script>
   <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -166,14 +166,20 @@
     scene.environmentIntensity = 0.55;
 
     const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 40);
-    camera.position.set(0.35, 1.55, 4.35);
     const controls = new OrbitControls(camera, canvas);
-    controls.target.set(0.18, 0.96, 0);
     controls.enableDamping = true;
     controls.minDistance = 1.4;
     controls.maxDistance = 8.5;
     controls.maxPolarAngle = Math.PI * 0.52;
-    controls.update();
+    const applyDefaultCam = () => {
+      const aspect = innerWidth / innerHeight;
+      const portrait = aspect < 0.82;
+      const z = portrait ? Math.min(6.4, Math.max(5.0, 4.35 * (0.56 / Math.max(0.42, aspect)))) : 4.35;
+      camera.position.set(portrait ? 0 : 0.35, portrait ? 1.50 : 1.55, z);
+      controls.target.set(portrait ? 0 : 0.18, 0.96, 0);
+      controls.update();
+    };
+    applyDefaultCam();
 
     const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.92);
     keyLight.position.set(3, 5.5, 4); keyLight.castShadow = true;
@@ -268,7 +274,7 @@
       e.target.textContent = isLight ? "Dark Studio" : "Light Studio";
     };
     document.getElementById("rstBtn").onclick = () => {
-      camera.position.set(0.35, 1.55, 4.35); controls.target.set(0.18, 0.96, 0);
+      applyDefaultCam();
       controls.autoRotate = false; document.getElementById("spinBtn").textContent = "Auto-Spin";
       chatWaveTimer = 0; setAnim("Idle"); setFace("neutral");
     };

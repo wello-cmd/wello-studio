@@ -101,6 +101,7 @@ html.theme-light .manifesto-band { background: #111112; color: #f5f4f0; }
 html {
   scroll-behavior: smooth;
   background: var(--bg); color: var(--ink);
+  overflow-x: clip;
   font-family: "Plus Jakarta Sans", "Cairo", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 body {
@@ -144,7 +145,7 @@ img { display: block; max-width: 100%; }
 .helmet-src-preload { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
 .helmet-mask-canvas { z-index: 3; }
 .minimal-hero-ui { padding: 0 clamp(68px, 6vw, 84px) clamp(20px, 3.2vh, 34px) clamp(22px, 3.2vw, 44px); align-items: flex-end; }
-.telemetry-card.compact { margin: 0; width: 138px; padding: 12px 13px; border-radius: 12px; text-align: center; align-items: center; }
+.telemetry-card.compact { margin: 0 0 64px 0; width: 138px; padding: 12px 13px; border-radius: 12px; text-align: center; align-items: center; }
 .telemetry-card.compact .tc-track { width: 76px; height: 34px; }
 .telemetry-card.compact strong { font-size: 13.5px; }
 .telemetry-card.compact small { font-size: 9.5px; letter-spacing: 0.04em; }
@@ -238,8 +239,8 @@ html.theme-light .ln-header.is-scrolled {
 html.theme-light .ln-quick-links a:hover, html.theme-light .ln-quick-links a.active { background: rgba(17,17,16,0.08); }
 @media (max-width: 720px) {
   .ln-header.is-scrolled .ln-quick-links { display: none; }
-  .ln-header.is-scrolled .ln-monogram { display: block; width: 34px; }
-  .ln-header.is-scrolled { padding: 7px 9px 7px 15px; }
+  .ln-header.is-scrolled .ln-monogram { display: none !important; }
+  .ln-header.is-scrolled { padding: 7px 8px 7px 14px; }
   .ln-header.is-scrolled .ln-brand strong { font-size: 17px; }
 }
 .ln-brand {
@@ -787,19 +788,19 @@ html.theme-light .light-topo { filter: none; }
 .sig-path { stroke-dasharray: 980; stroke-dashoffset: 980; transition: stroke-dashoffset 1400ms cubic-bezier(0.65, 0, 0.35, 1); }
 .sig-svg.drawn .sig-path { stroke-dashoffset: 0; }
 
-.wipe-head { position: relative; display: inline-block; overflow: hidden; }
-.wipe-head > span { display: inline-block; opacity: 0; transform: translateY(10px); transition: opacity 420ms ease 180ms, transform 420ms var(--ease-out) 180ms; }
+.wipe-head { position: relative; display: inline-block; overflow: hidden; max-width: 100%; }
+.wipe-head > span { display: inline-block; opacity: 0; transform: translateY(10px); transition: opacity 260ms ease 80ms, transform 300ms var(--ease-out) 80ms; }
 .wipe-head::after {
   content: ""; position: absolute; inset: 0; background: var(--accent);
-  transform-origin: left center; transform: scaleX(0); pointer-events: none;
+  transform-origin: left center; transform: scaleX(0); opacity: 0; pointer-events: none;
 }
 .wipe-head.in > span { opacity: 1; transform: translateY(0); }
-.wipe-head.in::after { animation: blockWipe 680ms cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+.wipe-head.in::after { animation: blockWipe 440ms cubic-bezier(0.76, 0, 0.24, 1) forwards; }
 @keyframes blockWipe {
-  0%   { transform-origin: left center; transform: scaleX(0); }
-  45%  { transform-origin: left center; transform: scaleX(1); }
-  55%  { transform-origin: right center; transform: scaleX(1); }
-  100% { transform-origin: right center; transform: scaleX(0); }
+  0%   { transform-origin: left center; transform: scaleX(0); opacity: 1; }
+  45%  { transform-origin: left center; transform: scaleX(1); opacity: 1; }
+  55%  { transform-origin: right center; transform: scaleX(1); opacity: 1; }
+  100% { transform-origin: right center; transform: scaleX(0); opacity: 0; }
 }
 
 .worlds-sec { padding-top: 86px; }
@@ -1089,7 +1090,58 @@ html.theme-light .h3d-stage {
   .notched-footer { padding: 48px 26px 36px; }
 }
 @media (max-width: 600px) {
+  .page { padding: 0 18px; }
+  .section { padding: 68px 0 24px; }
+  .worlds-sec { padding-top: 60px; }
+  .manifesto-band { padding: 68px 0; }
+  .manifesto-copy { font-size: clamp(32px, 9.2vw, 40px); }
+  .sd-copy { padding: 0 16px; }
+  .sd-side span { font-size: clamp(34px, 10vw, 44px); }
+  .sd-caption { white-space: normal; text-align: center; width: calc(100% - 32px); }
+  .minimal-hero-ui {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 72px 18px 16px;
+  }
+  .minimal-right-ctrls { gap: 10px; flex-wrap: nowrap; }
+  .minimal-hero-ui .pill-cta { padding: 9px 18px; font-size: 13px; white-space: nowrap; }
+  .minimal-hero-ui .light-toggle { white-space: nowrap; }
+  .sec-header { margin-bottom: 26px; gap: 16px; }
+  .we-meta { flex-wrap: wrap; gap: 8px 14px; }
+  .archive-row { grid-template-columns: 1fr; gap: 6px; padding: 16px 4px; }
+  .archive-name { font-size: 19px; }
+  .archive-note { font-size: 13.5px; line-height: 1.45; }
+  .archive-year { font-size: 12px; }
+  .worlds-gallery { gap: 14px; margin-bottom: 42px; }
+  .wg-meta { gap: 6px; padding-top: 7px; }
+  .wg-meta strong { font-size: 16.5px; min-width: 0; }
+  .wg-meta span { font-size: 10.5px; flex-shrink: 0; }
+  .hobby-3d { gap: 24px; padding-top: 28px; }
+  .h3d-list { gap: 6px 14px; }
+  .hs-word { font-size: 28px; }
+  .lab-obsidian { padding: 32px 16px 28px; border-radius: 22px; min-width: 0; }
+  .lab-meta-row { margin: 22px 0 20px; padding-bottom: 14px; gap: 12px; }
+  .lab-toolbar { width: 100%; min-width: 0; justify-content: space-between; gap: 8px; }
+  .lab-obsidian .filter-row {
+    flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0;
+    gap: 4px; padding: 4px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .lab-obsidian .filter-row::-webkit-scrollbar { display: none; }
+  .lab-obsidian .flt-btn { font-size: 11px; padding: 5px 10px; white-space: nowrap; flex-shrink: 0; }
+  .lab-obsidian .view-switch { padding: 3px; flex-shrink: 0; }
+  .lab-obsidian .vs-btn { font-size: 11px; padding: 5px 11px; white-space: nowrap; }
   .lab-grid { grid-template-columns: 1fr; }
+  .notched-footer { padding: 38px 20px 30px; border-radius: 22px; }
+  .nf-notch { width: 148px; height: 18px; }
+  .nf-body { grid-template-columns: 1fr; gap: 28px; }
+  .nf-headline { font-size: clamp(36px, 11vw, 48px); }
+  .contact-details a, #inlineEmailBtn { max-width: 100%; overflow-wrap: anywhere; }
+  .cv-row { padding: 15px 16px; gap: 12px; }
+  .cv-row em { flex-shrink: 0; }
+  .site-footer { margin-top: 32px; padding: 20px 18px 80px; gap: 12px; }
+  .footer-links { gap: 12px 16px; }
+  .modal-backdrop { padding: 16px; }
   .ln-cv-pill { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

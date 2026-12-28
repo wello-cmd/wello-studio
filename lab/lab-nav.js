@@ -106,6 +106,95 @@
   const search = panel.querySelector("#lswSearch");
   const body = panel.querySelector("#lswBody");
   let open = false;
+  let hudOpen = false;
+  let ctrlOpen = false;
+  let hudEl = null;
+  let hudBtn = null;
+  let ctrlFab = null;
+
+  function setHudOpen(next) {
+    if (!hudEl || !hudBtn) return;
+    hudOpen = next;
+    hudEl.classList.toggle("hud-open", hudOpen);
+    hudEl.classList.toggle("hud-collapsed", !hudOpen);
+    hudBtn.classList.toggle("open", hudOpen);
+    hudBtn.setAttribute("aria-expanded", String(hudOpen));
+    if (hudOpen) {
+      if (open) setOpen(false);
+      if (ctrlOpen) setCtrlOpen(false);
+    }
+  }
+
+  function setCtrlOpen(next) {
+    if (!ctrlFab) return;
+    ctrlOpen = next;
+    document.documentElement.classList.toggle("ctrl-sheet-open", ctrlOpen);
+    ctrlFab.classList.toggle("open", ctrlOpen);
+    ctrlFab.setAttribute("aria-expanded", String(ctrlOpen));
+    if (ctrlOpen) {
+      if (open) setOpen(false);
+      if (hudOpen) setHudOpen(false);
+    }
+  }
+
+  // Sleek responsive back label + HUD info toggle inside left .lab-pill
+  const leftPill = document.querySelector(".lab-topbar .lab-pill:not(.studies)");
+  if (leftPill) {
+    const backLink = leftPill.querySelector(".lab-back");
+    if (backLink && /Portfolio/i.test(backLink.textContent || "")) {
+      backLink.setAttribute("aria-label", "Back to portfolio");
+      backLink.innerHTML = `<span class="lab-back-arrow" aria-hidden="true">&larr;</span><span class="lab-back-full"> Portfolio</span><span class="lab-back-short"> Back</span>`;
+    }
+  }
+
+  // Collapse .hud-title behind a sleek 'i' button inside the top-left pill
+  hudEl = document.querySelector(".hud-title");
+  if (hudEl && leftPill) {
+    if (!hudEl.id) hudEl.id = "labHudInfo";
+    hudEl.classList.add("hud-collapsed");
+    document.documentElement.classList.add("has-hud-toggle");
+    const sep = document.createElement("span");
+    sep.className = "lab-pill-sep";
+    sep.setAttribute("aria-hidden", "true");
+    hudBtn = document.createElement("button");
+    hudBtn.type = "button";
+    hudBtn.className = "hud-info-btn";
+    hudBtn.setAttribute("aria-label", "About this study");
+    hudBtn.setAttribute("title", "About this study");
+    hudBtn.setAttribute("aria-expanded", "false");
+    hudBtn.setAttribute("aria-controls", hudEl.id);
+    hudBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.75" r="0.65" fill="currentColor" stroke="none"/></svg>`;
+    leftPill.appendChild(sep);
+    leftPill.appendChild(hudBtn);
+    hudBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      setHudOpen(!hudOpen);
+    });
+  }
+
+  // Sleek mobile bottom-sheet toggle button for .controls (hidden on desktop)
+  const controlsEl = document.querySelector(".controls");
+  if (controlsEl) {
+    if (!controlsEl.id) controlsEl.id = "labControls";
+    document.documentElement.classList.add("has-ctrl-sheet");
+    ctrlFab = document.createElement("button");
+    ctrlFab.type = "button";
+    ctrlFab.className = "ctrl-fab";
+    ctrlFab.id = "ctrlFab";
+    ctrlFab.setAttribute("aria-label", "Toggle controls");
+    ctrlFab.setAttribute("aria-expanded", "false");
+    ctrlFab.setAttribute("aria-controls", controlsEl.id);
+    ctrlFab.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.4" fill="var(--bg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--bg)"/><circle cx="5.5" cy="11.5" r="1.4" fill="var(--bg)"/></svg>
+      <span>Controls</span>
+      <svg class="cf-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+    `;
+    document.body.appendChild(ctrlFab);
+    ctrlFab.addEventListener("click", e => {
+      e.stopPropagation();
+      setCtrlOpen(!ctrlOpen);
+    });
+  }
 
   function renderList(filter = "") {
     const q = filter.trim().toLowerCase();
@@ -138,6 +227,8 @@
     trigger.setAttribute("aria-expanded", String(open));
     trigger.classList.toggle("open", open);
     if (open) {
+      if (hudOpen) setHudOpen(false);
+      if (ctrlOpen) setCtrlOpen(false);
       search.value = "";
       renderList("");
       setTimeout(() => search.focus({ preventScroll: true }), 60);
@@ -151,10 +242,15 @@
   search.addEventListener("input", () => renderList(search.value));
   document.addEventListener("click", e => {
     if (open && !panel.contains(e.target) && !nav.contains(e.target)) setOpen(false);
+    if (hudOpen && hudEl && hudBtn && !hudEl.contains(e.target) && !hudBtn.contains(e.target)) setHudOpen(false);
   });
   document.addEventListener("keydown", e => {
     const tag = e.target && e.target.tagName;
-    if (e.key === "Escape" && open) { setOpen(false); return; }
+    if (e.key === "Escape") {
+      if (open) { setOpen(false); return; }
+      if (hudOpen) { setHudOpen(false); return; }
+      if (ctrlOpen) { setCtrlOpen(false); return; }
+    }
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (e.key === "/" && !open) { e.preventDefault(); setOpen(true); }
     else if (e.key === "[") location.href = prevItem.href;

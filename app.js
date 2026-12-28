@@ -687,7 +687,7 @@ document.getElementById("saveVcfBtn").onclick = () => {
       if (en.target.classList.contains("sig-svg")) en.target.classList.add("drawn");
       obs.unobserve(en.target);
     });
-  }, { threshold: 0.28 });
+  }, { threshold: 0.12 });
   document.querySelectorAll(".wipe-head, .sig-svg").forEach(el => obs.observe(el));
 
   // Live 3D Interactive Sidebar Menu Tiles (Work, Lab, Contact) — Home keeps Mohammed's portrait!

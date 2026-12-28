@@ -19,7 +19,7 @@
   <meta property="og:image" content="https://wello.studio/assets/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="lab.css?v=20261228n1" />
+  <link rel="stylesheet" href="lab.css?v=20261228n3" />
   <script src="../assets/window-transition.js?v=m29"></script>
   <style>
     html, body { background: #07080d; overflow: hidden; }
@@ -76,6 +76,7 @@
       backdrop-filter: blur(10px); color: rgba(245,244,240,0.84);
       font: 500 10.5px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: 0.02em;
       white-space: nowrap; pointer-events: none;
+      max-width: calc(100vw - 440px); overflow: hidden; text-overflow: ellipsis;
     }
     .rg-impact {
       position: fixed; inset: 0; pointer-events: none; z-index: 15;
@@ -160,10 +161,33 @@
       72%  { opacity: 0; transform: scale(1.22, 1.38); }
       100% { opacity: 0; transform: scale(1.22, 1.38); }
     }
+    .controls #pBtns { flex-wrap: wrap; }
+    .controls #pBtns .chip { padding: 4.5px 8px; }
+    .controls #pBtns .chip.active { box-shadow: 0 0 10px rgba(242, 184, 75, 0.28); }
+    body.clean-shot .lab-topbar, body.clean-shot .hud-title, body.clean-shot .controls,
+    body.clean-shot .rg-status, body.clean-shot .rg-game-hud, body.clean-shot .rg-keys,
+    body.clean-shot .rg-pops, body.clean-shot .rg-impact, body.clean-shot .rg-loader,
+    body.clean-shot .rg-err { display: none !important; }
     @media (prefers-reduced-motion: reduce) {
       .controls #gBtns .chip[data-g="4"].g5-callout::after { animation: none; opacity: 0.45; }
     }
-    @media (max-width: 400px) {
+    @media (max-width: 780px) {
+      .rg-keys { display: none; }
+      .rg-status {
+        top: 58px; left: 12px; right: 12px;
+        font-size: 10px; padding: 6px 10px; gap: 6px;
+        justify-content: center; flex-wrap: nowrap; overflow-x: auto;
+        white-space: nowrap; scrollbar-width: none;
+      }
+      .rg-status::-webkit-scrollbar { display: none; }
+      .rg-game-hud {
+        top: 94px; left: 12px;
+        min-width: 148px; padding: 7px 10px; font-size: 10px; gap: 5px;
+      }
+      .controls {
+        max-height: 46vh; overflow-y: auto;
+        padding: 10px 12px; gap: 5px;
+      }
       .controls .chip-row { flex-wrap: wrap; }
     }
   </style>
@@ -206,7 +230,7 @@
   </div>
 
   <div class="rg-keys" id="keysHint">
-    <kbd>WASD</kbd> Move &middot; <kbd>Space</kbd> Jump/Up &middot; <kbd>E</kbd> Fly &middot; <kbd>R</kbd> Giant &middot; <kbd>X</kbd> Slam &middot; <kbd>T</kbd> Spin &middot; <kbd>Z</kbd> Bolt &middot; <kbd>F</kbd> Punch &middot; <kbd>G</kbd> Gatling
+    <kbd>WASD</kbd> Move &middot; <kbd>Space</kbd> Jump &middot; <kbd>E</kbd> Stretch &middot; <kbd>R</kbd> Slingshot &middot; <kbd>X</kbd> Palm Blast &middot; <kbd>T</kbd> Whip Kick &middot; <kbd>Z</kbd> Spring Slam &middot; <kbd>F</kbd> Punch &middot; <kbd>G</kbd> Gatling
   </div>
   <div class="rg-impact" id="impactFlash" aria-hidden="true">
     <svg viewBox="0 0 1280 800" preserveAspectRatio="none">
@@ -226,9 +250,9 @@
   <div class="rg-pops" id="popLayer" aria-hidden="true"></div>
 
   <div class="hud-title">
-    <span class="tag">Meshy 6 Lite &middot; Playable 3D Arena</span>
+    <span class="tag">Playable 3D Arena</span>
     <h1>Rubber Gear</h1>
-    <p id="gDesc">Fight live 3D arena drones across five transforming worlds, dodge telegraphed lunges, throw straight two-bone elastic punches, smash crates, bounce for sky orbs, and switch Gears mid-combo.</p>
+    <p id="gDesc">Elastic strikes, dash slams, and spinning kicks on the Harbor Deck.</p>
   </div>
 
   <aside class="controls">
@@ -259,13 +283,13 @@
       </div>
     </div>
     <div class="ctrl-row">
-      <div class="ctrl-head"><span>Gear 5 Powers</span><b id="pLbl">Ready</b></div>
-      <div class="chip-row">
-        <button type="button" class="chip" id="flyBtn">Fly</button>
-        <button type="button" class="chip" id="giantBtn">Giant</button>
-        <button type="button" class="chip" id="slamBtn">Slam</button>
-        <button type="button" class="chip" id="toonBtn">Spin</button>
-        <button type="button" class="chip" id="boltBtn">Bolt</button>
+      <div class="ctrl-head"><span id="pTitle">Base Powers</span><b id="pLbl">Ready</b></div>
+      <div class="chip-row" id="pBtns">
+        <button type="button" class="chip" data-p="0" id="pBtn0">Stretch</button>
+        <button type="button" class="chip" data-p="1" id="pBtn1">Slingshot</button>
+        <button type="button" class="chip" data-p="2" id="pBtn2">Palm Blast</button>
+        <button type="button" class="chip" data-p="3" id="pBtn3">Whip Kick</button>
+        <button type="button" class="chip" data-p="4" id="pBtn4">Spring Slam</button>
       </div>
     </div>
     <div class="ctrl-row">
@@ -288,12 +312,14 @@
     </div>
   </aside>
 
-  <script src="lab-nav.js?v=20261228n2"></script>
+  <script src="lab-nav.js?v=20261228n3"></script>
   <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    if (location.search.includes("clean=1")) document.body.classList.add("clean-shot");
 
     const canvas = document.getElementById("c3d");
     const loaderEl = document.getElementById("loader");
@@ -1069,6 +1095,38 @@
     const chargeMat = new THREE.MeshBasicMaterial({ color: 0xf2b84b, transparent: true, opacity: 0, side: THREE.DoubleSide });
     const chargeRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 48), chargeMat); scene.add(chargeRing);
 
+    // ===== Multi-Gear Signature Power VFX Meshes =====
+    const auraRingMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const auraRing = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.94, 48), auraRingMat);
+    auraRing.rotation.x = -Math.PI / 2; auraRing.visible = false; scene.add(auraRing);
+
+    const guardDome = new THREE.Group(); guardDome.visible = false;
+    const guardShellMat = new THREE.MeshBasicMaterial({ color: 0xffcf5a, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false });
+    const guardWireMat = new THREE.MeshBasicMaterial({ color: 0xffe896, wireframe: true, transparent: true, opacity: 0.42, depthWrite: false });
+    guardDome.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.38, 1), guardShellMat));
+    guardDome.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.41, 1), guardWireMat));
+    scene.add(guardDome);
+
+    const titanFistMesh = new THREE.Group(); titanFistMesh.visible = false;
+    const titanMainMat = new THREE.MeshStandardMaterial({ color: 0xd99b43, emissive: 0x70390a, emissiveIntensity: 0.45, roughness: 0.34, metalness: 0.28 });
+    const titanTrimMat = new THREE.MeshBasicMaterial({ color: 0xffe69c, transparent: true, opacity: 0.85, depthWrite: false });
+    const tfCore = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.78, 0.94), titanMainMat);
+    const tfSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.35, 12), titanMainMat);
+    tfSleeve.rotation.x = Math.PI / 2; tfSleeve.position.z = -1.05;
+    const tfHalo = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.048, 8, 28), titanTrimMat);
+    tfHalo.position.z = 0.08;
+    titanFistMesh.add(tfCore, tfSleeve, tfHalo);
+    for (let k = -1; k <= 1; k++) {
+      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), titanMainMat);
+      knuckle.position.set(k * 0.26, 0.16, 0.46); titanFistMesh.add(knuckle);
+    }
+    scene.add(titanFistMesh);
+
+    const ricochetOrb = new THREE.Group(); ricochetOrb.visible = false;
+    ricochetOrb.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    const ricoShell = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff283c, transparent: true, opacity: 0.88, depthWrite: false }));
+    ricochetOrb.add(ricoShell); scene.add(ricochetOrb);
+
     function spawnDebris(origin, colHex, n = 12, baseCol = 0x8f5f35, y0 = 0.55) {
       for (let i = 0; i < n; i++) {
         const m = new THREE.Mesh(debGeo, new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? colHex : baseCol, roughness: 0.55, metalness: 0.35 }));
@@ -1139,35 +1197,35 @@
         hex: "#f2b84b", rim: 0xf2b84b, fog: 0x161314, deckCol: 0x2d241e, apronCol: 0x161312, trimCol: 0xc2954d,
         crateCol: 0x8f5f35, skyTop: 0x0e192d, skyMid: 0x452d24, skyBot: 0x120d0c, skyGlow: 0xf2b84b,
         hemiTop: 0xdce6ff, hemiBot: 0x3a2618, steam: false, bolts: false, spd: 1.0, dmg: 1, fistW: 1.15,
-        desc: "Battle live 3D drones on the Harbor Deck! WASD to move, Shift to run, Space to jump, F / Click to throw straight two-bone elastic punches, G for Gatling."
+        desc: "Elastic strikes, dash slams, and spinning kicks on the Harbor Deck."
       },
       {
         n: "Gear 2 \u00b7 Steam", arena: "Volcanic Forge", file: "../assets/meshy-opt-g2.glb?v=m7",
         hex: "#ff4638", rim: 0xff4638, fog: 0x1c080a, deckCol: 0x1e1416, apronCol: 0x110809, trimCol: 0x993026,
         crateCol: 0x7d231e, skyTop: 0x1b0709, skyMid: 0x5c1814, skyBot: 0x100506, skyGlow: 0xff4828,
         hemiTop: 0xffcfc4, hemiBot: 0x40120c, steam: true, steamCol: 0xfff0ec, bolts: false, spd: 1.40, dmg: 1, fistW: 1.18,
-        desc: "Superheated sprint speed and rapid straight-arm Gatling flurries across the Volcanic Forge arena."
+        desc: "Blistering steam speed, rapid volleys, and overheat surges inside the Forge."
       },
       {
         n: "Gear 3 \u00b7 Colossus", arena: "Colossus Ring", file: "../assets/meshy-opt-g3.glb?v=m7",
         hex: "#ffba52", rim: 0xffba52, fog: 0x1f160e, deckCol: 0x3d3024, apronCol: 0x1d1610, trimCol: 0xc28a42,
         crateCol: 0x9c7b4a, skyTop: 0x191826, skyMid: 0x614124, skyBot: 0x1a120a, skyGlow: 0xffba52,
         hemiTop: 0xffe4bd, hemiBot: 0x3d2814, steam: true, steamCol: 0xfff2d8, bolts: false, spd: 0.98, dmg: 2, fistW: 1.45,
-        desc: "Heavy-hitter Colossus Ring — giant straight-arm punches deal double damage and launch enemies flying!"
+        desc: "Colossal punches, tremor stomps, and armored guards across the Colossus Ring."
       },
       {
         n: "Gear 4 \u00b7 Armor", arena: "Storm Ring", file: "../assets/meshy-opt-g4.glb?v=m7",
         hex: "#ff283c", rim: 0xff283c, fog: 0x0c0712, deckCol: 0x16141d, apronCol: 0x0b0910, trimCol: 0x8f2232,
         crateCol: 0x521826, skyTop: 0x0b0c22, skyMid: 0x3e1026, skyBot: 0x08060c, skyGlow: 0xff2842,
         hemiTop: 0xd0c6ff, hemiBot: 0x2e0b16, steam: true, steamCol: 0x2a1d24, bolts: true, spd: 1.24, dmg: 2, fistW: 1.28,
-        desc: "Obsidian Storm Ring with floating anti-gravity shards, armored hover bounce, crackling arcs, and crushing punches."
+        desc: "Hover thrusters, meteor charges, ricochet strikes, and crimson lightning pulses."
       },
       {
         n: "Gear 5 \u00b7 Awakening", arena: "Cloud Sanctuary", file: "../assets/meshy-opt-g5.glb?v=m7",
         hex: "#fff0bf", rim: 0xffe9a8, fog: 0x1d2538, deckCol: 0xd8dce8, apronCol: 0x9aa4be, trimCol: 0xf2d178,
         crateCol: 0xbac8e8, skyTop: 0x1b2b52, skyMid: 0x6b7aa0, skyBot: 0x3a4668, skyGlow: 0xfff0c0,
         hemiTop: 0xffffff, hemiBot: 0x7a88a8, steam: true, steamCol: 0xf4f7ff, bolts: true, spd: 1.32, dmg: 3, fistW: 1.32,
-        desc: "Cloud Sanctuary soaring above the clouds — clean arms, blinking eyes, laughing jaw motion, flight, moon-run cloud rings, giant mode, ground bounce slams, and sky lightning bolts!"
+        desc: "Soar above the clouds with giant form, bounce slams, and sky bolts."
       }
     ];
 
@@ -1239,13 +1297,17 @@
     let tension = 1.0, audioOn = false, ac = null;
     let hp = 100, invuln = 0, hitstop = 0;
     let hits = 0, score = 0, comboCount = 0, comboTimer = 0, kos = 0, orbsGot = 0, smashed = 0;
-    // Gear 5 Flight + Toon-Force state!
+    // Flight, Giant, & All-Gear Signature Power State
     let flying = false, giantOn = false, g5Scale = 1.0, g5ScaleVel = 0;
-    let slamActive = false, rubberWaveT = 0, rubberWaveOrig = new THREE.Vector3();
-    let spinTimer = 0, lastSpaceTap = 0, flightTiltX = 0, flightRollZ = 0;
+    let slamActive = false, slamKind = "toon", rubberWaveT = 0, rubberWaveOrig = new THREE.Vector3();
+    let spinTimer = 0, spinKind = "toon", spinStruck = false, lastSpaceTap = 0, flightTiltX = 0, flightRollZ = 0;
+    let overheatTimer = 0, guardTimer = 0, dashState = null, titanFistState = null, ricochetState = null;
+    let volleyBoost = false, flurryBoost = false, comboQueue = [];
     const impactFlash = document.getElementById("impactFlash");
     const popLayer = document.getElementById("popLayer");
+    const pTitle = document.getElementById("pTitle");
     const pLbl = document.getElementById("pLbl");
+    const pBtnEls = [0, 1, 2, 3, 4].map(i => document.getElementById(`pBtn${i}`));
     function flashImpact(ms = 92) {
       impactFlash.classList.add("on");
       document.body.classList.add("rg-bw");
@@ -1273,8 +1335,8 @@
 
     // Precision 2-Bone Straight-Arm Punch Envelopes (0.56s cinematic hold so every strike reads clearly!)
     const PUNCH_DUR = 0.56;
-    let rPunch = { active: false, t: 0, dur: PUNCH_DUR, pwr: 1.0, struck: false, reachDist: 2.1, targetPt: new THREE.Vector3(0, 1.18, 2.0) };
-    let lPunch = { active: false, t: 0, dur: PUNCH_DUR, pwr: 1.0, struck: false, reachDist: 2.1, targetPt: new THREE.Vector3(0, 1.18, 2.0) };
+    let rPunch = { active: false, t: 0, dur: PUNCH_DUR, pwr: 1.0, reachMul: 1.0, struck: false, reachDist: 2.1, targetPt: new THREE.Vector3(0, 1.18, 2.0) };
+    let lPunch = { active: false, t: 0, dur: PUNCH_DUR, pwr: 1.0, reachMul: 1.0, struck: false, reachDist: 2.1, targetPt: new THREE.Vector3(0, 1.18, 2.0) };
     let charging = false, chargeLvl = 0, gatTimer = 0, gatSide = 0;
     let jumpY = 0, jumpV = 0, landSquash = 0, chestFlex = 0, padCooldown = 0, stepTimer = 0;
     let tRotX = 0, tRotV = 0, tFlash = 0, showTarget = true;
@@ -1371,16 +1433,10 @@
         if (i === 4) b.classList.toggle("g5-callout", gear === 0);
       });
 
+      clearTempPowers();
+      refreshPowerUI();
       const showActive = () => {
         rigs.forEach((r, i) => { if (r) r.root.visible = (i === gear); });
-        if (gear !== 4) {
-          flying = false; giantOn = false; spinTimer = 0; slamActive = false; clearLightningBolt(); moonRunOp = 0;
-          moonGrp.visible = false; drumGrp.visible = false;
-          document.getElementById("flyBtn").classList.remove("active");
-          document.getElementById("giantBtn").classList.remove("active");
-          document.getElementById("boltBtn").classList.remove("active");
-          pLbl.textContent = "Ready";
-        }
         if (burst) {
           triggerBlink(0.08); yellPulse = 0.85;
           const ctr = new THREE.Vector3(playerPos.x, 1.05 + jumpY, playerPos.z);
@@ -1427,8 +1483,9 @@
     }
 
     function applyImpactAt(hitPt, pwr = 1.0, handName = "right") {
-      const dmg = GEARS[gear].dmg * (pwr > 1.35 ? 2 : 1);
+      const dmg = GEARS[gear].dmg * (pwr > 1.35 ? 2 : 1) + (overheatTimer > 0 ? 1 : 0);
       const hitRange = gear === 2 ? 2.85 : (gear === 4 ? 2.55 : 2.25);
+      const fxCol = overheatTimer > 0 ? 0xff4638 : (flurryBoost ? 0xff283c : GEARS[gear].rim);
       let connected = false;
 
       if (showTarget) {
@@ -1436,7 +1493,7 @@
         if (ow.distanceTo(hitPt) < 1.35 || ow.distanceTo(playerPos) < hitRange) {
           hits += 1; stCombo.textContent = `${hits} Hit${hits === 1 ? "" : "s"}`;
           tRotV += 0.22 * pwr; tFlash = 1.0; connected = true;
-          spawnWave(GEARS[gear].rim, ow, false, 1.10); spawnSparks(GEARS[gear].rim, ow, 16);
+          spawnWave(fxCol, ow, false, 1.10); spawnSparks(fxCol, ow, 16);
           addScore(25, "Target Hit");
         }
       }
@@ -1455,9 +1512,9 @@
             const push = new THREE.Vector3().subVectors(e.pos, playerPos); push.y = 0;
             if (push.lengthSq() < 0.001) push.copy(playerFwd());
             push.normalize();
-            e.vel.addScaledVector(push, 6.2 + pwr * 2.5 + (gear === 2 ? 3.0 : 0));
-            spawnWave(GEARS[gear].rim, eCtr, false, 1.12);
-            spawnSparks(e.spec.coreCol, eCtr, pwr > 1.3 ? 22 : 16, pwr > 1.3 ? 1.25 : 1.05);
+            e.vel.addScaledVector(push, 6.2 + pwr * 2.5 + (gear === 2 ? 3.0 : 0) + (flurryBoost ? 2.6 : 0));
+            spawnWave(fxCol, eCtr, false, 1.12);
+            spawnSparks(flurryBoost ? 0xff283c : e.spec.coreCol, eCtr, pwr > 1.3 ? 22 : 16, pwr > 1.3 ? 1.25 : 1.05);
             hitstop = pwr > 1.35 ? 0.046 : 0.034;
             shake = Math.max(shake, pwr > 1.35 ? 0.125 : 0.075);
             if (e.hp <= 0) {
@@ -1479,40 +1536,44 @@
           if (!c.alive) return;
           if (c.pos.distanceTo(new THREE.Vector3(hitPt.x, 0, hitPt.z)) < 1.25 || c.pos.distanceTo(playerPos) < hitRange) {
             c.alive = false; c.grp.visible = false; c.respawn = 4.4; smashed += 1; hudSmash.textContent = String(smashed); connected = true;
-            spawnDebris(c.pos, GEARS[gear].rim, gear === 2 ? 18 : 12, crateMat.color.getHex(), 0.45);
-            spawnSparks(GEARS[gear].rim, new THREE.Vector3(c.pos.x, 0.55, c.pos.z), 14, 1.05);
-            spawnWave(GEARS[gear].rim, new THREE.Vector3(c.pos.x, 0.55, c.pos.z), false, 1.12);
+            spawnDebris(c.pos, fxCol, gear === 2 ? 18 : 12, crateMat.color.getHex(), 0.45);
+            spawnSparks(fxCol, new THREE.Vector3(c.pos.x, 0.55, c.pos.z), 14, 1.05);
+            spawnWave(fxCol, new THREE.Vector3(c.pos.x, 0.55, c.pos.z), false, 1.12);
             shake = Math.max(shake, 0.095); playSound("boom", 0.78); addScore(150, "SMASH!");
           }
         });
       }
 
       if (!connected) {
-        spawnWave(GEARS[gear].rim, hitPt, false, 1.07);
-        spawnSparks(GEARS[gear].rim, hitPt, 8);
+        spawnWave(fxCol, hitPt, false, 1.07);
+        spawnSparks(fxCol, hitPt, 8);
         playSound("boom", 1.15);
       }
     }
 
-    function launchHand(slot, pwr = 1.0, handName = "right") {
-      const lock = pickPunchTarget(4.5);
+    function launchHand(slot, pwr = 1.0, handName = "right", reachMul = 1.0, durMul = 1.0) {
+      const lock = pickPunchTarget(4.5 * reachMul);
       if (lock) {
         targetYaw = Math.atan2(lock.pt.x - playerPos.x, lock.pt.z - playerPos.z);
         playerYaw = targetYaw;
         slot.targetPt.copy(lock.pt);
-        slot.reachDist = Math.max(1.25, Math.min(3.4, playerPos.distanceTo(new THREE.Vector3(lock.pt.x, 0, lock.pt.z))));
+        slot.reachDist = Math.max(1.25, Math.min(3.4 * reachMul, playerPos.distanceTo(new THREE.Vector3(lock.pt.x, 0, lock.pt.z))));
       } else {
         const fwd = playerFwd();
-        slot.reachDist = 2.05;
+        slot.reachDist = 2.05 * reachMul;
         slot.targetPt.set(playerPos.x + fwd.x * slot.reachDist, 1.22 + jumpY, playerPos.z + fwd.z * slot.reachDist);
       }
-      slot.active = true; slot.t = 0; slot.dur = (gatTimer > 0 ? 0.24 : PUNCH_DUR) / (gear === 1 ? 1.22 : 1.0);
+      slot.reachMul = reachMul;
+      slot.active = true; slot.t = 0;
+      const baseDur = gatTimer > 0 ? (volleyBoost ? 0.17 : (flurryBoost ? 0.21 : 0.24)) : PUNCH_DUR;
+      slot.dur = (baseDur * durMul) / (gear === 1 ? 1.22 : 1.0) / (overheatTimer > 0 ? 1.18 : 1.0);
       slot.pwr = pwr; slot.struck = false;
       yellPulse = Math.max(yellPulse, handName === "right" ? 0.94 : 0.72);
       const fwd = playerFwd();
-      spawnStreak(GEARS[gear].rim, new THREE.Vector3(playerPos.x + fwd.x * 0.75, 1.22 + jumpY, playerPos.z + fwd.z * 0.75), fwd);
-      if (gear >= 3 || pwr > 1.35) { spawnBolt3D(GEARS[gear].rim); spawnBolt3D(0xffffff); }
-      setStatus(pwr > 1.3 ? "Mega Punch!" : (handName === "right" ? "Right Straight!" : "Left Jab!"), 780);
+      const sCol = (overheatTimer > 0 || volleyBoost) ? 0xff4638 : (flurryBoost ? 0xff283c : GEARS[gear].rim);
+      spawnStreak(sCol, new THREE.Vector3(playerPos.x + fwd.x * 0.75, 1.22 + jumpY, playerPos.z + fwd.z * 0.75), fwd);
+      if (gear >= 3 || pwr > 1.35 || overheatTimer > 0) { spawnBolt3D(sCol); spawnBolt3D(0xffffff); }
+      setStatus(reachMul > 1.4 ? "Stretch Snap!" : (pwr > 1.3 ? "Mega Punch!" : (handName === "right" ? "Right Straight!" : "Left Jab!")), 780);
     }
 
     const fireRightPunch = (pwr = 1.0) => launchHand(rPunch, pwr, "right");
@@ -1534,47 +1595,335 @@
       playSound("shift", 0.92); setStatus("Power Flex!", 900);
     };
 
+    // ===== ALL-GEAR SIGNATURE POWERS (BASE, GEAR 2, GEAR 3, GEAR 4, GEAR 5) =====
+    function clearTempPowers() {
+      flying = false; giantOn = false; spinTimer = 0; spinKind = "toon"; spinStruck = false;
+      slamActive = false; slamKind = "toon"; overheatTimer = 0; guardTimer = 0;
+      dashState = null; titanFistState = null; ricochetState = null;
+      volleyBoost = false; flurryBoost = false; comboQueue.length = 0;
+      clearLightningBolt(); moonRunOp = 0;
+      moonGrp.visible = false; drumGrp.visible = false;
+      auraRing.visible = false; guardDome.visible = false;
+      titanFistMesh.visible = false; ricochetOrb.visible = false;
+    }
+
+    function hitEnemiesInRadius(center, radius, dmg, opts = {}) {
+      const bonusDmg = dmg + (overheatTimer > 0 ? 1 : 0);
+      const col = opts.col ?? GEARS[gear].rim;
+      let hitCount = 0;
+      if (showTarget && opts.hitTarget !== false) {
+        const ow = new THREE.Vector3(); targetOrb.getWorldPosition(ow);
+        if (ow.distanceTo(center) < radius + 0.55) {
+          hits += 1; stCombo.textContent = `${hits} Hit${hits === 1 ? "" : "s"}`;
+          tRotV += 0.28; tFlash = 1.0; hitCount += 1;
+          spawnSparks(col, ow, 14, 1.15); addScore(opts.targetPts ?? 30, opts.targetLabel ?? "Target Hit");
+        }
+      }
+      if (playMode) {
+        enemies.forEach(e => {
+          if (!e.alive) return;
+          if (opts.onlyIdx !== undefined && e.idx !== opts.onlyIdx) return;
+          const eCtr = new THREE.Vector3(e.pos.x, 1.08 * e.spec.sc, e.pos.z);
+          if (eCtr.distanceTo(center) < radius + 0.25) {
+            hitCount += 1; hits += 1; stCombo.textContent = `${hits} Hit${hits === 1 ? "" : "s"}`;
+            const push = opts.dir ? opts.dir.clone().setY(0) : new THREE.Vector3().subVectors(e.pos, center).setY(0);
+            if (push.lengthSq() < 0.001) push.copy(playerFwd());
+            push.normalize();
+            e.vel.addScaledVector(push, opts.knock ?? 6.5);
+            if (opts.airVy) { e.airVy = Math.max(e.airVy, opts.airVy); e.airY = Math.max(e.airY, 0.06); }
+            if (opts.flatT) e.flatT = Math.max(e.flatT, opts.flatT);
+            e.stun = Math.max(e.stun, opts.stun ?? 0.65); e.state = "stun"; e.hitFlash = 1.0; e.recoilT = 1.0; e.warnGrp.visible = false;
+            e.hp = Math.max(0, e.hp - bonusDmg);
+            spawnSparks(col, eCtr, opts.sparks ?? 16, opts.sparkBoost ?? 1.15);
+            if (opts.chainFrom) spawnChainArc(opts.chainFrom, eCtr, col);
+            if (e.hp <= 0) {
+              e.alive = false; e.grp.visible = false; e.shadowMesh.visible = false; e.warnGrp.visible = false; e.respawn = 4.0;
+              kos += 1; hudKo.textContent = String(kos);
+              spawnDebris(e.pos, col, 18, e.spec.col, 0.95);
+              spawnWave(0xffffff, eCtr, false, 1.16);
+              addScore(opts.koPts ?? 320, opts.koLabel ?? "KO!");
+              setHp(hp + 6);
+            } else {
+              addScore(opts.pts ?? 100, opts.hitLabel ?? "HIT!");
+            }
+          }
+        });
+        if (opts.crates !== false) {
+          crates.forEach(c => {
+            if (!c.alive) return;
+            if (c.pos.distanceTo(new THREE.Vector3(center.x, 0, center.z)) < radius + 0.35) {
+              c.alive = false; c.grp.visible = false; c.respawn = 4.4; smashed += 1; hudSmash.textContent = String(smashed);
+              spawnDebris(c.pos, col, 14, crateMat.color.getHex(), 0.48);
+              spawnWave(col, new THREE.Vector3(c.pos.x, 0.55, c.pos.z), false, 1.10);
+              addScore(150, "SMASH!");
+            }
+          });
+        }
+      }
+      return hitCount;
+    }
+
+    function startDashAttack(cfg) {
+      if (dashState) return;
+      const lock = pickPunchTarget(cfg.lockRange ?? 7.5);
+      const dir = lock
+        ? new THREE.Vector3(lock.pt.x - playerPos.x, 0, lock.pt.z - playerPos.z).normalize()
+        : playerFwd().clone().setY(0).normalize();
+      targetYaw = Math.atan2(dir.x, dir.z); playerYaw = targetYaw;
+      dashState = { ...cfg, dir, t: 0, hitSet: new Set() };
+      yellPulse = 0.95; triggerBlink(0.10);
+      spawnWave(cfg.col, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), false, 1.16);
+      spawnSparks(cfg.col, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), 18, 1.2);
+      spawnComicPop(cfg.pop, new THREE.Vector3(playerPos.x, 1.9 + jumpY, playerPos.z), cfg.popCol);
+      playSound(cfg.snd ?? "shift", cfg.sndPitch ?? 1.4);
+      setStatus(cfg.status, 950);
+    }
+
+    // Base Form Signature Powers
+    function triggerStretch() {
+      yellPulse = 0.9; triggerBlink(0.08);
+      launchHand(rPunch, 1.42, "right", 2.0, 1.08);
+      spawnComicPop("SNAP!", new THREE.Vector3(playerPos.x, 1.95 + jumpY, playerPos.z), "#ffe49a");
+      playSound("bounce", 1.2); setStatus("Elastic Stretch!", 900);
+    }
+    function triggerSlingshot() {
+      startDashAttack({ dir: playerFwd(), spd: 13.5, dur: 0.30, dmg: 2, radius: 1.85, knock: 8.5, col: 0xf2b84b, pop: "WHOOSH!", popCol: "#ffe49a", status: "Slingshot Dash!", snd: "bounce", sndPitch: 1.1 });
+    }
+    function triggerPalmBlast() {
+      launchHand(rPunch, 1.25, "right", 1.15, 0.85);
+      launchHand(lPunch, 1.25, "left", 1.15, 0.85);
+      const fwd = playerFwd();
+      const ctr = new THREE.Vector3(playerPos.x + fwd.x * 1.45, 1.0 + jumpY, playerPos.z + fwd.z * 1.45);
+      spawnWave(0xf2b84b, ctr, false, 1.20); spawnWave(0xffffff, ctr, true, 1.16);
+      spawnSparks(0xffe084, ctr, 22, 1.25);
+      hitEnemiesInRadius(ctr, 2.8, 2, { dir: fwd, knock: 10.5, stun: 0.85, col: 0xf2b84b, hitLabel: "SHOVE!", koLabel: "BLAST KO!" });
+      shake = Math.max(shake, 0.11); hitstop = 0.036;
+      spawnComicPop("SHOVE!", new THREE.Vector3(ctr.x, ctr.y + 0.85, ctr.z), "#ffe9a8");
+      playSound("boom", 0.92); setStatus("Palm Blast!", 900);
+    }
+    function triggerWhipKick() {
+      if (spinTimer > 0) return;
+      spinKind = "whip"; spinTimer = 0.42; spinStruck = false; yellPulse = 0.88;
+      spawnWave(0xf2b84b, new THREE.Vector3(playerPos.x, 0.72 + jumpY, playerPos.z), true, 1.22);
+      spawnComicPop("WHIP!", new THREE.Vector3(playerPos.x, 1.85 + jumpY, playerPos.z), "#ffe9a8");
+      playSound("shift", 1.45); setStatus("Whip Kick!", 850);
+    }
+    function triggerSpringSlam() {
+      if (slamActive) return;
+      slamActive = true; slamKind = "spring"; flying = false;
+      jumpY = Math.max(jumpY, 1.65); jumpV = -0.22; yellPulse = 0.95;
+      spawnComicPop("SPRING!", new THREE.Vector3(playerPos.x, jumpY + 1.6, playerPos.z), "#ffe49a");
+      playSound("bounce", 1.15); setStatus("Spring Slam!", 950);
+    }
+
+    // Gear 2 · Steam Signature Powers
+    function triggerJetDash() {
+      startDashAttack({ dir: playerFwd(), spd: 18.0, dur: 0.24, dmg: 2, radius: 1.9, knock: 7.5, col: 0xff4638, pop: "JET!", popCol: "#ffb4a8", status: "Jet Dash!", snd: "shift", sndPitch: 1.75 });
+    }
+    function triggerRapidVolley() {
+      volleyBoost = true; flurryBoost = false; gatTimer = 54; yellPulse = 0.95;
+      spawnWave(0xff4638, new THREE.Vector3(playerPos.x, 1.15 + jumpY, playerPos.z), false, 1.16);
+      spawnComicPop("TURBO!", new THREE.Vector3(playerPos.x, 2.0 + jumpY, playerPos.z), "#ffb4a8");
+      playSound("shift", 1.65); setStatus("Rapid Volley!", 1600);
+    }
+    function triggerSteamBurst() {
+      const ctr = new THREE.Vector3(playerPos.x, 0.95 + jumpY, playerPos.z);
+      flashImpact(70); shake = Math.max(shake, 0.13); hitstop = 0.04;
+      spawnWave(0xffffff, ctr, true, 1.24); spawnWave(0xff4638, ctr, true, 1.18); spawnWave(0xff9a8a, new THREE.Vector3(ctr.x, ctr.y + 0.35, ctr.z), false, 1.14);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        spawnSteam(0xfff0ec, 0.42, new THREE.Vector3(playerPos.x + Math.cos(a) * 0.9, 0.45 + jumpY, playerPos.z + Math.sin(a) * 0.9));
+      }
+      hitEnemiesInRadius(ctr, 3.8, 2, { knock: 9.8, airVy: 3.4, stun: 1.1, col: 0xff4638, hitLabel: "SCALD!", koLabel: "STEAM KO!", pts: 120 });
+      spawnComicPop("BURST!", new THREE.Vector3(playerPos.x, 2.05 + jumpY, playerPos.z), "#ffd6cf");
+      playSound("boom", 0.85); setStatus("Steam Burst!", 950);
+    }
+    function triggerTwinPiston() {
+      launchHand(rPunch, 1.45, "right", 1.25, 0.72);
+      spawnComicPop("PISTON!", new THREE.Vector3(playerPos.x, 2.0 + jumpY, playerPos.z), "#ffb4a8");
+      comboQueue.push({ t: 0.19, fn: () => {
+        launchHand(lPunch, 1.55, "left", 1.32, 0.72);
+        spawnComicPop("BAM!", new THREE.Vector3(playerPos.x, 1.85 + jumpY, playerPos.z), "#fff2e0");
+      }});
+      playSound("hit", 1.3); setStatus("Twin Piston!", 900);
+    }
+    function triggerOverheat() {
+      overheatTimer = overheatTimer > 0 ? 0 : 5.0;
+      const ctr = new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z);
+      if (overheatTimer > 0) {
+        yellPulse = 1.0; triggerBlink(0.10);
+        spawnWave(0xff4638, ctr, true, 1.20); spawnSparks(0xff785a, ctr, 24, 1.3);
+        for (let i = 0; i < 8; i++) spawnSteam(0xffece6, 0.36, ctr);
+        spawnComicPop("OVERHEAT!", new THREE.Vector3(playerPos.x, 2.15 + jumpY, playerPos.z), "#ff8070");
+        playSound("zap", 0.9); setStatus("Overheat Active!", 1200);
+      } else {
+        setStatus("Steam Cooled", 700);
+      }
+      refreshPowerUI();
+    }
+
+    // Gear 3 · Colossus Signature Powers
+    function triggerTitanFist() {
+      if (titanFistState) return;
+      const lock = pickPunchTarget(6.5);
+      const dir = lock
+        ? new THREE.Vector3(lock.pt.x - playerPos.x, 0, lock.pt.z - playerPos.z).normalize()
+        : playerFwd().clone().setY(0).normalize();
+      targetYaw = Math.atan2(dir.x, dir.z); playerYaw = targetYaw;
+      titanFistState = { t: 0, dur: 0.56, dir, struck: false };
+      titanFistMesh.visible = true; yellPulse = 1.0; triggerBlink(0.10);
+      spawnComicPop("TITAN!", new THREE.Vector3(playerPos.x, 2.25 + jumpY, playerPos.z), "#ffe08a");
+      playSound("boom", 0.55); setStatus("Titan Fist!", 1000);
+    }
+    function triggerQuakeStomp() {
+      jumpY = Math.max(jumpY, 0.55); jumpV = -0.18; yellPulse = 1.0;
+      const stompAt = (r, d, pop) => {
+        const ctr = new THREE.Vector3(playerPos.x, 0.14, playerPos.z);
+        spawnWave(0xffba52, ctr, true, 1.26); spawnWave(0xffe9a8, new THREE.Vector3(ctr.x, 0.30, ctr.z), true, 1.18);
+        spawnDebris(ctr, 0xffba52, 8, 0x6b5134, 0.28);
+        shake = Math.max(shake, 0.15); playSound("boom", 0.48);
+        hitEnemiesInRadius(ctr, r, d, { knock: 7.2, airVy: 6.4, stun: 1.4, col: 0xffba52, hitLabel: "QUAKE!", koLabel: "CRUSH KO!", pts: 120 });
+        if (pop) spawnComicPop(pop, new THREE.Vector3(playerPos.x, 1.9, playerPos.z), "#ffdf8e");
+      };
+      rubberWaveT = 1.35; rubberWaveOrig.set(playerPos.x, 0, playerPos.z);
+      stompAt(2.8, 2, "QUAKE!");
+      comboQueue.push({ t: 0.13, fn: () => stompAt(3.9, 1, null) });
+      comboQueue.push({ t: 0.26, fn: () => stompAt(4.8, 1, "TREMOR!") });
+      setStatus("Quake Stomp!", 1100);
+    }
+    function triggerHeavySweep() {
+      if (spinTimer > 0) return;
+      spinKind = "sweep"; spinTimer = 0.62; spinStruck = false; yellPulse = 1.0;
+      spawnWave(0xffba52, new THREE.Vector3(playerPos.x, 1.05 + jumpY, playerPos.z), true, 1.24);
+      spawnComicPop("SWEEP!", new THREE.Vector3(playerPos.x, 2.0 + jumpY, playerPos.z), "#ffdf8e");
+      playSound("boom", 0.66); setStatus("Heavy Sweep!", 950);
+    }
+    function triggerSkyDrop() {
+      if (slamActive) return;
+      slamActive = true; slamKind = "skydrop"; flying = false;
+      jumpY = Math.max(jumpY, 2.55); jumpV = -0.26; yellPulse = 1.0;
+      spawnComicPop("METEOR!", new THREE.Vector3(playerPos.x, jumpY + 1.8, playerPos.z), "#ffe4a0");
+      playSound("shift", 0.72); setStatus("Sky Drop!", 1100);
+    }
+    function triggerTitanGuard() {
+      guardTimer = guardTimer > 0 ? 0 : 4.0;
+      const ctr = new THREE.Vector3(playerPos.x, 1.05 + jumpY, playerPos.z);
+      if (guardTimer > 0) {
+        spawnWave(0xffcf5a, ctr, false, 1.18); spawnSparks(0xffe896, ctr, 18, 1.2);
+        spawnComicPop("GUARD!", new THREE.Vector3(playerPos.x, 2.25 + jumpY, playerPos.z), "#ffe896");
+        playSound("orb", 0.78); setStatus("Titan Guard!", 1000);
+      } else {
+        setStatus("Guard Dropped", 650);
+      }
+      refreshPowerUI();
+    }
+
+    // Gear 4 · Armor Signature Powers
+    function triggerRhinoRam() {
+      startDashAttack({ dir: playerFwd(), spd: 16.5, dur: 0.34, dmg: 3, radius: 2.15, knock: 11.2, airVy: 4.5, col: 0xff283c, pop: "RAM!", popCol: "#ff99a4", status: "Rhino Ram!", snd: "boom", sndPitch: 0.6 });
+    }
+    function triggerRicochet() {
+      if (ricochetState) return;
+      const targets = [];
+      if (playMode) {
+        enemies.filter(e => e.alive).sort((a, b) => a.pos.distanceTo(playerPos) - b.pos.distanceTo(playerPos))
+          .slice(0, 3).forEach(e => targets.push({ kind: "enemy", obj: e, pt: new THREE.Vector3(e.pos.x, 1.08 * e.spec.sc, e.pos.z) }));
+        if (targets.length < 3) {
+          crates.filter(c => c.alive).slice(0, 3 - targets.length)
+            .forEach(c => targets.push({ kind: "crate", obj: c, pt: new THREE.Vector3(c.pos.x, 0.72, c.pos.z) }));
+        }
+      }
+      if (!targets.length && showTarget) {
+        const ow = new THREE.Vector3(); targetOrb.getWorldPosition(ow);
+        targets.push({ kind: "target", obj: targetOrb, pt: ow });
+      }
+      if (!targets.length) {
+        const fwd = playerFwd();
+        targets.push({ kind: "air", pt: new THREE.Vector3(playerPos.x + fwd.x * 4.2, 1.15, playerPos.z + fwd.z * 4.2) });
+      }
+      const start = new THREE.Vector3(playerPos.x, 1.25 + jumpY, playerPos.z);
+      ricochetState = { targets, idx: 0, t: 0, dur: 0.16, from: start, pos: start.clone() };
+      ricochetOrb.visible = true; yellPulse = 0.92;
+      spawnComicPop("RICOCHET!", new THREE.Vector3(playerPos.x, 2.1 + jumpY, playerPos.z), "#ff8090");
+      playSound("zap", 1.2); setStatus("Ricochet Strike!", 1000);
+    }
+    function triggerArcPulse() {
+      const ctr = new THREE.Vector3(playerPos.x, 1.1 + jumpY, playerPos.z);
+      flashImpact(95); shake = Math.max(shake, 0.15); hitstop = 0.045;
+      for (let i = 0; i < 4; i++) { spawnBolt3D(0xff283c); spawnBolt3D(0xffffff); }
+      spawnWave(0xff283c, ctr, true, 1.24); spawnWave(0xffffff, ctr, false, 1.18);
+      spawnSparks(0xff283c, ctr, 26, 1.35);
+      hitEnemiesInRadius(ctr, 4.4, 3, { knock: 8.0, airVy: 3.8, stun: 1.8, col: 0xff283c, chainFrom: ctr, hitLabel: "ARC!", koLabel: "SHOCK KO!", pts: 135 });
+      spawnComicPop("PULSE!", new THREE.Vector3(playerPos.x, 2.2 + jumpY, playerPos.z), "#ff99a4");
+      playSound("zap", 0.68); setStatus("Arc Pulse!", 1000);
+    }
+    function triggerArmorFlurry() {
+      flurryBoost = true; volleyBoost = false; gatTimer = 46; yellPulse = 0.96;
+      spawnWave(0xff283c, new THREE.Vector3(playerPos.x, 1.15 + jumpY, playerPos.z), false, 1.18);
+      spawnBolt3D(0xff283c);
+      spawnComicPop("FLURRY!", new THREE.Vector3(playerPos.x, 2.05 + jumpY, playerPos.z), "#ff99a4");
+      playSound("boom", 0.8); setStatus("Armor Flurry!", 1500);
+    }
+
     // ===== GEAR 5 FLIGHT & TOON-FORCE POWERS =====
-    function ensureG5() { if (gear !== 4) applyGear(4, true); }
     function toggleFlight(forceState = null) {
-      ensureG5();
+      if (gear !== 3 && gear !== 4) return;
       flying = forceState !== null ? forceState : !flying;
-      document.getElementById("flyBtn").classList.toggle("active", flying);
-      pLbl.textContent = flying ? "Flying" : (giantOn ? "Giant" : "Ready");
       if (flying) {
         jumpY = Math.max(jumpY, 1.45); jumpV = 0.04; yellPulse = 0.9;
-        spawnWave(0xfff0bf, new THREE.Vector3(playerPos.x, jumpY, playerPos.z), true, 1.15);
-        spawnComicPop("WHOOSH!", new THREE.Vector3(playerPos.x, jumpY + 1.5, playerPos.z), "#fff7d0");
-        playSound("shift", 1.5); setStatus("Sky Flight!", 1200);
+        const ringCol = gear === 3 ? 0xff283c : 0xfff0bf;
+        const popTxt = gear === 3 ? "BOOST!" : "WHOOSH!";
+        const popCol = gear === 3 ? "#ff99a4" : "#fff7d0";
+        spawnWave(ringCol, new THREE.Vector3(playerPos.x, jumpY, playerPos.z), true, 1.15);
+        spawnComicPop(popTxt, new THREE.Vector3(playerPos.x, jumpY + 1.5, playerPos.z), popCol);
+        playSound("shift", gear === 3 ? 1.25 : 1.5); setStatus(gear === 3 ? "Thruster Fly!" : "Sky Flight!", 1200);
       } else {
         jumpV = 0; setStatus("Landing", 600);
       }
+      refreshPowerUI();
     }
     function toggleGiant(forceState = null) {
-      ensureG5();
+      if (gear !== 4) return;
       giantOn = forceState !== null ? forceState : !giantOn;
-      document.getElementById("giantBtn").classList.toggle("active", giantOn);
       g5ScaleVel = giantOn ? 0.34 : -0.28;
-      pLbl.textContent = giantOn ? "Giant 2.1\u00d7" : (flying ? "Flying" : "Ready");
       flashImpact(90); yellPulse = 1.0; triggerBlink(0.10);
       const ctr = new THREE.Vector3(playerPos.x, 1.3 + jumpY, playerPos.z);
       spawnWave(0xffffff, ctr, false, 1.18); spawnSparks(0xffe9a8, ctr, 22);
       spawnComicPop(giantOn ? "GIANT!" : "POP!", new THREE.Vector3(playerPos.x, 2.2 + jumpY, playerPos.z), "#ffe46b");
       playSound("boom", giantOn ? 0.55 : 1.4); setStatus(giantOn ? "Giant Toon Mode!" : "Normal Size", 1200);
+      refreshPowerUI();
     }
     function triggerRubberSlam() {
-      ensureG5();
       if (slamActive) return;
-      slamActive = true; flying = false;
-      document.getElementById("flyBtn").classList.remove("active");
-      jumpY = Math.max(jumpY, 2.05); jumpV = -0.28;
-      yellPulse = 1.0; pLbl.textContent = "Bounce Slam!";
+      slamActive = true; slamKind = "toon"; flying = false;
+      jumpY = Math.max(jumpY, 2.05); jumpV = -0.28; yellPulse = 1.0;
       spawnComicPop("INCOMING!", new THREE.Vector3(playerPos.x, jumpY + 1.8, playerPos.z), "#ffffff");
       playSound("shift", 1.65); setStatus("Rubber Slam!", 1000);
+      refreshPowerUI();
     }
     function executeSlamImpact() {
-      slamActive = false; landSquash = 0.42; rubberWaveT = 1.9;
+      const kind = slamKind;
+      slamActive = false; landSquash = kind === "spring" ? 0.30 : 0.42;
+      rubberWaveT = kind === "spring" ? 0.72 : (kind === "skydrop" ? 1.45 : 1.9);
       rubberWaveOrig.set(playerPos.x, 0, playerPos.z);
+      const ctr = new THREE.Vector3(playerPos.x, 0.14, playerPos.z);
+      if (kind === "spring") {
+        shake = 0.12; hitstop = 0.036; playSound("boom", 0.72);
+        spawnWave(0xf2b84b, ctr, true, 1.20); spawnSparks(0xffe49a, ctr, 18, 1.2);
+        for (let k = 0; k < 5; k++) spawnSteam(0xe8d5b8, 0.30, new THREE.Vector3(playerPos.x + (Math.random() - 0.5) * 1.1, 0.16, playerPos.z + (Math.random() - 0.5) * 1.1));
+        spawnComicPop("CRUNCH!", new THREE.Vector3(playerPos.x, 1.65, playerPos.z), "#ffe49a");
+        hitEnemiesInRadius(ctr, 3.1, 2, { knock: 6.0, airVy: 4.0, stun: 1.15, col: 0xf2b84b, hitLabel: "SPRING!", koLabel: "SPRING KO!", pts: 110 });
+        refreshPowerUI(); return;
+      }
+      if (kind === "skydrop") {
+        flashImpact(105); shake = 0.18; hitstop = 0.05; playSound("boom", 0.42);
+        spawnWave(0xffba52, ctr, true, 1.26); spawnWave(0xffffff, new THREE.Vector3(ctr.x, 0.28, ctr.z), true, 1.18);
+        spawnDebris(ctr, 0xffba52, 16, 0x705638, 0.35); spawnSparks(0xffd27a, ctr, 24, 1.4);
+        spawnComicPop("BOULDER!", new THREE.Vector3(playerPos.x, 1.85, playerPos.z), "#ffdf8e");
+        hitEnemiesInRadius(ctr, 4.3, 4, { knock: 8.6, airVy: 7.4, stun: 1.7, col: 0xffba52, hitLabel: "CRATER!", koLabel: "DROP KO!", pts: 140 });
+        refreshPowerUI(); return;
+      }
+      // Original Gear 5 Bounce Slam
       flashImpact(120); shake = 0.19; hitstop = 0.058;
       playSound("boom", 0.45);
       spawnWave(0xffffff, new THREE.Vector3(playerPos.x, 0.12, playerPos.z), true, 1.24);
@@ -1582,7 +1931,6 @@
       spawnSparks(0xffe46b, new THREE.Vector3(playerPos.x, 0.22, playerPos.z), 26, 1.4);
       for (let k = 0; k < 6; k++) spawnSteam(0xffffff, 0.36, new THREE.Vector3(playerPos.x + (Math.random() - 0.5) * 1.4, 0.2, playerPos.z + (Math.random() - 0.5) * 1.4));
       spawnComicPop("BOING!!", new THREE.Vector3(playerPos.x, 1.65, playerPos.z), "#ffe46b");
-      // Launch ALL enemies sky-high & pancake-flatten them with spinning dizzy stars!
       const slamDmg = giantOn ? 4 : 2;
       enemies.forEach(e => {
         if (!e.alive) return;
@@ -1604,14 +1952,14 @@
           spawnDebris(c.pos, 0xffe46b, 14, crateMat.color.getHex(), 0.5); addScore(150, "SMASH!");
         }
       });
-      pLbl.textContent = giantOn ? "Giant 2.1\u00d7" : "Ready";
+      refreshPowerUI();
     }
     function triggerToonSpin() {
-      ensureG5();
-      spinTimer = 1.05; yellPulse = 1.0; triggerBlink(0.14);
-      flashImpact(90); pLbl.textContent = "Cartoon Spin!";
+      spinKind = "toon"; spinTimer = 1.05; spinStruck = false; yellPulse = 1.0; triggerBlink(0.14);
+      flashImpact(90);
       spawnComicPop("WHIRL!", new THREE.Vector3(playerPos.x, 1.8 + jumpY, playerPos.z), "#fff7d0");
       playSound("bounce", 1.3); setStatus("Toon Tornado!", 1200);
+      refreshPowerUI();
     }
     function spawnChainArc(fromPt, toPt, colHex = 0xffe46b) {
       const pts = [];
@@ -1625,7 +1973,6 @@
       line.userData = { life: 1.0 }; fxGroup.add(line); bolts3D.push(line);
     }
     function triggerLightningBolt() {
-      ensureG5();
       if (boltState) return;
       const lock = pickPunchTarget(9.0);
       const tgtPt = lock ? lock.pt.clone() : new THREE.Vector3(playerPos.x + playerFwd().x * 4.2, 0.9, playerPos.z + playerFwd().z * 4.2);
@@ -1634,11 +1981,10 @@
       mesh.position.set(playerPos.x + 0.35, jumpY + 6.5, playerPos.z);
       mesh.rotation.set(Math.PI * 0.5, 0, 0);
       boltState = { phase: "grab", t: 0, mesh, targetPt: tgtPt, pos: mesh.position.clone(), vel: new THREE.Vector3() };
-      document.getElementById("boltBtn").classList.add("active");
-      pLbl.textContent = "Sky Bolt!";
       yellPulse = 1.0; triggerBlink(0.10);
       spawnComicPop("CATCH!", new THREE.Vector3(playerPos.x, jumpY + 2.3 * g5Scale, playerPos.z), "#fff2a8");
       playSound("zap", 1.35); setStatus("Catching Sky Bolt!", 900);
+      refreshPowerUI();
     }
     function detonateLightningBolt(hitPt) {
       flashImpact(115); shake = 0.21; hitstop = 0.055;
@@ -1679,8 +2025,95 @@
         });
       }
       clearLightningBolt();
-      document.getElementById("boltBtn").classList.remove("active");
-      pLbl.textContent = flying ? "Flying" : (giantOn ? "Giant 2.1\u00d7" : "Ready");
+      refreshPowerUI();
+    }
+
+    const POWER_KEYS = ["E", "R", "X", "T", "Z"];
+    const GEAR_POWERS = [
+      {
+        title: "Base Powers",
+        items: [
+          { label: "Stretch", tip: "Extra-long elastic snap punch", run: triggerStretch, isActive: () => rPunch.reachMul > 1.3 && rPunch.active },
+          { label: "Slingshot", tip: "Elastic forward dash slam", run: triggerSlingshot, isActive: () => Boolean(dashState) },
+          { label: "Palm Blast", tip: "Double-arm wide elastic shove", run: triggerPalmBlast, isActive: () => false },
+          { label: "Whip Kick", tip: "360\u00b0 spinning leg sweep", run: triggerWhipKick, isActive: () => spinTimer > 0 && spinKind === "whip" },
+          { label: "Spring Slam", tip: "Elastic leap crash & stun", run: triggerSpringSlam, isActive: () => slamActive && slamKind === "spring" }
+        ]
+      },
+      {
+        title: "Gear 2 Powers",
+        items: [
+          { label: "Jet Dash", tip: "Crimson steam blink-dash", run: triggerJetDash, isActive: () => Boolean(dashState) },
+          { label: "Rapid Volley", tip: "Turbo red-hot elastic barrage", run: triggerRapidVolley, isActive: () => gatTimer > 0 && volleyBoost },
+          { label: "Steam Burst", tip: "Pressurized steam shockwave ring", run: triggerSteamBurst, isActive: () => false },
+          { label: "Twin Piston", tip: "Heavy double straight combo", run: triggerTwinPiston, isActive: () => comboQueue.length > 0 },
+          { label: "Overheat", tip: "5s speed & damage boost aura", run: triggerOverheat, isActive: () => overheatTimer > 0 }
+        ]
+      },
+      {
+        title: "Gear 3 Powers",
+        items: [
+          { label: "Titan Fist", tip: "Colossal giant elastic punch", run: triggerTitanFist, isActive: () => Boolean(titanFistState) },
+          { label: "Quake Stomp", tip: "Expanding golden tremor rings", run: triggerQuakeStomp, isActive: () => comboQueue.length > 0 },
+          { label: "Heavy Sweep", tip: "Wide spinning clothesline", run: triggerHeavySweep, isActive: () => spinTimer > 0 && spinKind === "sweep" },
+          { label: "Sky Drop", tip: "Boulder crater slam from above", run: triggerSkyDrop, isActive: () => slamActive && slamKind === "skydrop" },
+          { label: "Titan Guard", tip: "4s armored golden shield dome", run: triggerTitanGuard, isActive: () => guardTimer > 0 }
+        ]
+      },
+      {
+        title: "Gear 4 Powers",
+        items: [
+          { label: "Thruster Fly", tip: "Pressurized air-hover flight", run: () => toggleFlight(), isActive: () => flying },
+          { label: "Rhino Ram", tip: "Armored meteor forward charge", run: triggerRhinoRam, isActive: () => Boolean(dashState) },
+          { label: "Ricochet", tip: "Multi-target curving energy strike", run: triggerRicochet, isActive: () => Boolean(ricochetState) },
+          { label: "Arc Pulse", tip: "Crimson lightning radial stun", run: triggerArcPulse, isActive: () => false },
+          { label: "Armor Flurry", tip: "Heavy rapid shock-barrage", run: triggerArmorFlurry, isActive: () => gatTimer > 0 && flurryBoost }
+        ]
+      },
+      {
+        title: "Gear 5 Powers",
+        items: [
+          { label: "Fly", tip: "Soar freely above the clouds", run: () => toggleFlight(), isActive: () => flying },
+          { label: "Giant", tip: "Toggle giant form", run: () => toggleGiant(), isActive: () => giantOn },
+          { label: "Slam", tip: "Rubber trampoline bounce slam", run: triggerRubberSlam, isActive: () => slamActive },
+          { label: "Spin", tip: "Pull & launch tornado whirl", run: triggerToonSpin, isActive: () => spinTimer > 0 && spinKind === "toon" },
+          { label: "Bolt", tip: "Catch & hurl sky lightning spear", run: triggerLightningBolt, isActive: () => Boolean(boltState) }
+        ]
+      }
+    ];
+
+    function refreshPowerUI() {
+      const pack = GEAR_POWERS[gear];
+      if (!pack) return;
+      pTitle.textContent = pack.title;
+      pack.items.forEach((it, i) => {
+        const btn = pBtnEls[i];
+        btn.textContent = it.label;
+        btn.title = `[${POWER_KEYS[i]}] ${it.tip}`;
+        btn.classList.toggle("active", Boolean(it.isActive()));
+      });
+      let lbl = "Ready";
+      if (boltState) lbl = "Sky Bolt!";
+      else if (slamActive) lbl = slamKind === "spring" ? "Spring Slam!" : (slamKind === "skydrop" ? "Sky Drop!" : "Bounce Slam!");
+      else if (spinTimer > 0) lbl = spinKind === "whip" ? "Whip Kick!" : (spinKind === "sweep" ? "Heavy Sweep!" : "Cartoon Spin!");
+      else if (overheatTimer > 0) lbl = `Overheat ${overheatTimer.toFixed(1)}s`;
+      else if (guardTimer > 0) lbl = `Guard ${guardTimer.toFixed(1)}s`;
+      else if (flying) lbl = gear === 3 ? "Thrusters" : "Flying";
+      else if (giantOn) lbl = "Giant 2.1\u00d7";
+      else if (titanFistState) lbl = "Titan Fist!";
+      else if (ricochetState) lbl = "Ricochet!";
+      else if (dashState) lbl = "Dashing!";
+      else if (gatTimer > 0 && volleyBoost) lbl = "Volley!";
+      else if (gatTimer > 0 && flurryBoost) lbl = "Flurry!";
+      pLbl.textContent = lbl;
+      const flyHint = (gear === 3 || gear === 4) ? "Jump/Fly" : "Jump";
+      keysHint.innerHTML = `<kbd>WASD</kbd> Move &middot; <kbd>Space</kbd> ${flyHint} &middot; <kbd>E R X T Z</kbd> Powers &middot; <kbd>F</kbd> Punch &middot; <kbd>G</kbd> Gatling`;
+    }
+    function triggerGearPower(slot) {
+      const pack = GEAR_POWERS[gear];
+      if (!pack || !pack.items[slot]) return;
+      pack.items[slot].run();
+      refreshPowerUI();
     }
 
     loadGear(0, () => {
@@ -1732,11 +2165,7 @@
     document.getElementById("gatBtn").onclick = startGatling;
     document.getElementById("blinkBtn").onclick = () => { triggerBlink(0.28); yellPulse = 0.75; setStatus("Blink!", 600); };
     document.getElementById("jmpBtn").onclick = () => doJump(1.0);
-    document.getElementById("flyBtn").onclick = () => toggleFlight();
-    document.getElementById("giantBtn").onclick = () => toggleGiant();
-    document.getElementById("slamBtn").onclick = () => triggerRubberSlam();
-    document.getElementById("toonBtn").onclick = () => triggerToonSpin();
-    document.getElementById("boltBtn").onclick = () => triggerLightningBolt();
+    pBtnEls.forEach((btn, i) => { btn.onclick = () => triggerGearPower(i); });
     document.getElementById("tgtBtn").onclick = e => { showTarget = !showTarget; targetGrp.visible = showTarget; e.target.classList.toggle("active", showTarget); };
     document.getElementById("tRng").oninput = e => { tension = +e.target.value; document.getElementById("tVal").textContent = `${tension.toFixed(2)}\u00d7`; };
     document.getElementById("sndBtn").onclick = e => { audioOn = !audioOn; e.target.textContent = `Audio: ${audioOn ? "On" : "Off"}`; };
@@ -1744,13 +2173,9 @@
     let camLiftY = 0;
     document.getElementById("rstBtn").onclick = () => {
       playerPos.set(0, 0, 0); playerYaw = 0; targetYaw = 0; setHp(100);
-      flying = false; giantOn = false; spinTimer = 0; slamActive = false; g5Scale = 1.0; g5ScaleVel = 0; camLiftY = 0; jumpY = 0; jumpV = 0;
-      clearLightningBolt(); moonRunOp = 0; moonGrp.visible = false; drumGrp.visible = false;
+      clearTempPowers(); g5Scale = 1.0; g5ScaleVel = 0; camLiftY = 0; jumpY = 0; jumpV = 0;
       impactFlash.classList.remove("on"); document.body.classList.remove("rg-bw");
-      document.getElementById("flyBtn").classList.remove("active");
-      document.getElementById("giantBtn").classList.remove("active");
-      document.getElementById("boltBtn").classList.remove("active");
-      pLbl.textContent = "Ready";
+      refreshPowerUI();
       camera.position.copy(HOME_CAM_OFFSET); controls.target.copy(HOME_TGT_OFFSET);
       controls.autoRotate = false; document.getElementById("orbBtn").textContent = "Auto-Spin";
       hits = 0; score = 0; comboCount = 0; comboTimer = 0; kos = 0; smashed = 0; orbsGot = 0;
@@ -1766,25 +2191,26 @@
     };
 
     addEventListener("keydown", e => {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       const k = e.key.toLowerCase(); keys[k] = true; keys[e.code] = true;
       if (["arrowup","arrowdown","arrowleft","arrowright","space"].includes(k) || e.code === "Space") e.preventDefault();
       if (e.code === "Space") {
         if (!e.repeat) {
           const now = performance.now();
-          if (gear === 4 && now - lastSpaceTap < 310 && !flying) { toggleFlight(true); }
+          if ((gear === 3 || gear === 4) && now - lastSpaceTap < 310 && !flying) { toggleFlight(true); }
           else if (!flying) { if (playMode) doJump(1.0); else { charging = true; chargeLvl = 0; } }
           lastSpaceTap = now;
         }
       }
-      else if (k === "e") toggleFlight();
-      else if (k === "r") toggleGiant();
-      else if (k === "x") triggerRubberSlam();
-      else if (k === "t") triggerToonSpin();
-      else if (k === "z") { if (!e.repeat) triggerLightningBolt(); }
+      else if (k === "e") { if (!e.repeat) triggerGearPower(0); }
+      else if (k === "r") { if (!e.repeat) triggerGearPower(1); }
+      else if (k === "x") { if (!e.repeat) triggerGearPower(2); }
+      else if (k === "t") { if (!e.repeat) triggerGearPower(3); }
+      else if (k === "z") { if (!e.repeat) triggerGearPower(4); }
       else if (k === "f") { if (!e.repeat) fireRightPunch(giantOn ? 1.65 : 1.22); }
-      else if (k === "g") startGatling();
-      else if (k === "b") { triggerBlink(0.24); yellPulse = 0.7; }
-      else if (k === "o") document.getElementById("orbBtn").click();
+      else if (k === "g") { if (!e.repeat) startGatling(); }
+      else if (k === "b") { if (!e.repeat) { triggerBlink(0.24); yellPulse = 0.7; } }
+      else if (k === "o") { if (!e.repeat) document.getElementById("orbBtn").click(); }
       else if (e.key >= "1" && e.key <= "5") applyGear(+e.key - 1, true);
     });
     addEventListener("keyup", e => {
@@ -1824,7 +2250,9 @@
       slot.t += dt;
       const u = slot.t / slot.dur;
       if (u >= 1.0) {
-        slot.active = false; foreBone.scale.set(1, 1, 1); handBone.scale.set(1, 1, 1);
+        const wasLong = (slot.reachMul || 1.0) > 1.3;
+        slot.active = false; slot.reachMul = 1.0; foreBone.scale.set(1, 1, 1); handBone.scale.set(1, 1, 1);
+        if (wasLong) refreshPowerUI();
         return { weight: 0, reach: 0 };
       }
 
@@ -1832,8 +2260,9 @@
       const fwd = playerFwd();
       const charRight = new THREE.Vector3(-fwd.z, 0, fwd.x); // TRUE world-space character RIGHT (-X when facing +Z)
       const punchDir = fwd.clone().addScaledVector(charRight, sideSign * 0.08).add(new THREE.Vector3(0, -0.02, 0)).normalize();
-      const dist = Math.max(1.1, Math.min(3.4, slot.reachDist || 2.0));
-      const targetStretch = Math.max(1.25, Math.min(4.2, ((dist - 0.25) / 0.24) * Math.min(1.22, 0.85 + tension * 0.22)));
+      const rMul = slot.reachMul || 1.0;
+      const dist = Math.max(1.1, Math.min(3.4 * rMul, slot.reachDist || 2.0));
+      const targetStretch = Math.max(1.25, Math.min(rMul > 1.2 ? 8.2 : 4.2, ((dist - 0.25) / 0.24) * Math.min(1.22, 0.85 + tension * 0.22)));
 
       // Envelope: 0..0.11 quick pull-back | 0.11..0.24 thrust! | 0.24..0.68 FULL STRAIGHT HOLD! | 0.68..1.0 coil back
       let w = 0, st = 1.0, windBack = false;
@@ -1906,14 +2335,15 @@
         camera.getWorldDirection(_camFwd); _camFwd.y = 0; _camFwd.normalize();
         _camRight.crossVectors(_camFwd, new THREE.Vector3(0, 1, 0)).normalize();
         _moveDir.set(0, 0, 0).addScaledVector(_camFwd, moveZ).addScaledVector(_camRight, moveX).normalize();
-        const spd = (flying ? 5.6 : (running ? 4.45 : 2.45)) * GEARS[gear].spd * dt;
+        const spd = (flying ? 5.6 : (running ? 4.45 : 2.45)) * GEARS[gear].spd * (overheatTimer > 0 ? 1.32 : 1.0) * dt;
         playerPos.x += _moveDir.x * spd; playerPos.z += _moveDir.z * spd;
         targetYaw = Math.atan2(_moveDir.x, _moveDir.z);
         setAnim(flying ? "Running" : (running ? "Running" : "Walking"), false);
         stepTimer -= dt;
         if ((flying || (running && jumpY < 0.05)) && stepTimer <= 0) {
           stepTimer = flying ? 0.09 : 0.22;
-          spawnSteam(flying ? 0xffffff : GEARS[gear].rim, flying ? 0.28 : 0.16, new THREE.Vector3(playerPos.x, flying ? jumpY + 0.35 : 0.08, playerPos.z));
+          const puffCol = flying ? (gear === 3 ? 0xff4048 : 0xffffff) : (overheatTimer > 0 ? 0xff4638 : GEARS[gear].rim);
+          spawnSteam(puffCol, flying ? 0.28 : 0.16, new THREE.Vector3(playerPos.x, flying ? jumpY + 0.35 : 0.08, playerPos.z));
         }
       } else if (!manualAnim && (curAnim === "Walking" || curAnim === "Running")) {
         setAnim("Idle", false);
@@ -1936,11 +2366,124 @@
       g5ScaleVel *= 0.72;
       g5Scale = Math.max(0.75, g5Scale + g5ScaleVel);
 
+      // Active Timed Buffs, Delayed Combos, Dashes, Titan Fist & Ricochet Strike
+      if (comboQueue.length) {
+        for (let i = comboQueue.length - 1; i >= 0; i--) {
+          comboQueue[i].t -= dt;
+          if (comboQueue[i].t <= 0) { const fn = comboQueue[i].fn; comboQueue.splice(i, 1); fn(); }
+        }
+        if (!comboQueue.length) refreshPowerUI();
+      }
+      if (overheatTimer > 0) {
+        overheatTimer = Math.max(0, overheatTimer - dt);
+        if (Math.random() > 0.55) spawnSteam(0xff7868, 0.30, new THREE.Vector3(playerPos.x, 0.7 + jumpY, playerPos.z));
+        if (Math.random() > 0.86) spawnSparks(0xff4638, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), 3, 0.85);
+        if (overheatTimer === 0) refreshPowerUI();
+      }
+      if (guardTimer > 0) {
+        guardTimer = Math.max(0, guardTimer - dt);
+        if (guardTimer === 0) refreshPowerUI();
+      }
+      auraRing.visible = overheatTimer > 0;
+      if (auraRing.visible) {
+        auraRing.position.set(playerPos.x, 0.045 + jumpY * 0.25, playerPos.z);
+        auraRing.scale.setScalar(1.0 + Math.sin(t * 14) * 0.16);
+        auraRingMat.color.setHex(0xff4638); auraRingMat.opacity = 0.45 + Math.sin(t * 16) * 0.22;
+      }
+      guardDome.visible = guardTimer > 0;
+      if (guardDome.visible) {
+        guardDome.position.set(playerPos.x, 1.05 + jumpY, playerPos.z);
+        guardDome.rotation.y = t * 1.1; guardDome.rotation.x = Math.sin(t * 1.8) * 0.14;
+        guardShellMat.opacity = 0.16 + Math.sin(t * 8) * 0.05;
+        guardWireMat.opacity = 0.34 + Math.sin(t * 10) * 0.10;
+      }
+      if (dashState) {
+        dashState.t += dt;
+        playerPos.x += dashState.dir.x * dashState.spd * dt;
+        playerPos.z += dashState.dir.z * dashState.spd * dt;
+        const dCtr = new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z);
+        spawnSteam(dashState.col, 0.34, new THREE.Vector3(playerPos.x, 0.7 + jumpY, playerPos.z));
+        if (Math.random() > 0.35) spawnStreak(dashState.col, dCtr, dashState.dir);
+        if (playMode) {
+          enemies.forEach(e => {
+            if (!e.alive || dashState.hitSet.has(e.idx)) return;
+            if (e.pos.distanceTo(playerPos) < dashState.radius) {
+              dashState.hitSet.add(e.idx);
+              hitEnemiesInRadius(dCtr, dashState.radius + 0.4, dashState.dmg, {
+                onlyIdx: e.idx, dir: dashState.dir, knock: dashState.knock, airVy: dashState.airVy,
+                col: dashState.col, stun: 0.9, hitLabel: dashState.pop, pts: 120, hitTarget: false, crates: false
+              });
+              shake = Math.max(shake, 0.11); playSound("hit", 1.15);
+            }
+          });
+          hitEnemiesInRadius(dCtr, dashState.radius, 0, { col: dashState.col, onlyIdx: -999, crates: true, hitTarget: true });
+        }
+        if (dashState.t >= dashState.dur) {
+          spawnWave(dashState.col, dCtr, true, 1.18);
+          dashState = null; refreshPowerUI();
+        }
+      }
+      if (titanFistState) {
+        titanFistState.t += dt;
+        const u = Math.min(1, titanFistState.t / titanFistState.dur);
+        const reach = u < 0.25 ? (u / 0.25) * 3.1 : (u < 0.65 ? 3.1 : 3.1 * (1 - (u - 0.65) / 0.35));
+        const scF = u < 0.25 ? 0.55 + (u / 0.25) * 1.15 : (u < 0.65 ? 1.7 : 1.7 * (1 - (u - 0.65) / 0.35) + 0.2);
+        const fPos = new THREE.Vector3(playerPos.x + titanFistState.dir.x * (0.9 + reach), 1.18 + jumpY, playerPos.z + titanFistState.dir.z * (0.9 + reach));
+        titanFistMesh.position.copy(fPos);
+        titanFistMesh.lookAt(fPos.clone().add(titanFistState.dir));
+        titanFistMesh.scale.setScalar(scF);
+        if (u >= 0.25 && !titanFistState.struck) {
+          titanFistState.struck = true;
+          flashImpact(105); shake = 0.19; hitstop = 0.05;
+          spawnWave(0xffba52, fPos, false, 1.26); spawnSparks(0xffe9a8, fPos, 28, 1.45);
+          spawnDebris(fPos, 0xffba52, 12, 0x705638, 0.75);
+          hitEnemiesInRadius(fPos, 2.75, 4, { dir: titanFistState.dir, knock: 13.0, airVy: 5.5, stun: 1.5, col: 0xffba52, hitLabel: "COLOSSAL!", koLabel: "TITAN KO!", pts: 150 });
+          spawnComicPop("BOOM!!", fPos.clone().add(new THREE.Vector3(0, 1.0, 0)), "#ffe08a");
+          playSound("boom", 0.44);
+        }
+        if (u >= 1) { titanFistMesh.visible = false; titanFistState = null; refreshPowerUI(); }
+      }
+      if (ricochetState) {
+        ricochetState.t += dt;
+        const tgt = ricochetState.targets[ricochetState.idx];
+        const u = Math.min(1, ricochetState.t / ricochetState.dur);
+        const arcY = Math.sin(u * Math.PI) * 1.15;
+        ricochetState.pos.lerpVectors(ricochetState.from, tgt.pt, u);
+        ricochetState.pos.y += arcY;
+        ricochetOrb.position.copy(ricochetState.pos);
+        ricoShell.rotation.x += dt * 16; ricoShell.rotation.z += dt * 12;
+        if (Math.random() > 0.3) spawnSparks(0xff283c, ricochetState.pos, 2, 0.85);
+        if (u >= 1) {
+          spawnChainArc(ricochetState.from, tgt.pt, 0xff283c); spawnChainArc(ricochetState.from, tgt.pt, 0xffffff);
+          spawnWave(0xff283c, tgt.pt, false, 1.16); spawnSparks(0xff6b7a, tgt.pt, 18, 1.25);
+          spawnComicPop(ricochetState.idx === 2 ? "CRACK!" : "PING!", tgt.pt.clone().add(new THREE.Vector3(0, 0.85, 0)), "#ff99a4");
+          shake = Math.max(shake, 0.09); playSound("hit", 1.1 + ricochetState.idx * 0.22);
+          if (tgt.kind === "enemy" && tgt.obj.alive) {
+            hitEnemiesInRadius(tgt.pt, 1.5, 2, { onlyIdx: tgt.obj.idx, knock: 7.4, stun: 1.0, col: 0xff283c, hitLabel: "RICOCHET!", pts: 110, crates: false, hitTarget: false });
+          } else if (tgt.kind === "crate" && tgt.obj.alive) {
+            hitEnemiesInRadius(tgt.pt, 1.4, 0, { onlyIdx: -999, col: 0xff283c, hitTarget: false, crates: true });
+          } else if (tgt.kind === "target") {
+            tRotV += 0.3; tFlash = 1.0; hits += 1; stCombo.textContent = `${hits} Hit${hits === 1 ? "" : "s"}`; addScore(40, "PING!");
+          }
+          ricochetState.from = tgt.pt.clone();
+          ricochetState.idx += 1; ricochetState.t = 0;
+          if (ricochetState.idx >= ricochetState.targets.length) {
+            ricochetOrb.visible = false; ricochetState = null; refreshPowerUI();
+          }
+        }
+      }
+
       if (spinTimer > 0) {
         spinTimer = Math.max(0, spinTimer - dt);
-        playerYaw += dt * 24.0;
-        if (Math.random() > 0.35) spawnSteam(0xffffff, 0.30, new THREE.Vector3(playerPos.x + (Math.random() - 0.5) * 1.1, jumpY + 0.5 + Math.random() * 1.1, playerPos.z + (Math.random() - 0.5) * 1.1));
-        if (playMode) {
+        playerYaw += dt * (spinKind === "whip" ? 21.0 : (spinKind === "sweep" ? 16.5 : 24.0));
+        if (spinKind === "toon" && Math.random() > 0.35) {
+          spawnSteam(0xffffff, 0.30, new THREE.Vector3(playerPos.x + (Math.random() - 0.5) * 1.1, jumpY + 0.5 + Math.random() * 1.1, playerPos.z + (Math.random() - 0.5) * 1.1));
+        } else if (spinKind === "whip" && Math.random() > 0.45) {
+          spawnSparks(0xf2b84b, new THREE.Vector3(playerPos.x + Math.sin(playerYaw) * 1.6, 0.55 + jumpY, playerPos.z + Math.cos(playerYaw) * 1.6), 2, 0.9);
+        } else if (spinKind === "sweep" && Math.random() > 0.40) {
+          spawnSparks(0xffba52, new THREE.Vector3(playerPos.x + Math.sin(playerYaw) * 2.1, 1.05 + jumpY, playerPos.z + Math.cos(playerYaw) * 2.1), 3, 1.1);
+        }
+        if (spinKind === "toon" && playMode) {
           enemies.forEach(e => {
             if (!e.alive) return;
             const pull = new THREE.Vector3().subVectors(playerPos, e.pos); pull.y = 0;
@@ -1948,23 +2491,37 @@
             if (pd > 0.4 && pd < 4.5) { pull.normalize(); e.pos.addScaledVector(pull, 3.6 * dt); }
           });
         }
+        if (!spinStruck && spinKind !== "toon" && spinTimer < (spinKind === "whip" ? 0.24 : 0.36)) {
+          spinStruck = true;
+          const ctr = new THREE.Vector3(playerPos.x, 0.95 + jumpY, playerPos.z);
+          if (spinKind === "whip") {
+            spawnWave(0xf2b84b, ctr, true, 1.24); shake = Math.max(shake, 0.10); playSound("hit", 1.18);
+            hitEnemiesInRadius(ctr, 2.9, 1, { knock: 8.6, stun: 0.95, col: 0xf2b84b, hitLabel: "WHIP!", koLabel: "WHIP KO!", pts: 95 });
+          } else {
+            spawnWave(0xffba52, ctr, true, 1.26); shake = Math.max(shake, 0.15); playSound("boom", 0.58);
+            hitEnemiesInRadius(ctr, 3.8, 3, { knock: 12.2, airVy: 4.8, stun: 1.35, col: 0xffba52, hitLabel: "SWEEP!", koLabel: "SWEEP KO!", pts: 130 });
+            spawnComicPop("SMACK!", new THREE.Vector3(playerPos.x, 1.9 + jumpY, playerPos.z), "#ffdf8e");
+          }
+        }
         if (spinTimer === 0) {
-          flashImpact(100); shake = Math.max(shake, 0.14);
-          spawnWave(0xffffff, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), true, 1.22);
-          spawnSparks(0xffe9a8, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), 20, 1.25);
-          spawnComicPop("POW!!", new THREE.Vector3(playerPos.x, 1.8 + jumpY, playerPos.z), "#fff7d0");
-          playSound("boom", 0.62);
-          enemies.forEach(e => {
-            if (!e.alive) return;
-            if (e.pos.distanceTo(playerPos) < 3.6) {
-              const out = new THREE.Vector3().subVectors(e.pos, playerPos); out.y = 0; if (out.lengthSq() < 0.01) out.set(1,0,0); out.normalize();
-              e.vel.addScaledVector(out, 8.2); e.airVy = 6.2; e.airY = 0.05; e.flatT = 1.9; e.stun = 2.0; e.hitFlash = 1.0; e.recoilT = 1.0; e.warnGrp.visible = false;
-              e.hp = Math.max(0, e.hp - 2);
-              if (e.hp <= 0) { e.alive = false; e.grp.visible = false; e.shadowMesh.visible = false; e.warnGrp.visible = false; e.respawn = 4.0; kos += 1; hudKo.textContent = String(kos); spawnDebris(e.pos, e.spec.coreCol, 18, e.spec.col, 0.95); addScore(300, "TORNADO KO!"); }
-              else addScore(90, "POW!");
-            }
-          });
-          pLbl.textContent = flying ? "Flying" : (giantOn ? "Giant 2.1\u00d7" : "Ready");
+          if (spinKind === "toon") {
+            flashImpact(100); shake = Math.max(shake, 0.14);
+            spawnWave(0xffffff, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), true, 1.22);
+            spawnSparks(0xffe9a8, new THREE.Vector3(playerPos.x, 1.0 + jumpY, playerPos.z), 20, 1.25);
+            spawnComicPop("POW!!", new THREE.Vector3(playerPos.x, 1.8 + jumpY, playerPos.z), "#fff7d0");
+            playSound("boom", 0.62);
+            enemies.forEach(e => {
+              if (!e.alive) return;
+              if (e.pos.distanceTo(playerPos) < 3.6) {
+                const out = new THREE.Vector3().subVectors(e.pos, playerPos); out.y = 0; if (out.lengthSq() < 0.01) out.set(1,0,0); out.normalize();
+                e.vel.addScaledVector(out, 8.2); e.airVy = 6.2; e.airY = 0.05; e.flatT = 1.9; e.stun = 2.0; e.hitFlash = 1.0; e.recoilT = 1.0; e.warnGrp.visible = false;
+                e.hp = Math.max(0, e.hp - 2);
+                if (e.hp <= 0) { e.alive = false; e.grp.visible = false; e.shadowMesh.visible = false; e.warnGrp.visible = false; e.respawn = 4.0; kos += 1; hudKo.textContent = String(kos); spawnDebris(e.pos, e.spec.coreCol, 18, e.spec.col, 0.95); addScore(300, "TORNADO KO!"); }
+                else addScore(90, "POW!");
+              }
+            });
+          }
+          spinStruck = false; refreshPowerUI();
         }
       }
 
@@ -2046,10 +2603,21 @@
             e.warnGrp.rotation.y = Math.atan2(e.atkDir.x, e.atkDir.z);
             e.warnMat.opacity = 0.88; e.warnFill.scale.setScalar(1.0); e.warnFillMat.opacity = 0.42;
             if (distP < 0.92 && jumpY < 0.55 && invuln <= 0) {
-              invuln = 0.85; setHp(hp - (e.spec.type === "brute" ? 14 : 9));
-              shake = Math.max(shake, 0.11); playSound("hurt", 1.0);
-              setStatus("Hit! Jump to dodge!", 750);
-              spawnSparks(0xff2a3c, new THREE.Vector3(playerPos.x, 1.0, playerPos.z), 16, 1.15);
+              const baseDmg = e.spec.type === "brute" ? 14 : 9;
+              if (guardTimer > 0) {
+                invuln = 0.55; setHp(hp - Math.ceil(baseDmg * 0.25));
+                const refDir = new THREE.Vector3().subVectors(e.pos, playerPos).setY(0).normalize();
+                e.vel.addScaledVector(refDir, 9.5); e.stun = 1.1; e.state = "stun"; e.hitFlash = 1.0;
+                const gCtr = new THREE.Vector3(playerPos.x, 1.05 + jumpY, playerPos.z);
+                spawnWave(0xffcf5a, gCtr, false, 1.22); spawnSparks(0xffe896, gCtr, 20, 1.25);
+                spawnComicPop("BLOCK!", gCtr.clone().add(new THREE.Vector3(0, 1.0, 0)), "#ffe896");
+                shake = Math.max(shake, 0.08); playSound("orb", 0.65); setStatus("Guard Reflect!", 750);
+              } else {
+                invuln = 0.85; setHp(hp - baseDmg);
+                shake = Math.max(shake, 0.11); playSound("hurt", 1.0);
+                setStatus("Hit! Jump to dodge!", 750);
+                spawnSparks(0xff2a3c, new THREE.Vector3(playerPos.x, 1.0, playerPos.z), 16, 1.15);
+              }
             }
             if (e.stateT <= 0) { e.state = "orbit"; e.stateT = 2.2 + Math.random() * 1.4; e.warnGrp.visible = false; }
           }
@@ -2156,12 +2724,19 @@
       chargeMat.opacity = charging ? 0.35 + chargeLvl * 0.55 : chargeMat.opacity * 0.78;
       chargeRing.scale.setScalar(0.85 + chargeLvl * 1.45); chargeRing.lookAt(camera.position);
 
-      // Alternating Gatling flurry driven by true 2-bone punches!
-      if (gatTimer > 0 && Math.floor(gatTimer) % (gear === 1 ? 5 : 6) === 0) {
+      // Alternating Gatling / Rapid Volley / Armor Flurry driven by true 2-bone punches!
+      const gatStep = volleyBoost ? 4 : (flurryBoost ? 5 : (gear === 1 ? 5 : 6));
+      if (gatTimer > 0 && Math.floor(gatTimer) % gatStep === 0) {
         gatSide = 1 - gatSide;
-        if (gatSide === 0) fireRightPunch(0.98); else fireLeftJab(0.98);
+        const gPwr = flurryBoost ? 1.38 : (volleyBoost ? 1.18 : 0.98);
+        if (gatSide === 0) fireRightPunch(gPwr); else fireLeftJab(gPwr);
+        if (volleyBoost) spawnSteam(0xff7868, 0.28, new THREE.Vector3(playerPos.x + fwd.x * 0.9, 1.15 + jumpY, playerPos.z + fwd.z * 0.9));
+        if (flurryBoost && Math.random() > 0.4) spawnSparks(0xff283c, new THREE.Vector3(playerPos.x + fwd.x * 1.1, 1.18 + jumpY, playerPos.z + fwd.z * 1.1), 4, 1.05);
       }
-      if (gatTimer > 0) gatTimer -= 1;
+      if (gatTimer > 0) {
+        gatTimer -= 1;
+        if (gatTimer === 0 && (volleyBoost || flurryBoost)) { volleyBoost = false; flurryBoost = false; refreshPowerUI(); }
+      }
 
       if (!flying && (jumpY > 0 || jumpV !== 0)) {
         jumpY += jumpV; jumpV -= 0.0072;
@@ -2290,18 +2865,22 @@
       for (let i = waveRings.length - 1; i >= 0; i--) { const r = waveRings[i]; r.scale.multiplyScalar(r.userData.spd); r.userData.life -= 0.036; r.material.opacity = Math.max(0, r.userData.life * 0.80); if (r.userData.life <= 0) { fxGroup.remove(r); r.geometry.dispose(); r.material.dispose(); waveRings.splice(i, 1); } }
       if (g.bolts) { boltCd -= dt; if (boltCd <= 0) { spawnBolt3D(gear === 4 ? 0xffffff : 0xff2a3c); boltCd = gear === 4 ? 0.45 + Math.random() * 0.5 : 0.65 + Math.random() * 0.8; } }
 
-      // ===== Gear 5 Heartbeat Drums Pulse + Moon-Run Cloud Wheel + Lightning Spear State Machine =====
-      if (gear === 4) {
-        drumGrp.visible = true;
-        drumGrp.position.set(playerPos.x, 1.15 * g5Scale + jumpY, playerPos.z);
-        drumGrp.lookAt(camera.position);
-        const beat = (t * 0.87) % 1.0; // ~1.15s double-beat ("ba-dum!")
-        const p1 = Math.max(0, 1 - Math.abs(beat - 0.08) * 6.5);
-        const p2 = Math.max(0, 1 - Math.abs(beat - 0.28) * 6.0);
-        drumRingA.scale.setScalar((0.72 + beat * 1.15) * (0.78 + g5Scale * 0.34));
-        drumRingB.scale.setScalar((0.68 + ((beat + 0.18) % 1.0) * 1.32) * (0.78 + g5Scale * 0.34));
-        drumMatA.opacity = (1 - beat) * (flying ? 0.58 : 0.34) + p1 * 0.28;
-        drumMatB.opacity = (1 - ((beat + 0.18) % 1.0)) * (flying ? 0.38 : 0.20) + p2 * 0.24;
+      // ===== Gear 4/5 Thruster/Moon-Run Hover Rings + Gear 5 Heartbeat Drums Pulse =====
+      if (gear === 3 || gear === 4) {
+        if (gear === 4) {
+          drumGrp.visible = true;
+          drumGrp.position.set(playerPos.x, 1.15 * g5Scale + jumpY, playerPos.z);
+          drumGrp.lookAt(camera.position);
+          const beat = (t * 0.87) % 1.0; // ~1.15s double-beat ("ba-dum!")
+          const p1 = Math.max(0, 1 - Math.abs(beat - 0.08) * 6.5);
+          const p2 = Math.max(0, 1 - Math.abs(beat - 0.28) * 6.0);
+          drumRingA.scale.setScalar((0.72 + beat * 1.15) * (0.78 + g5Scale * 0.34));
+          drumRingB.scale.setScalar((0.68 + ((beat + 0.18) % 1.0) * 1.32) * (0.78 + g5Scale * 0.34));
+          drumMatA.opacity = (1 - beat) * (flying ? 0.58 : 0.34) + p1 * 0.28;
+          drumMatB.opacity = (1 - ((beat + 0.18) % 1.0)) * (flying ? 0.38 : 0.20) + p2 * 0.24;
+        } else {
+          drumGrp.visible = false;
+        }
 
         const wantMoon = flying ? 1 : 0;
         moonRunOp += (wantMoon - moonRunOp) * Math.min(1, dt * 8.0);
@@ -2312,6 +2891,8 @@
           moonGrp.scale.setScalar(g5Scale);
           moonRingA.rotation.z = t * 14.0;
           moonRingB.rotation.z = -t * 18.0;
+          moonMatA.color.setHex(gear === 3 ? 0xff283c : 0xffffff);
+          moonMatB.color.setHex(gear === 3 ? 0xff7840 : 0xfff3c8);
           moonMatA.opacity = moonRunOp * 0.82;
           moonMatB.opacity = moonRunOp * 0.60;
         }
@@ -2320,6 +2901,8 @@
         moonGrp.visible = false;
         moonRunOp = 0;
       }
+      if (overheatTimer > 0) pLbl.textContent = `Overheat ${overheatTimer.toFixed(1)}s`;
+      else if (guardTimer > 0) pLbl.textContent = `Guard ${guardTimer.toFixed(1)}s`;
 
       if (boltState) {
         boltState.t += dt;

@@ -31,37 +31,53 @@
     @keyframes g5rPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-95%) scale(1.16) rotate(4deg)}100%{opacity:0;transform:translate(-50%,-165%) scale(.86) rotate(-3deg)}}
     .g5r-star{position:fixed;pointer-events:none;z-index:95;width:10px;height:10px;background:#ffe98a;clip-path:polygon(50% 0%,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0% 50%,38% 36%);animation:g5rStar .75s ease-out forwards}
     @keyframes g5rStar{0%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15) rotate(220deg)}}
-    /* Sleek floating circular Gear 5 portrait badge on the side edge — click to summon! */
-    .g5r-dock{position:fixed;bottom:18px;left:16px;z-index:97;display:flex;align-items:center;gap:0;height:48px;padding:0;border-radius:999px;background:radial-gradient(circle at 38% 28%,rgba(38,42,58,.92),rgba(14,15,22,.92));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid rgba(255,246,214,.38);color:#fff6cc;font:600 11.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;pointer-events:auto;box-shadow:0 0 0 3px rgba(255,240,190,.12),0 10px 28px rgba(0,0,0,.44);transition:transform .24s cubic-bezier(.22,1.4,.36,1),padding .26s ease,gap .24s ease,border-color .22s ease,box-shadow .22s ease,opacity .25s ease}
-    .g5r-dock:hover{transform:translateY(-2px) scale(1.03);border-color:rgba(255,232,148,.82);box-shadow:0 0 0 5px rgba(255,232,148,.18),0 14px 32px rgba(0,0,0,.52);padding-right:13px;gap:8px}
-    .g5r-dock.sleeping{animation:g5rOrbFloat 3.6s ease-in-out infinite}
+    /* Sleek 3D floating glass medallion orb — rich dark sapphire sphere + golden bevel so glowing 3D bust POPS! */
+    .g5r-dock{position:fixed;bottom:18px;left:18px;z-index:97;display:flex;align-items:center;gap:0;height:56px;padding:0;border-radius:999px;background:radial-gradient(circle at 30% 22%,#343d59 0%,#151926 56%,#090b12 100%);border:1.5px solid rgba(255,232,152,.58);color:#fff6cc;font:600 11.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;pointer-events:auto;box-shadow:inset 0 2px 5px rgba(255,255,255,.36),inset 0 -8px 16px rgba(0,0,0,.72),0 0 0 1px rgba(255,224,132,.20),0 14px 32px rgba(0,0,0,.52),0 6px 20px rgba(245,196,76,.18);transform-style:preserve-3d;perspective:420px;transition:transform .22s cubic-bezier(.22,1.35,.36,1),padding .26s ease,gap .24s ease,border-color .22s ease,box-shadow .22s ease,opacity .25s ease}
+    .g5r-dock::before{content:"";position:absolute;inset:2px;border-radius:999px;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.04) 36%,rgba(255,232,162,.0) 58%,rgba(255,224,130,.14) 100%);z-index:2;mix-blend-mode:screen}
+    .g5r-dock:hover{border-color:rgba(255,234,154,.92);box-shadow:inset 0 2px 5px rgba(255,255,255,.46),inset 0 -8px 16px rgba(0,0,0,.64),0 0 0 4px rgba(255,232,148,.22),0 18px 38px rgba(0,0,0,.58),0 6px 26px rgba(255,222,126,.30);padding-right:14px;gap:8px}
+    .g5r-dock.sleeping{animation:g5rOrbFloat 3.8s ease-in-out infinite}
     .g5r-dock.sleeping:hover{animation:none}
-    @keyframes g5rOrbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-    .g5r-dock.active{height:38px;opacity:.76;border-color:rgba(255,255,255,.22);box-shadow:0 8px 22px rgba(0,0,0,.38)}
-    .g5r-dock.active:hover{opacity:1;border-color:rgba(255,232,148,.70);padding-right:12px;gap:8px}
-    .g5r-av{position:relative;width:45px;height:45px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:transparent;padding:0;margin:0;outline:none}
-    .g5r-dock.active .g5r-av{width:35px;height:35px}
-    .g5r-av img{position:absolute;left:50%;top:50%;width:215%;height:auto;max-width:none;transform:translate(-50%,-36%);pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
-    .g5r-dock.active .g5r-av img{width:215%;transform:translate(-50%,-36%)}
-    .g5r-av-dot{position:absolute;right:2px;bottom:2px;width:9px;height:9px;border-radius:50%;background:#ffe07a;border:1.5px solid #10121b;box-shadow:0 0 8px rgba(255,224,122,.85);pointer-events:none}
-    .g5r-dock.active .g5r-av-dot{background:#46e09a;box-shadow:0 0 8px rgba(70,224,154,.85);width:7.5px;height:7.5px}
-    .g5r-dock .ext{display:flex;align-items:center;gap:8px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .22s ease}
+    @keyframes g5rOrbFloat{0%,100%{transform:translateY(0) rotateZ(0deg)}50%{transform:translateY(-4px) rotateZ(-1.2deg)}}
+    .g5r-dock.active{height:46px;opacity:.92;border-color:rgba(255,238,178,.42);box-shadow:inset 0 1.5px 3px rgba(255,255,255,.32),inset 0 -6px 12px rgba(0,0,0,.62),0 10px 26px rgba(0,0,0,.46)}
+    .g5r-dock.active:hover{opacity:1;border-color:rgba(255,232,148,.82);padding-right:12px;gap:8px}
+    .g5r-dock.in-home{left:22px;right:auto}
+    .g5r-av{position:relative;width:53px;height:53px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:radial-gradient(circle at 38% 28%,#2f3954 0%,#141826 58%,#080a10 100%);padding:0;margin:0;outline:none;transform-style:preserve-3d;z-index:1}
+    .g5r-dock.active .g5r-av{width:43px;height:43px}
+    .g5r-av img{position:absolute;left:50%;top:50%;width:108%;height:auto;max-width:none;transform:translate(-50%,-49%) translateZ(12px);pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.68)) contrast(1.08) saturate(1.12);transition:transform .2s ease}
+    .g5r-dock:hover .g5r-av img{transform:translate(-50%,-50%) scale(1.06) translateZ(16px)}
+    .g5r-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at var(--gx,30%) var(--gy,24%),rgba(255,255,255,.52) 0%,rgba(255,244,210,.16) 26%,rgba(255,255,255,0) 60%);z-index:3;opacity:.75;transition:opacity .2s ease}
+    .g5r-av-dot{position:absolute;right:3px;bottom:3px;width:9.5px;height:9.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5c0,#f0b323);border:1.5px solid #10121b;box-shadow:0 0 9px rgba(255,224,122,.92);pointer-events:none;z-index:4}
+    .g5r-dock.active .g5r-av-dot{background:radial-gradient(circle at 35% 30%,#b8ffda,#28c77b);box-shadow:0 0 9px rgba(70,224,154,.92);width:8px;height:8px}
+    .g5r-dock .ext{display:flex;align-items:center;gap:8px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;position:relative;z-index:3;transition:max-width .28s ease,opacity .22s ease}
     .g5r-dock:hover .ext{max-width:165px;opacity:1}
     .g5r-dock a{color:#ffe694;text-decoration:none;font-weight:700}
     .g5r-dock a:hover{color:#fff}
     .g5r-dock .ext button{all:unset;cursor:pointer;color:rgba(255,255,255,.92);font-size:11.5px;font-weight:700;padding:0 2px}
     .g5r-dock .ext button:hover{color:#ffe694}
+    @media (max-width:780px){
+      .g5r-dock{height:46px;bottom:14px;padding:0 !important}
+      .g5r-dock.in-home{left:auto;right:14px;bottom:16px}
+      .g5r-dock.in-lab{left:14px;right:auto;bottom:14px}
+      .g5r-dock.active{height:40px}
+      .g5r-av{width:43px;height:43px}
+      .g5r-dock.active .g5r-av{width:37px;height:37px}
+      .g5r-dock .ext{display:none}
+    }
+    /* Dynamic Steam-Puff Bridge emerging physically straight out of the character into the cloud/tip! */
+    .g5r-tether{position:fixed;inset:0;pointer-events:none;z-index:97;opacity:0;transition:opacity .22s ease}
+    .g5r-tether.show{opacity:1}
+    .g5r-tether-p{position:fixed;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 38% 34%,#ffffff 0%,#f4f7ff 70%,#d5def2 100%);border:1.8px solid #bec9e2;box-shadow:0 4px 12px rgba(10,14,32,.22),inset 0 2px 3px rgba(255,255,255,.9);transition:transform .28s cubic-bezier(.22,1.4,.35,1),opacity .22s ease}
     /* Authentic Swirling Fluffy Steam-Cloud Tip Bubble (layered SVG lobes + spiral wisps!) */
-    .g5r-tip{position:fixed;z-index:96;width:236px;min-height:80px;padding:18px 28px 22px;display:flex;align-items:center;justify-content:center;text-align:center;color:#181b28;font:700 11.5px/1.3 "Plus Jakarta Sans","Cairo",system-ui,sans-serif;cursor:pointer;pointer-events:auto;opacity:0;transform:translateY(8px) scale(.86);transition:opacity .32s ease,transform .36s cubic-bezier(.2,1.3,.35,1);filter:drop-shadow(0 12px 24px rgba(10,14,32,.26)) drop-shadow(0 0 12px rgba(255,244,205,.38))}
-    .g5r-tip.show{opacity:1;transform:translateY(0) scale(1);animation:g5cBob 3.6s ease-in-out infinite}
-    .g5r-tip svg.g5t-bg{position:absolute;inset:-14px -18px -22px -18px;width:calc(100% + 36px);height:calc(100% + 36px);pointer-events:none;z-index:0;overflow:visible}
+    .g5r-tip{position:fixed;z-index:96;width:228px;min-height:76px;padding:16px 26px 18px;display:flex;align-items:center;justify-content:center;text-align:center;color:#181b28;font:700 11.5px/1.3 "Plus Jakarta Sans","Cairo",system-ui,sans-serif;cursor:pointer;pointer-events:auto;opacity:0;transform:scale(.14);transition:opacity .26s ease,transform .38s cubic-bezier(.2,1.38,.32,1);filter:drop-shadow(0 12px 24px rgba(10,14,32,.26)) drop-shadow(0 0 12px rgba(255,244,205,.38))}
+    .g5r-tip.show{opacity:1;transform:scale(1);animation:g5cBob 3.6s ease-in-out infinite}
+    .g5r-tip svg.g5t-bg{position:absolute;inset:-14px -18px -18px -18px;width:calc(100% + 36px);height:calc(100% + 32px);pointer-events:none;z-index:0;overflow:visible}
     .g5r-tip span.g5t-txt{position:relative;z-index:1;display:block}
     .g5r-tip.tail-l svg.g5t-bg{transform:scaleX(-1)}
     .g5r-tip.rtl{direction:rtl}
     @keyframes g5cBob{0%,100%{margin-top:0}50%{margin-top:-5px}}
-    /* Authentic Sculpted Swirling Steam-Cloud Chat Dialog (billowing puffs + spiral wisps, zero plain rectangle!) */
-    .g5r-cloud{position:fixed;z-index:98;width:min(352px,calc(100vw - 26px));max-height:min(470px,calc(100vh - 108px));padding:26px 24px 20px;display:flex;flex-direction:column;background:transparent;color:#151824;pointer-events:auto;opacity:0;transform:scale(.82) translateY(12px);transform-origin:88% 92%;transition:opacity .28s ease,transform .34s cubic-bezier(.2,1.26,.35,1);font-family:"Plus Jakarta Sans","Cairo",system-ui,sans-serif;overflow:visible;filter:drop-shadow(0 20px 44px rgba(8,11,26,.34)) drop-shadow(0 0 18px rgba(255,243,200,.24))}
-    .g5r-cloud.open{opacity:1;transform:scale(1) translateY(0);animation:g5cBob 4.6s ease-in-out infinite}
+    /* Authentic Sculpted Swirling Steam-Cloud Chat Dialog (blooms directly from the character!) */
+    .g5r-cloud{position:fixed;z-index:98;width:min(352px,calc(100vw - 26px));max-height:min(460px,calc(100vh - 116px));padding:26px 24px 20px;display:flex;flex-direction:column;background:transparent;color:#151824;pointer-events:auto;opacity:0;transform:scale(.08);transition:opacity .24s ease,transform .42s cubic-bezier(.2,1.32,.30,1);font-family:"Plus Jakarta Sans","Cairo",system-ui,sans-serif;overflow:visible;filter:drop-shadow(0 20px 44px rgba(8,11,26,.34)) drop-shadow(0 0 18px rgba(255,243,200,.24))}
+    .g5r-cloud.open{opacity:1;transform:scale(1);animation:g5cBob 4.6s ease-in-out infinite}
     .g5r-cloud.rtl{direction:rtl;text-align:right}
     .g5c-shell{position:absolute;inset:-18px -22px -26px -22px;width:calc(100% + 44px);height:calc(100% + 44px);pointer-events:none;z-index:0;overflow:visible}
     .g5r-cloud.tail-l{transform-origin:12% 92%}
@@ -92,7 +108,7 @@
     .g5c-in:focus{border-color:#c82820;box-shadow:0 0 0 3px rgba(200,40,32,.14)}
     .g5c-send{all:unset;cursor:pointer;width:31px;height:31px;border-radius:50%;background:linear-gradient(135deg,#1e2438,#10131e);color:#fff6c8;display:grid;place-items:center;font-size:13px;font-weight:800;flex-shrink:0;transition:transform .14s,background .16s}
     .g5c-send:hover{background:#c82820;transform:scale(1.08)}
-    @media (max-width:600px){.g5r-cloud{left:12px !important;right:12px !important;bottom:54px !important;top:auto !important;width:auto;padding:24px 20px 18px}}
+    @media (max-width:600px){.g5r-cloud{left:14px !important;right:14px !important;bottom:76px !important;top:auto !important;width:auto;max-height:56vh;padding:22px 18px 16px}}
     /* Awwwards Fourth-Wall Scrollbar Rail & Glowing Drag Handle (visible ONLY during guided scroll!) */
     .g5r-rail{position:fixed;top:76px;bottom:48px;right:12px;width:4px;border-radius:999px;background:rgba(160,156,148,.34);z-index:93;opacity:0;transition:opacity .32s ease;pointer-events:none}
     .g5r-thumb{position:fixed;right:8px;width:12px;height:52px;border-radius:999px;background:linear-gradient(180deg,#ffe07a 0%,#c82820 100%);box-shadow:0 0 16px rgba(200,40,32,.60),0 0 0 2px rgba(255,252,240,.92);z-index:94;opacity:0;transform:translateY(-50%);transition:opacity .32s ease;pointer-events:none}
@@ -108,7 +124,23 @@
   try { hidden = localStorage.getItem(STORAGE_KEY) !== "1"; } catch (e) {}
   let glCanvas = null, hitBtn = null;
 
-  const dock = document.createElement("div"); dock.className = "g5r-dock";
+  const dock = document.createElement("div");
+  dock.className = `g5r-dock ${inLab ? "in-lab" : "in-home"}`;
+  dock.addEventListener("pointermove", e => {
+    const r = dock.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    const py = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+    const rx = (0.5 - py) * 20;
+    const ry = (px - 0.5) * 20;
+    dock.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+    dock.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+    dock.style.transform = `perspective(420px) translateY(-2px) scale(1.04) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+  });
+  dock.addEventListener("pointerleave", () => {
+    dock.style.transform = "";
+    dock.style.setProperty("--gx", "30%");
+    dock.style.setProperty("--gy", "24%");
+  });
   const wakeGuide = () => {
     hidden = false;
     try { localStorage.setItem(STORAGE_KEY, "1"); } catch (err) {}
@@ -129,6 +161,7 @@
     closeCloud(false);
     clearTimeout(tipHideTm);
     tipEl.classList.remove("show");
+    tetherEl.classList.remove("show");
     layer.style.opacity = "0";
     layer.style.display = "none";
     if (glCanvas) glCanvas.style.display = "none";
@@ -138,7 +171,7 @@
   const syncDock = () => {
     dock.classList.toggle("active", !hidden);
     dock.classList.toggle("sleeping", hidden);
-    const avHtml = `<button type="button" class="g5r-av" id="g5rAv" aria-label="${hidden ? "Wake companion guide" : "Open guide cloud"}" title="${hidden ? "Wake companion" : "Ask guide"}"><img src="${ASSET_BASE}g5-pose-idle.png" alt="Guide icon" /><span class="g5r-av-dot" aria-hidden="true"></span></button>`;
+    const avHtml = `<button type="button" class="g5r-av" id="g5rAv" aria-label="${hidden ? "Wake companion guide" : "Open guide cloud"}" title="${hidden ? "Wake companion" : "Ask guide"}"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="3D guide orb" /><span class="g5r-shine" aria-hidden="true"></span><span class="g5r-av-dot" aria-hidden="true"></span></button>`;
     dock.innerHTML = hidden
       ? `${avHtml}<div class="ext"><button type="button" id="g5rTog">Summon</button></div>`
       : `${avHtml}<div class="ext"><button type="button" id="g5rAsk">Ask</button><a href="${ARENA_URL}">Arena &rarr;</a><button type="button" id="g5rTog" title="Hide">&times;</button></div>`;
@@ -390,14 +423,9 @@
       <path d="M24,46 C8,42 2,26 14,18 C22,12 31,20 26,28 C23,32 17,30 18,25" fill="none" stroke="#bcc7e2" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M254,48 C268,40 276,26 266,18 C258,12 248,20 253,27" fill="none" stroke="#eef2fc" stroke-width="5.5" stroke-linecap="round"/>
       <path d="M254,48 C268,40 276,26 266,18 C258,12 248,20 253,27" fill="none" stroke="#bcc7e2" stroke-width="1.6" stroke-linecap="round"/>
-      <!-- Inner highlight puff curve + subtle anime underside curl lines -->
-      <path d="M62,28 C78,16 112,12 138,20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+      <!-- Crisp inner underside curl (live dynamic steam puffs bridge straight from the character!) -->
       <path d="M68,84 C88,92 114,90 130,82" fill="none" stroke="#cfd8ec" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M168,84 C192,90 218,86 232,76" fill="none" stroke="#cfd8ec" stroke-width="1.8" stroke-linecap="round"/>
-      <!-- Tapering fluffy steam tail puffs leading down-right to the character -->
-      <circle cx="222" cy="102" r="9.5" fill="url(#g5tGrad)" stroke="#c5cfe6" stroke-width="1.9"/>
-      <circle cx="240" cy="113" r="6" fill="url(#g5tGrad)" stroke="#c5cfe6" stroke-width="1.7"/>
-      <circle cx="253" cy="121" r="3.2" fill="#ffffff" stroke="#c5cfe6" stroke-width="1.3"/>
     </svg>`;
 
   const CLOUD_SVG = `
@@ -419,11 +447,20 @@
       <path d="M36,48 C10,44 -2,20 14,8 C28,-2 44,12 36,24 C30,32 20,28 22,19" fill="none" stroke="#b9c6e2" stroke-width="2.3" stroke-linecap="round"/>
       <path d="M366,52 C388,42 402,22 388,9 C376,-1 359,11 366,23 C370,30 378,28 378,20" fill="none" stroke="#f2f6ff" stroke-width="9" stroke-linecap="round"/>
       <path d="M366,52 C388,42 402,22 388,9 C376,-1 359,11 366,23 C370,30 378,28 378,20" fill="none" stroke="#b9c6e2" stroke-width="2.2" stroke-linecap="round"/>
-      <!-- Tapering fluffy tail trail pointing straight to the character -->
-      <circle cx="348" cy="456" r="13.5" fill="url(#g5cGrad)" stroke="#c2cce3" stroke-width="2.3"/>
-      <circle cx="372" cy="469" r="8.5" fill="url(#g5cGrad)" stroke="#c2cce3" stroke-width="2.1"/>
-      <circle cx="389" cy="477" r="4.5" fill="#ffffff" stroke="#c2cce3" stroke-width="1.6"/>
     </svg>`;
+
+  // Live 3-puff steam bridge physically emerging straight from the character to the open bubble/cloud!
+  const tetherEl = document.createElement("div");
+  tetherEl.className = "g5r-tether";
+  tetherEl.setAttribute("aria-hidden", "true");
+  const tetherPuffs = [19, 13, 8.5].map(sz => {
+    const d = document.createElement("div");
+    d.className = "g5r-tether-p";
+    d.style.width = `${sz}px`; d.style.height = `${sz}px`;
+    tetherEl.appendChild(d);
+    return d;
+  });
+  document.body.appendChild(tetherEl);
 
   const tipEl = document.createElement("div");
   tipEl.className = "g5r-tip";
@@ -518,35 +555,80 @@
     setTimeout(() => appendMsg("bot", r.text, r.links || []), 120);
   }
 
+  function updateTether(el, headX, headY, active) {
+    if (!active || hidden) {
+      tetherEl.classList.remove("show");
+      return;
+    }
+    const bw = el.offsetWidth, bh = el.offsetHeight;
+    if (bw < 20 || bh < 20) { tetherEl.classList.remove("show"); return; }
+    // Untransformed layout box (accurate even mid-scale bloom animation!)
+    const bl = parseFloat(getComputedStyle(el).left) || el.offsetLeft;
+    const bt = parseFloat(getComputedStyle(el).top) || el.offsetTop;
+    const br = bl + bw, bb = bt + bh;
+    // Anchor exit on the bubble edge nearest to the character's head/shoulder
+    const ex = Math.max(bl + 26, Math.min(br - 26, headX));
+    const ey = Math.max(bt + 24, Math.min(bb - 18, headY));
+    const dx = headX - ex, dy = headY - ey;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 10) { tetherEl.classList.remove("show"); return; }
+    // Aim transform-origin directly at the character so the cloud physically pops OUT of him!
+    const ox = Math.max(-90, Math.min(bw + 90, headX - bl));
+    const oy = Math.max(-90, Math.min(bh + 90, headY - bt));
+    el.style.transformOrigin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+    const nowS = performance.now() * 0.004;
+    const fracs = [0.22, 0.50, 0.78];
+    const sizes = [19, 13, 8.5];
+    tetherPuffs.forEach((p, i) => {
+      const f = fracs[i];
+      const bx = ex + dx * f;
+      const by = ey + dy * f + Math.sin(nowS + i * 1.4) * 2.2 - Math.sin(f * Math.PI) * 8;
+      p.style.left = `${bx.toFixed(1)}px`;
+      p.style.top = `${by.toFixed(1)}px`;
+      p.style.width = `${sizes[i]}px`;
+      p.style.height = `${sizes[i]}px`;
+      p.style.opacity = "1";
+    });
+    tetherEl.classList.add("show");
+  }
+
   function positionBubbles() {
     const a = anchorProvider();
     const vw = innerWidth, vh = innerHeight;
-    // Tip bubble floats cleanly ABOVE & CLEAR of his hair (accounts for 22px SVG cloud tail!)
+    const rightSide = a.sx > vw * 0.5;
+    const headX = a.sx + (rightSide ? -a.sz * 0.16 : a.sz * 0.16);
+    const headY = a.sy - a.sz * 0.22;
+    let activeEl = null;
+
+    // Tip bubble floats cleanly beside/above his head with dynamic steam trail from him!
     if (tipEl.classList.contains("show") && !chatOpen) {
-      const tw = tipEl.offsetWidth || 236, th = tipEl.offsetHeight || 84;
-      const rightSide = a.sx > vw * 0.5;
-      const gapX = Math.max(20, a.sz * 0.14);
+      const tw = tipEl.offsetWidth || 228, th = tipEl.offsetHeight || 76;
+      const gapX = Math.max(24, a.sz * 0.24);
       let tx = rightSide ? a.sx - tw - gapX : a.sx + gapX;
-      tx = Math.max(18, Math.min(vw - tw - 18, tx));
-      let ty = a.sy - a.sz * 0.56 - th - 28;
-      if (ty < 72) ty = Math.max(72, a.sy - th * 0.85);
+      tx = Math.max(16, Math.min(vw - tw - 16, tx));
+      let ty = headY - th - 26;
+      if (ty < 66) ty = Math.max(66, Math.min(vh - th - 76, a.sy - th * 0.55));
       tipEl.style.left = `${tx.toFixed(1)}px`;
       tipEl.style.top = `${ty.toFixed(1)}px`;
       tipEl.classList.toggle("tail-l", !rightSide);
+      activeEl = tipEl;
     }
-    // Interactive Cloud sits CLEANLY BESIDE him — zero overlap over his face or body!
+    // Interactive Cloud sits CLEANLY BESIDE him on desktop, above controls on mobile — ALWAYS tethered to him!
     if (chatOpen) {
-      const cw = cloudEl.offsetWidth || 352, ch = cloudEl.offsetHeight || 410;
-      const rightSide = a.sx > vw * 0.5;
-      const bodyHalf = Math.max(58, a.sz * 0.52);
-      const puffPad = 34; // clears SVG's 22px outer scalloped puffs + crisp gap!
-      let cx = rightSide ? a.sx - cw - bodyHalf - puffPad : a.sx + bodyHalf + puffPad;
-      cx = Math.max(24, Math.min(vw - cw - 24, cx));
-      let cy = Math.max(78, Math.min(vh - ch - 36, a.sy - ch * 0.60));
-      cloudEl.style.left = `${cx.toFixed(1)}px`;
-      cloudEl.style.top = `${cy.toFixed(1)}px`;
+      if (vw > 600) {
+        const cw = cloudEl.offsetWidth || 352, ch = cloudEl.offsetHeight || 410;
+        const bodyHalf = Math.max(58, a.sz * 0.54);
+        const puffPad = 42;
+        let cx = rightSide ? a.sx - cw - bodyHalf - puffPad : a.sx + bodyHalf + puffPad;
+        cx = Math.max(24, Math.min(vw - cw - 24, cx));
+        let cy = Math.max(76, Math.min(vh - ch - 36, a.sy - ch * 0.62));
+        cloudEl.style.left = `${cx.toFixed(1)}px`;
+        cloudEl.style.top = `${cy.toFixed(1)}px`;
+      }
       cloudEl.classList.toggle("tail-l", !rightSide);
+      activeEl = cloudEl;
     }
+    updateTether(activeEl || cloudEl, headX, headY, Boolean(activeEl));
   }
 
   function showTip(ms = 7000) {
@@ -575,6 +657,7 @@
     if (!chatOpen && !silent) return;
     chatOpen = false;
     cloudEl.classList.remove("open");
+    tetherEl.classList.remove("show");
     setTimeout(() => { if (!chatOpen) cloudEl.style.display = "none"; }, 260);
   }
 
