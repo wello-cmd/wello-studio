@@ -1,0 +1,13 @@
+{
+  "name": "Wello Studio — Mohammed Waleed",
+  "short_name": "Wello Studio",
+  "description": "Interactive 3D portfolio, AI systems, and creative engineering lab by Mohammed Waleed Fatthy.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0d",
+  "theme_color": "#0c0c0d",
+  "icons": [
+    { "src": "/assets/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

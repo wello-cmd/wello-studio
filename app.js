@@ -1189,3 +1189,27 @@ document.getElementById("saveVcfBtn").onclick = () => {
   addEventListener("resize", sync, { passive: true });
   sync();
 })();
+
+// ================= CLEAN ADDRESS BAR (drop ugly #work / #lab / #worlds hashtags on wello.studio) =================
+(function cleanHashUrl() {
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const h = a.getAttribute("href");
+    if (!h || h === "#") return;
+    const target = document.querySelector(h);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
+  });
+  if (location.hash) {
+    const t = document.querySelector(location.hash);
+    if (t) {
+      setTimeout(() => {
+        t.scrollIntoView({ behavior: "auto", block: "start" });
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
+      }, 120);
+    }
+  }
+})();

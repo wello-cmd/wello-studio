@@ -59,7 +59,12 @@
 
   const ITEMS = [];
   GROUPS.forEach(g => g.items.forEach(([href, title]) => ITEMS.push({ href, title, group: g.label, idx: ITEMS.length })));
-  const cur = location.pathname.split("/").pop() || "builder-3d.html";
+  const curRaw = location.pathname.split("/").pop() || "builder-3d.html";
+  const cur = curRaw.endsWith(".html") ? curRaw : `${curRaw}.html`;
+  // Keep address bar crisp & clean without .html (GitHub Pages serves extensionless routes natively)
+  if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1" && location.pathname.endsWith(".html")) {
+    try { history.replaceState(null, "", location.pathname.slice(0, -5) + location.search + location.hash); } catch (e) {}
+  }
   const curIdx = Math.max(0, ITEMS.findIndex(it => it.href === cur));
   const curItem = ITEMS[curIdx];
   const prevItem = ITEMS[(curIdx - 1 + ITEMS.length) % ITEMS.length];

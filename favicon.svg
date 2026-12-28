@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 36" width="512" height="512">
+  <style>
+    .mw { stroke: #141416; }
+    @media (prefers-color-scheme: dark) { .mw { stroke: #f5f4f0; } }
+  </style>
+  <g transform="translate(4, 5)">
+    <path class="mw" d="M4 22V4l8 12 8-12v18" fill="none" stroke="#141416" stroke-width="3.9" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path class="mw" d="M27 4l4 18 5-12 5 12 3-18" fill="none" stroke="#141416" stroke-width="3.9" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path d="M22 25L29 1" fill="none" stroke="#ff2800" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+</svg>
