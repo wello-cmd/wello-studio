@@ -39,18 +39,18 @@
     @keyframes g5rOrbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
     .g5r-dock.active{height:38px;opacity:.76;border-color:rgba(255,255,255,.22);box-shadow:0 8px 22px rgba(0,0,0,.38)}
     .g5r-dock.active:hover{opacity:1;border-color:rgba(255,232,148,.70);padding-right:12px;gap:8px}
-    .g5r-av{position:relative;width:45px;height:45px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:transparent;padding:0}
+    .g5r-av{position:relative;width:45px;height:45px;border-radius:50%;overflow:hidden;flex-shrink:0;cursor:pointer;display:block;border:0;background:transparent;padding:0;margin:0;outline:none}
     .g5r-dock.active .g5r-av{width:35px;height:35px}
-    .g5r-av img{position:absolute;left:50%;top:10px;width:190%;height:190%;max-width:none;transform:translate(-50%,-18%);pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
-    .g5r-dock.active .g5r-av img{top:7px}
+    .g5r-av img{position:absolute;left:50%;top:50%;width:215%;height:auto;max-width:none;transform:translate(-50%,-36%);pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+    .g5r-dock.active .g5r-av img{width:215%;transform:translate(-50%,-36%)}
     .g5r-av-dot{position:absolute;right:2px;bottom:2px;width:9px;height:9px;border-radius:50%;background:#ffe07a;border:1.5px solid #10121b;box-shadow:0 0 8px rgba(255,224,122,.85);pointer-events:none}
     .g5r-dock.active .g5r-av-dot{background:#46e09a;box-shadow:0 0 8px rgba(70,224,154,.85);width:7.5px;height:7.5px}
     .g5r-dock .ext{display:flex;align-items:center;gap:8px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .22s ease}
     .g5r-dock:hover .ext{max-width:165px;opacity:1}
     .g5r-dock a{color:#ffe694;text-decoration:none;font-weight:700}
     .g5r-dock a:hover{color:#fff}
-    .g5r-dock button{all:unset;cursor:pointer;color:rgba(255,255,255,.92);font-size:11.5px;font-weight:700;padding:0 2px}
-    .g5r-dock button:hover{color:#ffe694}
+    .g5r-dock .ext button{all:unset;cursor:pointer;color:rgba(255,255,255,.92);font-size:11.5px;font-weight:700;padding:0 2px}
+    .g5r-dock .ext button:hover{color:#ffe694}
     /* Authentic Swirling Fluffy Steam-Cloud Tip Bubble (layered SVG lobes + spiral wisps!) */
     .g5r-tip{position:fixed;z-index:96;width:236px;min-height:80px;padding:18px 28px 22px;display:flex;align-items:center;justify-content:center;text-align:center;color:#181b28;font:700 11.5px/1.3 "Plus Jakarta Sans","Cairo",system-ui,sans-serif;cursor:pointer;pointer-events:auto;opacity:0;transform:translateY(8px) scale(.86);transition:opacity .32s ease,transform .36s cubic-bezier(.2,1.3,.35,1);filter:drop-shadow(0 12px 24px rgba(10,14,32,.26)) drop-shadow(0 0 12px rgba(255,244,205,.38))}
     .g5r-tip.show{opacity:1;transform:translateY(0) scale(1);animation:g5cBob 3.6s ease-in-out infinite}
