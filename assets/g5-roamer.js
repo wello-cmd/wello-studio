@@ -5,6 +5,7 @@
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const path = location.pathname.replace(/\\/g, "/");
+  if (window.self !== window.top) return; // Keep only one companion tab when opened inside window portal
   if (path.endsWith("/rubber-gear.html") || path.endsWith("rubber-gear.html")) return;
 
   const initRoamer = () => {
@@ -250,7 +251,7 @@
       welcome: inLab
         ? `Hey! I'm hanging out inside <strong>${pageLabel()}</strong>. Want the quick story on Mohammed's work, awards, sports, or CV?`
         : "Hey! I'm Mohammed's roaming guide. Ask me about his <strong>projects</strong>, <strong>3D lab</strong>, <strong>awards</strong>, <strong>sports</strong>, or <strong>CV</strong>!",
-      tip: inLab ? `Need a guide? Tap me! ✦` : "Hey! Need a tour? Tap me! ✦",
+      tip: inLab ? `Need a guide? Tap me.` : "Need a quick tour? Tap me.",
       chips: [
         ["who", "Who is he?"],
         ["projects", "Projects"],
@@ -267,7 +268,7 @@
       welcome: inLab
         ? `أهلاً! أنا معاك جوه <strong>${pageLabel()}</strong>. تحب تعرف أكتر عن شغل محمد، جوائزه، هواياته، أو تحمّل الـ CV؟`
         : "أهلاً بيك! أنا المساعد الطاير بتاع محمد. اسألني عن <strong>مشاريعه</strong>، <strong>المعمل الـ 3D</strong>، <strong>الجوائز</strong>، <strong>الرياضة</strong>، أو <strong>الـ CV</strong>!",
-      tip: inLab ? "عايز جولة سريعة؟ دوس عليّ! ✦" : "أهلاً! عايز أعرفك على محمد؟ دوس عليّ ✦",
+      tip: inLab ? "عايز جولة سريعة؟ دوس عليّ." : "عايز أعرفك على محمد؟ دوس عليّ.",
       chips: [
         ["who", "مين محمد؟"],
         ["projects", "المشاريع"],
