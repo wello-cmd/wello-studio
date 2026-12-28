@@ -1,25 +1,27 @@
-// True In-Place Expanding-Window Portal Transition (Live <iframe> Zoom, Zero Page Flash!) + Companion Loader
+// True In-Place Expanding Studio Window Portal (Clean Matte Curtain -> Properly Laid-Out Live <iframe>) + Companion Loader
 (function () {
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const inLab = location.pathname.includes("/lab/");
   const inFrame = window.self !== window.top;
 
-  // Inject portal window styles (GPU-only transform / opacity / clip-path -> locked 60fps!)
+  // Inject portal window styles (crisp matte studio frame, zero blurry stretched image poster!)
   const css = document.createElement("style");
   css.id = "wt-portal-style";
   css.textContent = `
-    .wt-backdrop{position:fixed;inset:0;z-index:99980;background:rgba(6,6,8,.0);pointer-events:none;transition:background 460ms cubic-bezier(.16,1,.3,1)}
-    .wt-backdrop.open{background:rgba(6,6,8,.72);pointer-events:auto}
-    .wt-win{position:fixed;z-index:99981;overflow:hidden;background:#0e0e11;box-shadow:0 42px 110px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.14);transform-origin:center center;will-change:left,top,width,height,border-radius,opacity,transform;pointer-events:auto}
-    .wt-win-poster{position:absolute;inset:0;z-index:2;background:#121318;pointer-events:none;transition:opacity 380ms cubic-bezier(.22,1,.36,1)}
-    .wt-win-poster img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block;transform:scale(1.01)}
-    .wt-win-poster.fade{opacity:0}
-    .wt-win-loader{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;padding:7px 14px;border-radius:999px;background:rgba(12,12,15,.72);border:1px solid rgba(255,255,255,.12);color:rgba(245,244,240,.88);font:600 11.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.01em;backdrop-filter:blur(12px);pointer-events:none;transition:opacity 240ms ease}
-    .wt-win-loader.hide{opacity:0}
-    .wt-win iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0c0c0e;z-index:1;opacity:0;transition:opacity 320ms ease}
-    .wt-win iframe.ready{opacity:1}
+    .wt-backdrop{position:fixed;inset:0;z-index:99980;background:rgba(6,6,8,0);pointer-events:none;transition:background 440ms cubic-bezier(.16,1,.3,1)}
+    .wt-backdrop.open{background:rgba(6,6,8,.82);pointer-events:auto}
+    .wt-win{position:fixed;z-index:99981;overflow:hidden;background:#0d0d10;box-shadow:0 44px 110px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.12);will-change:left,top,width,height,border-radius,opacity;pointer-events:auto}
+    .wt-stage-veil{position:absolute;inset:0;z-index:2;background:#0d0d10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;transition:opacity 240ms cubic-bezier(.22,1,.36,1)}
+    .wt-stage-veil.fade{opacity:0}
+    .wt-stage-title{font:700 clamp(22px,3.2vw,34px)/1 "Barlow Condensed","Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#f5f4f0;opacity:.92}
+    .wt-stage-bar{position:relative;width:min(180px,44vw);height:1.5px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+    .wt-stage-bar i{position:absolute;inset:0;background:#f5f4f0;transform-origin:left center;transform:scaleX(.08);transition:transform 420ms cubic-bezier(.22,1,.36,1)}
+    .wt-stage-bar.loading i{animation:wtSweep 1.15s cubic-bezier(.45,0,.55,1) infinite}
+    @keyframes wtSweep{0%{transform:translateX(-100%) scaleX(.42)}100%{transform:translateX(240%) scaleX(.42)}}
+    .wt-win iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0d0d10;z-index:1;opacity:0;transform:scale(.992);transition:opacity 260ms cubic-bezier(.22,1,.36,1),transform 360ms cubic-bezier(.16,1,.3,1)}
+    .wt-win iframe.ready{opacity:1;transform:scale(1)}
     html.wt-under body{overflow:hidden !important}
-    @media (prefers-reduced-motion:reduce){.wt-backdrop,.wt-win{transition:none !important}}
+    @media (prefers-reduced-motion:reduce){.wt-backdrop,.wt-win,.wt-win iframe,.wt-stage-veil{transition:none !important}.wt-stage-bar.loading i{animation:none !important}}
   `;
   document.head.appendChild(css);
 
@@ -27,34 +29,34 @@
   if (!inLab && !inFrame) {
     let activeWin = null;
     let savedCardRect = null;
-    let savedCardRad = "18px";
-    let savedHref = "";
+    let savedCardRad = "16px";
     let origUrl = location.pathname + location.search + location.hash;
     let closing = false;
     let backdrop = null;
+    const prefetched = new Set();
+
+    // Hover-intent prefetch so clicking a Motion & Material or Worlds card stages near-instantly
+    document.addEventListener("pointerenter", e => {
+      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      const href = a.getAttribute("href");
+      if (!href || !href.startsWith("lab/") || href.startsWith("http") || prefetched.has(href)) return;
+      prefetched.add(href);
+      const lk = document.createElement("link");
+      lk.rel = "prefetch";
+      lk.as = "document";
+      lk.href = href;
+      document.head.appendChild(lk);
+    }, true);
 
     function getVisual(anchor) {
       const host = anchor.closest(".lab-card, .wg-item, .we-item") || anchor;
       const frame = host.querySelector(".lab-frame, .wg-media, .we-media") || host;
       const rect = frame.getBoundingClientRect();
-      const img = frame.querySelector("img");
-      let src = "";
-      if (img && img.currentSrc && img.complete && img.naturalWidth > 0) {
-        src = img.currentSrc;
-      } else {
-        const cvs = frame.querySelector("canvas");
-        if (cvs && cvs.width > 0 && cvs.height > 0) {
-          try {
-            const u = cvs.toDataURL("image/jpeg", 0.78);
-            if (u && u.length > 200) src = u;
-          } catch (e) {}
-        }
-      }
       const cs = getComputedStyle(frame);
-      const bg = (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") ? cs.backgroundColor : "#121318";
-      const rad = cs.borderTopLeftRadius || "18px";
+      const rad = cs.borderTopLeftRadius || "16px";
       const lbl = host.querySelector("h3, strong");
-      return { rect, src, bg, rad, title: lbl ? lbl.textContent.trim() : "", frame };
+      return { rect, rad, title: lbl ? lbl.textContent.trim() : "", frame };
     }
 
     function openPortal(anchor, href, pushHist = true) {
@@ -67,7 +69,6 @@
       }
       savedCardRect = { left: r.left, top: r.top, width: r.width, height: r.height };
       savedCardRad = vis.rad;
-      savedHref = href;
       origUrl = location.pathname + location.search + location.hash;
 
       backdrop = document.createElement("div");
@@ -81,58 +82,64 @@
       win.style.width = `${r.width}px`;
       win.style.height = `${r.height}px`;
       win.style.borderRadius = vis.rad;
-      win.style.background = vis.bg;
 
-      // Live preloading iframe right inside the expanding window!
+      // Real live study iframe staged underneath the matte veil (no blurry stretched card snapshot!)
       const frame = document.createElement("iframe");
       frame.src = href;
       frame.title = vis.title || "Interactive study";
       frame.setAttribute("allow", "fullscreen; autoplay");
       frame.setAttribute("allowfullscreen", "");
 
-      // Instant crisp poster frame (zero black flash while iframe initializes!)
-      const poster = document.createElement("div");
-      poster.className = "wt-win-poster";
-      poster.style.background = vis.bg;
-      if (vis.src) {
-        const im = document.createElement("img");
-        im.src = vis.src; im.alt = "";
-        poster.appendChild(im);
-      }
-      const loader = document.createElement("div");
-      loader.className = "wt-win-loader";
-      loader.textContent = vis.title ? `Opening ${vis.title}` : "Opening study";
+      // Minimal matte studio staging curtain (title + razor-thin progress line only while loading)
+      const veil = document.createElement("div");
+      veil.className = "wt-stage-veil";
+      const titleEl = document.createElement("div");
+      titleEl.className = "wt-stage-title";
+      titleEl.textContent = vis.title || "Study";
+      const bar = document.createElement("div");
+      bar.className = "wt-stage-bar loading";
+      bar.appendChild(document.createElement("i"));
+      veil.appendChild(titleEl);
+      veil.appendChild(bar);
 
       win.appendChild(frame);
-      win.appendChild(poster);
-      win.appendChild(loader);
+      win.appendChild(veil);
       document.body.appendChild(win);
       document.documentElement.classList.add("wt-under");
-      activeWin = { win, frame, poster, loader, backdrop, anchor, sourceFrame: vis.frame };
+      activeWin = { win, frame, veil, bar, backdrop, sourceFrame: vis.frame };
 
-      // Hide source card image cleanly while window is lifted out (seamless object permanence!)
+      // Keep source card slot clean while the studio window lifts out
       if (vis.frame) vis.frame.style.visibility = "hidden";
 
       let revealed = false;
       const revealLive = () => {
         if (revealed || !activeWin) return;
         revealed = true;
+        bar.classList.remove("loading");
+        const fill = bar.firstChild;
+        if (fill) fill.style.transform = "scaleX(1)";
+        // Reveal ONLY once the embedded scene has finished load + painted two layout frames
         frame.classList.add("ready");
-        loader.classList.add("hide");
-        setTimeout(() => { if (activeWin) poster.classList.add("fade"); }, 90);
+        veil.classList.add("fade");
+        setTimeout(() => { if (veil && veil.parentNode) veil.style.display = "none"; }, 280);
       };
-      frame.addEventListener("load", () => {
-        setTimeout(revealLive, 180);
-      }, { once: true });
-      setTimeout(revealLive, 2600);
 
-      // Expand smoothly from exact card rect -> full viewport window!
-      const dur = REDUCED ? 0 : 540;
+      frame.addEventListener("load", () => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setTimeout(revealLive, 60);
+          });
+        });
+      }, { once: true });
+      setTimeout(revealLive, 3200);
+
+      // Expand cleanly from exact card rect -> full viewport matte window
+      const dur = REDUCED ? 0 : 480;
       const ease = "cubic-bezier(.16,1,.3,1)";
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           backdrop.classList.add("open");
-          win.style.transition = `left ${dur}ms ${ease},top ${dur}ms ${ease},width ${dur}ms ${ease},height ${dur}ms ${ease},border-radius ${dur}ms ${ease},box-shadow ${dur}ms ${ease}`;
+          win.style.transition = `left ${dur}ms ${ease},top ${dur}ms ${ease},width ${dur}ms ${ease},height ${dur}ms ${ease},border-radius ${dur}ms ${ease}`;
           win.style.left = "0px";
           win.style.top = "0px";
           win.style.width = "100vw";
@@ -152,8 +159,7 @@
     function closePortal(fromPop = false) {
       if (!activeWin || closing) return;
       closing = true;
-      const { win, backdrop: bd, poster, loader, sourceFrame } = activeWin;
-      // Re-measure card rect in case user scrolled/resized
+      const { win, backdrop: bd, veil, sourceFrame } = activeWin;
       let target = savedCardRect;
       if (sourceFrame && sourceFrame.isConnected) {
         const nr = sourceFrame.getBoundingClientRect();
@@ -161,9 +167,11 @@
           target = { left: nr.left, top: nr.top, width: nr.width, height: nr.height };
         }
       }
-      loader.classList.add("hide");
-      poster.classList.remove("fade");
-      const dur = REDUCED ? 0 : 440;
+      if (veil) {
+        veil.style.display = "flex";
+        veil.classList.remove("fade");
+      }
+      const dur = REDUCED ? 0 : 380;
       const ease = "cubic-bezier(.22,1,.36,1)";
       requestAnimationFrame(() => {
         bd.classList.remove("open");
@@ -175,9 +183,9 @@
           win.style.height = `${target.height}px`;
           win.style.borderRadius = savedCardRad;
         } else {
-          win.style.transform = "scale(.88)";
+          win.style.transform = "scale(.90)";
         }
-        win.style.opacity = "0.18";
+        win.style.opacity = "0";
       });
       setTimeout(() => {
         if (sourceFrame) sourceFrame.style.visibility = "";
@@ -193,7 +201,7 @@
       }
     }
 
-    // Intercept lab & world card clicks -> open live expanding window portal!
+    // Intercept lab & world card clicks -> open clean expanding studio window portal
     document.addEventListener("click", e => {
       const a = e.target.closest("a[href]");
       if (!a || a.target === "_blank" || a.hasAttribute("download") || e.metaKey || e.ctrlKey || e.shiftKey) return;

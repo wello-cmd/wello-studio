@@ -178,20 +178,27 @@ const ARCHIVE = [
   function updateClock() {
     if (!clockEl) return;
     try {
-      const s = new Intl.DateTimeFormat("en-GB", { hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Europe/Berlin" }).format(new Date());
-      clockEl.textContent = `GEISLINGEN • ${s} CET`;
+      const s = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date());
+      clockEl.textContent = `GEISLINGEN, DE • ${s} CET • FEB 2027`;
     } catch (e) {}
   }
-  updateClock(); setInterval(updateClock, 1000);
+  updateClock(); setInterval(updateClock, 30000);
+
+  // Smooth tapered ribbon history for painting open the helmet across the hero portrait (no cheap static circle!)
+  const heroTrail = [];
+  const scrollCue = document.getElementById("heroScrollCue");
 
   stage.addEventListener("pointermove", e => {
     userMoved = true;
-    lastMoveAt = performance.now();
+    const now = performance.now();
+    lastMoveAt = now;
     const r = rig.getBoundingClientRect();
     tx = ((e.clientX - r.left) / r.width) * 100;
     ty = ((e.clientY - r.top) / r.height) * 100;
     mx = (e.clientX / innerWidth - 0.5) * 2;
     my = (e.clientY / innerHeight - 0.5) * 2;
+    heroTrail.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, t: now });
+    if (heroTrail.length > 26) heroTrail.shift();
     if (curProg < 0.14) maskImg && maskImg.classList.add("touched");
   }, { passive: true });
   stage.addEventListener("pointerleave", () => {
@@ -269,9 +276,13 @@ const ARCHIVE = [
       }
     }
 
-    // Clean feathered liquid radial helmet reveal (zero hard stripes, 0.00px aligned, 60fps Chrome/Safari/Firefox!)
+    if (scrollCue) scrollCue.style.opacity = Math.max(0, 1 - curProg * 28).toFixed(3);
+
+    // Tapered fluid ribbon brush revealing the carbon helmet along the cursor path (zero hard circle flash!)
     if (mCtx && maskCanvas && maskImg && maskImg.complete && maskImg.naturalWidth) {
       const mw = maskCanvas.width, mh = maskCanvas.height;
+      const nowMs = performance.now();
+      while (heroTrail.length && nowMs - heroTrail[0].t > 920) heroTrail.shift();
       const allowPeek = curProg < 0.08;
       if (!allowPeek && !fullHelmet) {
         mCtx.clearRect(0, 0, mw, mh);
@@ -281,45 +292,35 @@ const ARCHIVE = [
         mCtx.globalCompositeOperation = "source-over";
         mCtx.clearRect(0, 0, mw, mh);
         mCtx.drawImage(maskImg, 0, 0, mw, mh);
-      } else {
-        const activePtr = performance.now() - lastMoveAt < 1800;
-        let alpha = 0, cx = 960, cy = 310, rad = 250;
-        if (activePtr) {
-          alpha = 1;
-          cx = (tx / 100) * mw;
-          cy = (ty / 100) * mh;
-          rad = 340;
-        } else {
-          // Pure calm portrait most of the time; every 5.6s one soft wave blooms into the opaque helmet + armored suit!
-          const cycle = (t % 5.6) / 5.6;
-          if (cycle > 0.36 && cycle < 0.78) {
-            const p = (cycle - 0.36) / 0.42;
-            const s = Math.sin(p * Math.PI);
-            alpha = s * s * (3 - 2 * s);
-            rad = 220 + alpha * 380;
-            cx = 960 + Math.sin(t * 1.1) * 20;
-            cy = 440 + Math.cos(t * 0.9) * 14;
-          }
-        }
-        if (alpha < 0.01) {
-          mCtx.clearRect(0, 0, mw, mh);
-          maskCanvas.style.opacity = "0";
-        } else {
-          maskCanvas.style.opacity = alpha.toFixed(3);
-          mCtx.globalCompositeOperation = "source-over";
-          mCtx.clearRect(0, 0, mw, mh);
-          const rg = mCtx.createRadialGradient(cx, cy, rad * 0.25, cx, cy, rad);
-          rg.addColorStop(0, "rgba(255,255,255,1)");
-          rg.addColorStop(0.68, "rgba(255,255,255,0.92)");
-          rg.addColorStop(1, "rgba(255,255,255,0)");
-          mCtx.fillStyle = rg;
+      } else if (heroTrail.length >= 2) {
+        maskCanvas.style.opacity = "1";
+        mCtx.globalCompositeOperation = "source-over";
+        mCtx.clearRect(0, 0, mw, mh);
+        mCtx.save();
+        mCtx.lineCap = "round";
+        mCtx.lineJoin = "round";
+        mCtx.shadowColor = "rgba(255,255,255,0.95)";
+        mCtx.shadowBlur = 42;
+        for (let i = 1; i < heroTrail.length; i++) {
+          const a = heroTrail[i - 1], b = heroTrail[i];
+          const age = Math.min(1, (nowMs - b.t) / 920);
+          const life = 1 - age;
+          const posT = i / (heroTrail.length - 1);
+          const w = (22 + posT * 124) * (0.28 + life * 0.72);
+          mCtx.strokeStyle = `rgba(255,255,255,${(life * life * 0.92).toFixed(3)})`;
+          mCtx.lineWidth = w;
           mCtx.beginPath();
-          mCtx.arc(cx, cy, rad, 0, Math.PI * 2);
-          mCtx.fill();
-          mCtx.globalCompositeOperation = "source-in";
-          mCtx.drawImage(maskImg, 0, 0, mw, mh);
-          mCtx.globalCompositeOperation = "source-over";
+          mCtx.moveTo(a.x * mw, a.y * mh);
+          mCtx.lineTo(b.x * mw, b.y * mh);
+          mCtx.stroke();
         }
+        mCtx.restore();
+        mCtx.globalCompositeOperation = "source-in";
+        mCtx.drawImage(maskImg, 0, 0, mw, mh);
+        mCtx.globalCompositeOperation = "source-over";
+      } else {
+        mCtx.clearRect(0, 0, mw, mh);
+        maskCanvas.style.opacity = "0";
       }
     }
 
@@ -607,24 +608,32 @@ document.getElementById("saveVcfBtn").onclick = () => {
     phishing: ["PySpark MLlib", "Big Data NLP", "Reproducible Spark classification pipeline"]
   };
   if (ap && archList) {
+    let apX = -400, apY = -400, apTX = -400, apTY = -400, apOn = false;
+    const tickAp = () => {
+      apX += (apTX - apX) * 0.18;
+      apY += (apTY - apY) * 0.18;
+      if (apOn) ap.style.transform = `translate3d(${apX.toFixed(1)}px, ${apY.toFixed(1)}px, 0) scale(1)`;
+      requestAnimationFrame(tickAp);
+    };
+    requestAnimationFrame(tickAp);
     const show = (row, cx, cy) => {
       const d = BADGES[row.dataset.open]; if (!d) return;
       ap.innerHTML = `<small>${d[0]}</small><strong>${d[1]}</strong><span>${d[2]}</span>`;
-      const x = Math.min(innerWidth - 270, Math.max(12, cx));
-      const y = Math.min(innerHeight - 130, Math.max(12, cy));
-      ap.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
+      apTX = Math.min(innerWidth - 252, Math.max(12, cx));
+      apTY = Math.min(innerHeight - 110, Math.max(12, cy));
+      if (!apOn) { apX = apTX; apY = apTY; apOn = true; }
       ap.classList.add("show");
     };
-    const hide = () => ap.classList.remove("show");
+    const hide = () => { apOn = false; ap.classList.remove("show"); };
     archList.querySelectorAll(".archive-row").forEach(row => {
-      row.addEventListener("mouseenter", e => show(row, e.clientX + 20, e.clientY - 48));
-      row.addEventListener("pointerenter", e => show(row, e.clientX + 20, e.clientY - 48));
-      row.addEventListener("mousemove", e => show(row, e.clientX + 20, e.clientY - 48));
+      row.addEventListener("mouseenter", e => show(row, e.clientX + 20, e.clientY - 52));
+      row.addEventListener("pointerenter", e => show(row, e.clientX + 20, e.clientY - 52));
+      row.addEventListener("mousemove", e => show(row, e.clientX + 20, e.clientY - 52));
       row.addEventListener("mouseleave", hide);
       row.addEventListener("pointerleave", hide);
       row.addEventListener("focus", () => {
         const b = row.getBoundingClientRect();
-        show(row, b.right - 268, b.top - 10);
+        show(row, b.right - 252, b.top - 10);
       });
       row.addEventListener("blur", hide);
     });
@@ -632,19 +641,25 @@ document.getElementById("saveVcfBtn").onclick = () => {
 
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     const cur = document.getElementById("smartCursor");
-    let cx = -120, cy = -120, tx = -120, ty = -120, label = "";
+    let cx = -120, cy = -120, tx = -120, ty = -120, prevCx = -120, label = "";
     addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
     (function loop() {
-      cx += (tx - cx) * 0.24; cy += (ty - cy) * 0.24;
-      if (cur && label) cur.style.transform = `translate3d(${(cx + 14).toFixed(1)}px, ${(cy + 14).toFixed(1)}px, 0) scale(1)`;
+      prevCx = cx;
+      cx += (tx - cx) * 0.17; cy += (ty - cy) * 0.17;
+      const tilt = Math.max(-7, Math.min(7, (cx - prevCx) * 0.65));
+      if (cur && label) cur.style.transform = `translate3d(${(cx + 14).toFixed(1)}px, ${(cy + 14).toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
       requestAnimationFrame(loop);
     })();
     document.querySelectorAll(".we-media").forEach(el => {
       el.addEventListener("mouseenter", () => { label = "View"; cur.textContent = "View"; cur.classList.add("show"); });
       el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
     });
+    document.querySelectorAll(".wg-item").forEach(el => {
+      el.addEventListener("mouseenter", () => { label = "Open"; cur.textContent = "Open"; cur.classList.add("show"); });
+      el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
+    });
     cards.forEach(el => {
-      el.addEventListener("mouseenter", () => { label = "Play"; cur.textContent = "Play"; cur.classList.add("show"); });
+      el.addEventListener("mouseenter", () => { label = "Open"; cur.textContent = "Open"; cur.classList.add("show"); });
       el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
     });
     document.querySelectorAll(".work-card").forEach(card => {

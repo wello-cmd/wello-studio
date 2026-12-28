@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261228h48" />
+  <link rel="stylesheet" href="styles.css?v=20261229h51" />
   <script type="importmap">
     {
       "imports": {
@@ -104,7 +104,6 @@
 
   <!-- 50/50 Fullscreen Split Navigation Drawer -->
   <div class="menu-drawer" id="menuDrawer" aria-hidden="true">
-    <div class="topo-bg drawer-topo" aria-hidden="true"></div>
     <div class="menu-grid">
       <div class="menu-tiles">
         <div class="mtile active" data-tile="home"><img src="assets/hero-ferrari.jpg" alt="Mohammed portrait" /></div>
@@ -141,7 +140,6 @@
   <!-- UNIFIED CONTINUOUS SCROLL STAGE: Living Hero -> 80-Frame Clamshell Helmet Morph -> Phone Reveal -->
   <section id="home" class="unified-cinema">
     <div class="unified-sticky" id="heroStage">
-      <div class="topo-bg" aria-hidden="true"></div>
       <div class="hero-red-glow" aria-hidden="true"></div>
 
       <!-- Layer 1: Clean 2K Portrait + Bulletproof 1920x1080 Canvas Liquid Ribbon Helmet + 80-Frame Clamshell Morph -->
@@ -174,18 +172,16 @@
         </div>
       </div>
 
-      <!-- Minimalist pure Hero UI: only bottom-left telemetry card + clean bottom-right Helmet/Work controls -->
+      <!-- Clean Editorial Hero Bottom Bar: Minimal Lockup + Aligned Controls -->
       <div class="hero-ui-layer minimal-hero-ui" id="heroUiLayer">
-        <div class="telemetry-card compact" aria-hidden="true">
-          <span class="tc-k">NEXT CHAPTER</span>
-          <svg viewBox="0 0 92 42" fill="none" class="tc-track">
-            <path d="M12 31C6 31 6 19 16 16l20-6c10-3 22 4 30 3l12-2c10-2 12 10 4 16l-14 8c-10 5-28 0-36-4H12z" stroke="currentColor" stroke-width="1.6"/>
-            <circle r="2.6" fill="#c82820">
-              <animateMotion dur="5.2s" repeatCount="indefinite" path="M12 31C6 31 6 19 16 16l20-6c10-3 22 4 30 3l12-2c10-2 12 10 4 16l-14 8c-10 5-28 0-36-4H12z" />
-            </circle>
-          </svg>
-          <strong>EUROPE &bull; FEB 2027</strong>
-          <small id="heroClock">GEISLINGEN</small>
+        <div class="hero-lockup">
+          <span class="hl-meta" id="heroClock">GEISLINGEN, DE &bull; FEB 2027</span>
+          <h1 class="hl-title">CREATIVE TECHNOLOGIST<br/>&amp; AI ENGINEER</h1>
+        </div>
+
+        <div class="hero-scroll-cue" id="heroScrollCue" aria-hidden="true">
+          <span>Scroll</span>
+          <i></i>
         </div>
 
         <div class="hero-controls minimal-right-ctrls">
@@ -224,7 +220,6 @@
 
   <!-- High-Contrast Dual-Font Manifesto -->
   <section class="manifesto-band">
-    <div class="topo-bg light-topo" aria-hidden="true"></div>
     <div class="page manifesto-inner">
       <p class="mf-eyebrow">Engineering &times; Creative Technology</p>
       <h2 class="manifesto-copy wipe-head">
@@ -239,7 +234,6 @@
   <!-- Scene A: Opposing Side-Profile Showdown (Scroll-Driven!) -->
   <section class="showdown-sec" id="showdown">
     <div class="showdown-sticky">
-      <div class="topo-bg showdown-topo" aria-hidden="true"></div>
       <img src="assets/hero-side-human.jpg" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" />
       <img src="assets/hero-side-helmet.jpg" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" />
       <div class="sd-divider" id="sdDiv" aria-hidden="true"></div>
@@ -501,7 +495,6 @@
     <section id="contact" class="section footer-wrap">
       <div class="notched-footer" id="contactCard">
         <div class="nf-notch" aria-hidden="true"></div>
-        <div class="topo-bg nf-topo" aria-hidden="true"></div>
 
         <div class="nf-body">
           <div class="contact-left">
@@ -562,9 +555,10 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/window-transition.js?v=m36"></script>
+  <script src="assets/window-transition.js?v=m37"></script>
   <script type="module" src="assets/worlds-live.js?v=9"></script>
-  <script src="app.js?v=20261228h44"></script>
+  <script src="app.js?v=20261229h51"></script>
+  <script src="assets/cursor-trail.js?v=2"></script>
   <script src="assets/agentic-intro.js?v=1"></script>
 </body>
 </html>
