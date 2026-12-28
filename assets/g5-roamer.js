@@ -10,7 +10,7 @@
   const inLab = path.includes("/lab/");
   const ASSET_BASE = inLab ? "../assets/" : "assets/";
   const ARENA_URL = inLab ? "rubber-gear.html" : "lab/rubber-gear.html";
-  const STORAGE_KEY = "g5_roam_hidden";
+  const STORAGE_KEY = "g5_roam_enabled"; // Opt-in: asleep on first visit until visitor clicks Wake Guide, then stays active everywhere!
 
   const style = document.createElement("style");
   style.textContent = `
@@ -31,15 +31,18 @@
     @keyframes g5rPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-95%) scale(1.16) rotate(4deg)}100%{opacity:0;transform:translate(-50%,-165%) scale(.86) rotate(-3deg)}}
     .g5r-star{position:fixed;pointer-events:none;z-index:95;width:10px;height:10px;background:#ffe98a;clip-path:polygon(50% 0%,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0% 50%,38% 36%);animation:g5rStar .75s ease-out forwards}
     @keyframes g5rStar{0%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15) rotate(220deg)}}
-    /* Minimal discreet toggle button — expands smoothly only on hover, zero ad clutter! */
-    .g5r-dock{position:fixed;bottom:14px;left:14px;z-index:97;display:flex;align-items:center;gap:0;height:28px;padding:0 8px;border-radius:999px;background:rgba(12,13,18,.52);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);color:#fff6cc;font:600 10.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;opacity:.42;transition:opacity .25s,gap .25s,padding .25s;overflow:hidden;pointer-events:auto}
-    .g5r-dock:hover{opacity:.96;gap:8px;padding:0 11px}
+    /* Minimal discreet toggle button — invites click to summon guide when asleep, expands smoothly on hover! */
+    .g5r-dock{position:fixed;bottom:14px;left:14px;z-index:97;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;background:rgba(12,13,18,.68);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);color:#fff6cc;font:600 11px/1 "Plus Jakarta Sans",system-ui,sans-serif;opacity:.76;transition:opacity .25s,gap .25s,padding .25s,border-color .25s,transform .2s;overflow:hidden;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.32)}
+    .g5r-dock:hover{opacity:1;border-color:rgba(255,230,148,.48);transform:translateY(-1px)}
+    .g5r-dock.active{gap:0;padding:0 9px;opacity:.48}
+    .g5r-dock.active:hover{opacity:.98;gap:8px;padding:0 12px}
     .g5r-dock .ic{font-size:12px;line-height:1;cursor:pointer}
-    .g5r-dock .ext{display:flex;align-items:center;gap:7px;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .25s ease}
-    .g5r-dock:hover .ext{max-width:130px;opacity:1}
+    .g5r-dock .ext{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;transition:max-width .28s ease,opacity .25s ease}
+    .g5r-dock.active .ext{max-width:0;opacity:0}
+    .g5r-dock.active:hover .ext{max-width:140px;opacity:1}
     .g5r-dock a{color:#ffe694;text-decoration:none}
-    .g5r-dock button{all:unset;cursor:pointer;color:rgba(255,255,255,.78);font-size:11px;padding:0 2px}
-    .g5r-dock button:hover{color:#fff}
+    .g5r-dock button{all:unset;cursor:pointer;color:rgba(255,255,255,.88);font-size:11px;font-weight:600;padding:0 2px}
+    .g5r-dock button:hover{color:#ffe694}
     /* Authentic Swirling Fluffy Steam-Cloud Tip Bubble (layered SVG lobes + spiral wisps!) */
     .g5r-tip{position:fixed;z-index:96;width:236px;min-height:80px;padding:18px 28px 22px;display:flex;align-items:center;justify-content:center;text-align:center;color:#181b28;font:700 11.5px/1.3 "Plus Jakarta Sans","Cairo",system-ui,sans-serif;cursor:pointer;pointer-events:auto;opacity:0;transform:translateY(8px) scale(.86);transition:opacity .32s ease,transform .36s cubic-bezier(.2,1.3,.35,1);filter:drop-shadow(0 12px 24px rgba(10,14,32,.26)) drop-shadow(0 0 12px rgba(255,244,205,.38))}
     .g5r-tip.show{opacity:1;transform:translateY(0) scale(1);animation:g5cBob 3.6s ease-in-out infinite}
@@ -91,30 +94,56 @@
 
   const layer = document.createElement("div"); layer.className = "g5r-layer"; document.body.appendChild(layer);
 
-  let hidden = false;
-  try { hidden = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
+  // Opt-in default: stay asleep until the visitor clicks to summon him; once enabled, persist across pages!
+  let hidden = true;
+  let booted = false;
+  try { hidden = localStorage.getItem(STORAGE_KEY) !== "1"; } catch (e) {}
   let glCanvas = null, hitBtn = null;
 
   const dock = document.createElement("div"); dock.className = "g5r-dock";
+  const wakeGuide = () => {
+    hidden = false;
+    try { localStorage.setItem(STORAGE_KEY, "1"); } catch (err) {}
+    layer.style.display = "block";
+    layer.style.opacity = "1";
+    if (!booted) {
+      booted = true;
+      boot();
+    } else {
+      if (glCanvas) glCanvas.style.display = "block";
+      if (hitBtn) hitBtn.style.display = "block";
+    }
+    syncDock();
+  };
+  const sleepGuide = () => {
+    hidden = true;
+    try { localStorage.setItem(STORAGE_KEY, "0"); } catch (err) {}
+    closeCloud(false);
+    clearTimeout(tipHideTm);
+    tipEl.classList.remove("show");
+    layer.style.opacity = "0";
+    layer.style.display = "none";
+    if (glCanvas) glCanvas.style.display = "none";
+    if (hitBtn) hitBtn.style.display = "none";
+    syncDock();
+  };
   const syncDock = () => {
+    dock.classList.toggle("active", !hidden);
     dock.innerHTML = hidden
-      ? `<span class="ic" title="Wake guide">&#10022;</span><div class="ext"><button type="button" id="g5rTog">Wake</button></div>`
+      ? `<span class="ic" title="Wake guide">&#10022;</span><div class="ext"><button type="button" id="g5rTog">Wake Guide</button></div>`
       : `<span class="ic" title="Ask portfolio guide">&#10022;</span><div class="ext"><button type="button" id="g5rAsk">Ask</button><a href="${ARENA_URL}">Arena &rarr;</a><button type="button" id="g5rTog" title="Hide">&times;</button></div>`;
     const askBtn = dock.querySelector("#g5rAsk");
     if (askBtn) askBtn.onclick = e => { e.stopPropagation(); openCloud(); };
     const btn = dock.querySelector("#g5rTog");
     if (btn) btn.onclick = e => {
       e.stopPropagation();
-      hidden = !hidden;
-      try { localStorage.setItem(STORAGE_KEY, hidden ? "1" : "0"); } catch (err) {}
-      if (hidden) closeCloud(false);
-      layer.style.opacity = hidden ? "0" : "1";
-      layer.style.display = hidden ? "none" : "block";
-      if (glCanvas) glCanvas.style.display = hidden ? "none" : "block";
-      if (hitBtn) hitBtn.style.display = hidden ? "none" : "block";
-      syncDock();
+      if (hidden) wakeGuide();
+      else sleepGuide();
     };
   };
+  dock.addEventListener("click", e => {
+    if (hidden && !e.target.closest("button,a")) wakeGuide();
+  });
   document.body.appendChild(dock);
   if (hidden) layer.style.display = "none";
   syncDock();
@@ -1114,6 +1143,10 @@
   }
 
   const boot = () => { if (!inLab) startReal3DCameo(); else startAnimatedStripRoamer(); };
-  if (document.readyState === "complete") setTimeout(boot, 1000);
-  else addEventListener("load", () => setTimeout(boot, 1000), { once: true });
+  // Only auto-start on load if the visitor already opted in by clicking Wake Guide earlier!
+  if (!hidden) {
+    const startEnabled = () => { if (!booted && !hidden) { booted = true; boot(); } };
+    if (document.readyState === "complete") setTimeout(startEnabled, 1000);
+    else addEventListener("load", () => setTimeout(startEnabled, 1000), { once: true });
+  }
 })();

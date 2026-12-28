@@ -28,7 +28,7 @@
   // Load shared Gear 5 roaming cameo across all 30 Lab pages + Homepage (auto-skips rubber-gear.html)
   const srcBase = location.pathname.includes("/lab/") ? "../assets/" : "assets/";
   const sc = document.createElement("script");
-  sc.src = `${srcBase}g5-roamer.js?v=m26`;
+  sc.src = `${srcBase}g5-roamer.js?v=m27`;
   sc.defer = true;
   document.head.appendChild(sc);
 })();
