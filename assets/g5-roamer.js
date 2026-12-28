@@ -7,6 +7,7 @@
   const path = location.pathname.replace(/\\/g, "/");
   if (path.endsWith("/rubber-gear.html") || path.endsWith("rubber-gear.html")) return;
 
+  const initRoamer = () => {
   const inLab = path.includes("/lab/");
   const ASSET_BASE = inLab ? "../assets/" : "assets/";
   const ARENA_URL = inLab ? "rubber-gear.html" : "lab/rubber-gear.html";
@@ -31,11 +32,11 @@
     @keyframes g5rPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}22%{opacity:1;transform:translate(-50%,-95%) scale(1.16) rotate(4deg)}100%{opacity:0;transform:translate(-50%,-165%) scale(.86) rotate(-3deg)}}
     .g5r-star{position:fixed;pointer-events:none;z-index:95;width:10px;height:10px;background:#ffe98a;clip-path:polygon(50% 0%,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0% 50%,38% 36%);animation:g5rStar .75s ease-out forwards}
     @keyframes g5rStar{0%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.15) rotate(220deg)}}
-    /* Whisper-sleek right-edge pull-tab drawer — hides cleanly off-edge so the website breathes 100%! */
-    .g5r-drawer{position:fixed;right:0;top:56%;z-index:97;display:flex;align-items:stretch;transform:translate3d(calc(100% - 20px),-50%,0);transition:transform .34s cubic-bezier(.22,1.18,.32,1);touch-action:pan-y;user-select:none;-webkit-user-select:none;pointer-events:auto;will-change:transform}
+    /* Whisper-sleek left-edge pull-tab drawer — hides cleanly off-edge so the website breathes 100%! */
+    .g5r-drawer{position:fixed;left:0;right:auto;top:56%;z-index:97;display:flex;align-items:stretch;transform:translate3d(calc(-100% + 20px),-50%,0);transition:transform .34s cubic-bezier(.22,1.18,.32,1);touch-action:pan-y;user-select:none;-webkit-user-select:none;pointer-events:auto;will-change:transform}
     .g5r-drawer.dragging{transition:none}
     .g5r-drawer.open{transform:translate3d(0,-50%,0)}
-    .g5r-handle{all:unset;box-sizing:border-box;cursor:grab;width:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px 0 0 14px;background:rgba(16,18,26,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,232,152,.34);border-right:0;box-shadow:-6px 0 24px rgba(0,0,0,.28),inset 1px 0 0 rgba(255,255,255,.16);color:rgba(255,238,184,.82);transition:width .2s ease,background .2s ease,border-color .2s ease}
+    .g5r-handle{all:unset;box-sizing:border-box;cursor:grab;width:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:0 14px 14px 0;background:rgba(16,18,26,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,232,152,.34);border-left:0;box-shadow:6px 0 24px rgba(0,0,0,.28),inset -1px 0 0 rgba(255,255,255,.16);color:rgba(255,238,184,.82);transition:width .2s ease,background .2s ease,border-color .2s ease}
     .g5r-handle:active{cursor:grabbing}
     .g5r-drawer:not(.open):hover .g5r-handle{background:rgba(20,24,36,.92);border-color:rgba(255,232,152,.72);color:#fff2be}
     .g5r-handle-bar{width:3px;height:26px;border-radius:999px;background:linear-gradient(180deg,rgba(255,242,190,.92),rgba(242,184,75,.68));box-shadow:0 0 10px rgba(255,224,122,.55);transition:background .25s ease,box-shadow .25s ease}
@@ -43,8 +44,8 @@
     .g5r-handle-chev{display:block;width:10px;height:10px;transition:transform .28s cubic-bezier(.22,1.18,.32,1)}
     .g5r-drawer.open .g5r-handle-chev{transform:rotate(180deg)}
     .g5r-drawer.sleeping:not(.open) .g5r-handle{animation:g5rTabPulse 3.6s ease-in-out infinite}
-    @keyframes g5rTabPulse{0%,100%{box-shadow:-6px 0 22px rgba(0,0,0,.26),inset 1px 0 0 rgba(255,255,255,.16)}50%{box-shadow:-8px 0 26px rgba(242,184,75,.28),inset 1px 0 0 rgba(255,240,185,.42)}}
-    .g5r-tray{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;background:rgba(15,17,24,.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,232,152,.32);border-bottom:1px solid rgba(255,232,152,.32);box-shadow:-14px 12px 34px rgba(0,0,0,.44);color:#f8f5ea;font:600 12px/1 "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}
+    @keyframes g5rTabPulse{0%,100%{box-shadow:6px 0 22px rgba(0,0,0,.26),inset -1px 0 0 rgba(255,255,255,.16)}50%{box-shadow:8px 0 26px rgba(242,184,75,.28),inset -1px 0 0 rgba(255,240,185,.42)}}
+    .g5r-tray{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;background:rgba(15,17,24,.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,232,152,.32);border-bottom:1px solid rgba(255,232,152,.32);box-shadow:14px 12px 34px rgba(0,0,0,.44);color:#f8f5ea;font:600 12px/1 "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap}
     .g5r-tray-pic{width:38px;height:38px;border-radius:10px;overflow:hidden;flex-shrink:0;background:radial-gradient(circle at 40% 28%,#2f3954 0%,#121520 75%);border:1px solid rgba(255,232,152,.38);position:relative}
     .g5r-tray-pic img{position:absolute;left:50%;top:50%;width:118%;height:auto;max-width:none;transform:translate(-50%,-48%);filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
     .g5r-tray-meta{display:flex;flex-direction:column;gap:3px;padding-right:2px}
@@ -59,9 +60,10 @@
     .g5r-btn.hide:hover{background:rgba(200,40,32,.36);color:#fff;border-color:rgba(255,102,82,.55)}
     .g5r-tray a.g5r-btn{text-decoration:none}
     @media (max-width:780px){
-      .g5r-drawer{top:62%}
-      .g5r-handle{width:18px;min-height:74px;border-radius:12px 0 0 12px}
-      .g5r-tray{padding:9px 12px 9px 9px;gap:8px}
+      .g5r-drawer{top:62%;transform:translate3d(calc(-100% + 18px),-50%,0)}
+      .g5r-drawer.open{transform:translate3d(0,-50%,0)}
+      .g5r-handle{width:18px;min-height:74px;border-radius:0 12px 12px 0}
+      .g5r-tray{padding:9px 9px 9px 12px;gap:8px}
       .g5r-tray-meta small{display:none}
     }
     /* Dynamic Steam-Puff Bridge emerging physically straight out of the character into the cloud/tip! */
@@ -151,8 +153,8 @@
     }
     syncDock();
     setDrawer(false);
-    puffAt(innerWidth - 52, innerHeight * 0.56, 78);
-    burstStars(innerWidth - 52, innerHeight * 0.56, 7);
+    puffAt(52, innerHeight * 0.56, 78);
+    burstStars(52, innerHeight * 0.56, 7);
   };
   const sleepGuide = () => {
     hidden = true;
@@ -171,11 +173,11 @@
   const syncDock = () => {
     dock.classList.toggle("active", !hidden);
     dock.classList.toggle("sleeping", hidden);
-    const handleHtml = `<button type="button" class="g5r-handle" id="g5rHandle" aria-label="${drawerOpen ? "Tuck guide tab" : "Pull out guide"}" aria-expanded="${drawerOpen}"><svg class="g5r-handle-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2L4 6l4 4"/></svg><span class="g5r-handle-bar" aria-hidden="true"></span></button>`;
+    const handleHtml = `<button type="button" class="g5r-handle" id="g5rHandle" aria-label="${drawerOpen ? "Tuck guide tab" : "Pull out guide"}" aria-expanded="${drawerOpen}"><svg class="g5r-handle-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span class="g5r-handle-bar" aria-hidden="true"></span></button>`;
     const trayHtml = hidden
       ? `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide preview" /></div><div class="g5r-tray-meta"><strong>Guide</strong><small>Pull to summon</small></div><button type="button" class="g5r-btn" id="g5rTog">Summon</button></div>`
       : `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide active" /></div><button type="button" class="g5r-btn" id="g5rAsk">Ask</button><a class="g5r-btn sec" href="${ARENA_URL}">Arena &rarr;</a><button type="button" class="g5r-btn hide" id="g5rTog" title="Hide guide">&times;</button></div>`;
-    dock.innerHTML = `${handleHtml}${trayHtml}`;
+    dock.innerHTML = `${trayHtml}${handleHtml}`;
     const askBtn = dock.querySelector("#g5rAsk");
     if (askBtn) askBtn.onclick = e => { e.stopPropagation(); setDrawer(false); openCloud(); };
     const btn = dock.querySelector("#g5rTog");
@@ -191,8 +193,8 @@
     let pid = null, startX = 0, baseShift = 0, moved = false, trayW = 200;
     handle.addEventListener("pointerdown", e => {
       pid = e.pointerId; startX = e.clientX; moved = false;
-      trayW = Math.max(120, dock.getBoundingClientRect().width - 20);
-      baseShift = drawerOpen ? 0 : trayW;
+      trayW = Math.max(120, dock.getBoundingClientRect().width - (innerWidth <= 780 ? 18 : 20));
+      baseShift = drawerOpen ? 0 : -trayW;
       dock.classList.add("dragging");
       try { handle.setPointerCapture(pid); } catch (err) {}
     });
@@ -201,7 +203,7 @@
       const dx = e.clientX - startX;
       if (Math.abs(dx) > 5) moved = true;
       if (!moved) return;
-      const shift = Math.max(0, Math.min(trayW, baseShift + dx));
+      const shift = Math.min(0, Math.max(-trayW, baseShift + dx));
       dock.style.transform = `translate3d(${shift.toFixed(1)}px,-50%,0)`;
     });
     const finish = e => {
@@ -213,10 +215,10 @@
       pid = null;
       if (!moved) { setDrawer(!drawerOpen); return; }
       if (!drawerOpen) {
-        if (dx < -40) setDrawer(true);
+        if (dx > 40) setDrawer(true);
         else setDrawer(false);
       } else {
-        if (dx > 36) setDrawer(false);
+        if (dx < -36) setDrawer(false);
         else setDrawer(true);
       }
     };
@@ -1281,4 +1283,7 @@
     if (document.readyState === "complete") setTimeout(startEnabled, 1000);
     else addEventListener("load", () => setTimeout(startEnabled, 1000), { once: true });
   }
+  };
+  if (document.body) initRoamer();
+  else document.addEventListener("DOMContentLoaded", initRoamer, { once: true });
 })();

@@ -581,10 +581,11 @@ document.getElementById("saveVcfBtn").onclick = () => {
   const cards = [...document.querySelectorAll(".lab-card")];
   const labGridEl = document.getElementById("labGrid");
   const labCountEl = document.getElementById("labCount");
-  document.querySelectorAll(".flt-btn").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll(".flt-btn").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    const cat = b.dataset.cat;
+  const fltBtns = [...document.querySelectorAll(".flt-btn")];
+  const labCatSelect = document.getElementById("labCatSelect");
+  function applyLabFilter(cat) {
+    fltBtns.forEach(x => x.classList.toggle("active", x.dataset.cat === cat));
+    if (labCatSelect && labCatSelect.value !== cat) labCatSelect.value = cat;
     if (labGridEl) labGridEl.classList.toggle("filtered", cat !== "all");
     let vis = 0;
     cards.forEach(c => {
@@ -593,7 +594,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
       if (!hide) vis++;
     });
     if (labCountEl) labCountEl.textContent = `${vis} ${vis === 1 ? "study" : "studies"}`;
-  }));
+  }
+  fltBtns.forEach(b => b.addEventListener("click", () => applyLabFilter(b.dataset.cat)));
+  if (labCatSelect) labCatSelect.addEventListener("change", () => applyLabFilter(labCatSelect.value));
 
   // Archive preview badge
   const ap = document.getElementById("archivePreview");

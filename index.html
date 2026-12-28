@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261228h43" />
+  <link rel="stylesheet" href="styles.css?v=20261228h46" />
   <script type="importmap">
     {
       "imports": {
@@ -339,6 +339,16 @@
 
       <div class="lab-meta-row">
         <span class="lab-count" id="labCount">31 studies</span>
+        <div class="lab-cat-wrap">
+          <select id="labCatSelect" class="lab-cat-select" aria-label="Filter lab studies">
+            <option value="all">All studies</option>
+            <option value="worlds">Worlds</option>
+            <option value="3d">3D &amp; Toys</option>
+            <option value="hardware">Hardware</option>
+            <option value="shaders">Shaders</option>
+            <option value="systems">Interactive</option>
+          </select>
+        </div>
         <div class="lab-toolbar">
           <div class="filter-row" role="tablist" aria-label="Filter experiments">
             <button type="button" class="flt-btn active" data-cat="all">All</button>
@@ -555,8 +565,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/window-transition.js?v=m29"></script>
+  <script src="assets/window-transition.js?v=m35"></script>
   <script type="module" src="assets/worlds-live.js?v=9"></script>
-  <script src="app.js?v=20261228h41"></script>
+  <script src="app.js?v=20261228h44"></script>
 </body>
 </html>

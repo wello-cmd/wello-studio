@@ -108,17 +108,24 @@
   let open = false;
   let hudOpen = false;
   let ctrlOpen = false;
+  let immersive = false;
   let hudEl = null;
-  let hudBtn = null;
+  let hudBtns = [];
+  let mobBar = null;
+  let mobDrawerBtn = null;
+  let mobTitleBtn = null;
   let ctrlFab = null;
+  let fsBtn = null;
 
   function setHudOpen(next) {
-    if (!hudEl || !hudBtn) return;
+    if (!hudEl || !hudBtns.length) return;
     hudOpen = next;
     hudEl.classList.toggle("hud-open", hudOpen);
     hudEl.classList.toggle("hud-collapsed", !hudOpen);
-    hudBtn.classList.toggle("open", hudOpen);
-    hudBtn.setAttribute("aria-expanded", String(hudOpen));
+    hudBtns.forEach(btn => {
+      btn.classList.toggle("open", hudOpen);
+      btn.setAttribute("aria-expanded", String(hudOpen));
+    });
     if (hudOpen) {
       if (open) setOpen(false);
       if (ctrlOpen) setCtrlOpen(false);
@@ -137,7 +144,66 @@
     }
   }
 
-  // Sleek responsive back label + HUD info toggle inside left .lab-pill
+  function getFsEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function syncFsUi() {
+    if (!fsBtn) return;
+    const active = Boolean(getFsEl()) || immersive;
+    fsBtn.classList.toggle("active", active);
+    fsBtn.setAttribute("aria-pressed", String(active));
+    fsBtn.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
+    const lbl = fsBtn.querySelector(".cf-lbl");
+    if (lbl) lbl.textContent = active ? "Exit" : "Full screen";
+  }
+
+  function setImmersive(next) {
+    immersive = next;
+    document.documentElement.classList.toggle("lab-immersive", immersive);
+    if (immersive) {
+      if (open) setOpen(false);
+      if (hudOpen) setHudOpen(false);
+      if (ctrlOpen) setCtrlOpen(false);
+    }
+    syncFsUi();
+  }
+
+  function toggleFullscreen() {
+    if (getFsEl()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) Promise.resolve(exit.call(document)).catch(() => {}).finally(syncFsUi);
+      return;
+    }
+    if (immersive) {
+      setImmersive(false);
+      return;
+    }
+    const root = document.documentElement;
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    const allowed = document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+    if (req && allowed) {
+      try {
+        const res = req.call(root);
+        if (res && typeof res.then === "function") {
+          res.then(() => {
+            if (open) setOpen(false);
+            if (hudOpen) setHudOpen(false);
+            if (ctrlOpen) setCtrlOpen(false);
+            syncFsUi();
+          }).catch(() => setImmersive(true));
+        } else {
+          setTimeout(() => { if (!getFsEl()) setImmersive(true); else syncFsUi(); }, 180);
+        }
+      } catch (err) {
+        setImmersive(true);
+      }
+    } else {
+      setImmersive(true);
+    }
+  }
+
+  // Sleek responsive back label + HUD info toggle inside left .lab-pill (desktop)
   const leftPill = document.querySelector(".lab-topbar .lab-pill:not(.studies)");
   if (leftPill) {
     const backLink = leftPill.querySelector(".lab-back");
@@ -147,7 +213,26 @@
     }
   }
 
-  // Collapse .hud-title behind a sleek 'i' button inside the top-left pill
+  const infoIconSvg = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.75" r="0.65" fill="currentColor" stroke="none"/></svg>`;
+
+  function makeHudBtn(extraClass) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = extraClass ? `hud-info-btn ${extraClass}` : "hud-info-btn";
+    btn.setAttribute("aria-label", "About this study");
+    btn.setAttribute("title", "About this study");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", hudEl.id);
+    btn.innerHTML = infoIconSvg;
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      setHudOpen(!hudOpen);
+    });
+    hudBtns.push(btn);
+    return btn;
+  }
+
+  // Collapse .hud-title behind a sleek 'i' button (desktop pill + mobile studio bar)
   hudEl = document.querySelector(".hud-title");
   if (hudEl && leftPill) {
     if (!hudEl.id) hudEl.id = "labHudInfo";
@@ -156,45 +241,89 @@
     const sep = document.createElement("span");
     sep.className = "lab-pill-sep";
     sep.setAttribute("aria-hidden", "true");
-    hudBtn = document.createElement("button");
-    hudBtn.type = "button";
-    hudBtn.className = "hud-info-btn";
-    hudBtn.setAttribute("aria-label", "About this study");
-    hudBtn.setAttribute("title", "About this study");
-    hudBtn.setAttribute("aria-expanded", "false");
-    hudBtn.setAttribute("aria-controls", hudEl.id);
-    hudBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.75" r="0.65" fill="currentColor" stroke="none"/></svg>`;
     leftPill.appendChild(sep);
-    leftPill.appendChild(hudBtn);
-    hudBtn.addEventListener("click", e => {
-      e.stopPropagation();
-      setHudOpen(!hudOpen);
-    });
+    leftPill.appendChild(makeHudBtn(""));
   }
 
-  // Sleek mobile bottom-sheet toggle button for .controls (hidden on desktop)
+  // Calm edge-to-edge studio bar for mobile (<= 780px): drawer + Lab / Study Title + info
+  const topbar = document.querySelector(".lab-topbar");
+  if (topbar) {
+    mobBar = document.createElement("div");
+    mobBar.className = "lab-mob-bar";
+    mobBar.innerHTML = `
+      <div class="lmob-left">
+        <button type="button" class="lmob-drawer-btn" id="lmobDrawerBtn" aria-label="Open study switcher" aria-expanded="false" aria-controls="lswPanel">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.2"/><path d="M6 2.5v11"/></svg>
+        </button>
+        <div class="lmob-crumb">
+          <a class="lmob-lab" href="../index.html#lab">Lab</a>
+          <span class="lmob-slash" aria-hidden="true">/</span>
+          <button type="button" class="lmob-title" id="lmobTitleBtn" aria-label="Switch study: ${curItem.title}" aria-expanded="false" aria-controls="lswPanel">${curItem.title}</button>
+        </div>
+      </div>
+    `;
+    if (hudEl) mobBar.appendChild(makeHudBtn("lmob-info-btn"));
+    topbar.appendChild(mobBar);
+    mobDrawerBtn = mobBar.querySelector("#lmobDrawerBtn");
+    mobTitleBtn = mobBar.querySelector("#lmobTitleBtn");
+    const onToggleMobSwitcher = e => {
+      e.stopPropagation();
+      setOpen(!open);
+    };
+    mobDrawerBtn.addEventListener("click", onToggleMobSwitcher);
+    mobTitleBtn.addEventListener("click", onToggleMobSwitcher);
+  }
+
+  // Slim 2-button mobile studio dock (Controls + Full screen), hidden on desktop & clean-shot
   const controlsEl = document.querySelector(".controls");
+  const dock = document.createElement("div");
+  dock.className = controlsEl ? "ctrl-fab" : "ctrl-fab single";
+  dock.id = "ctrlDock";
+  dock.setAttribute("role", "toolbar");
+  dock.setAttribute("aria-label", "Study actions");
+
   if (controlsEl) {
     if (!controlsEl.id) controlsEl.id = "labControls";
     document.documentElement.classList.add("has-ctrl-sheet");
     ctrlFab = document.createElement("button");
     ctrlFab.type = "button";
-    ctrlFab.className = "ctrl-fab";
+    ctrlFab.className = "cf-btn cf-ctrl";
     ctrlFab.id = "ctrlFab";
     ctrlFab.setAttribute("aria-label", "Toggle controls");
     ctrlFab.setAttribute("aria-expanded", "false");
     ctrlFab.setAttribute("aria-controls", controlsEl.id);
     ctrlFab.innerHTML = `
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.4" fill="var(--bg)"/><circle cx="10.5" cy="8" r="1.4" fill="var(--bg)"/><circle cx="5.5" cy="11.5" r="1.4" fill="var(--bg)"/></svg>
-      <span>Controls</span>
-      <svg class="cf-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+      <svg class="cf-ico-main" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.4" fill="#18181b"/><circle cx="10.5" cy="8" r="1.4" fill="#18181b"/><circle cx="5.5" cy="11.5" r="1.4" fill="#18181b"/></svg>
+      <svg class="cf-ico-alt" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      <span class="cf-lbl">Controls</span>
     `;
-    document.body.appendChild(ctrlFab);
     ctrlFab.addEventListener("click", e => {
       e.stopPropagation();
       setCtrlOpen(!ctrlOpen);
     });
+    dock.appendChild(ctrlFab);
   }
+
+  fsBtn = document.createElement("button");
+  fsBtn.type = "button";
+  fsBtn.className = "cf-btn cf-fs";
+  fsBtn.id = "labFsBtn";
+  fsBtn.setAttribute("aria-label", "Enter full screen");
+  fsBtn.setAttribute("aria-pressed", "false");
+  fsBtn.innerHTML = `
+    <svg class="cf-ico-main" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+    <svg class="cf-ico-alt" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/></svg>
+    <span class="cf-lbl">Full screen</span>
+  `;
+  fsBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    toggleFullscreen();
+  });
+  dock.appendChild(fsBtn);
+  document.body.appendChild(dock);
+
+  document.addEventListener("fullscreenchange", syncFsUi);
+  document.addEventListener("webkitfullscreenchange", syncFsUi);
 
   function renderList(filter = "") {
     const q = filter.trim().toLowerCase();
@@ -226,12 +355,22 @@
     panel.setAttribute("aria-hidden", String(!open));
     trigger.setAttribute("aria-expanded", String(open));
     trigger.classList.toggle("open", open);
+    if (mobDrawerBtn) {
+      mobDrawerBtn.classList.toggle("open", open);
+      mobDrawerBtn.setAttribute("aria-expanded", String(open));
+    }
+    if (mobTitleBtn) {
+      mobTitleBtn.classList.toggle("open", open);
+      mobTitleBtn.setAttribute("aria-expanded", String(open));
+    }
     if (open) {
       if (hudOpen) setHudOpen(false);
       if (ctrlOpen) setCtrlOpen(false);
       search.value = "";
       renderList("");
-      setTimeout(() => search.focus({ preventScroll: true }), 60);
+      if (window.innerWidth > 780) {
+        setTimeout(() => search.focus({ preventScroll: true }), 60);
+      }
     }
   }
 
@@ -241,8 +380,8 @@
   });
   search.addEventListener("input", () => renderList(search.value));
   document.addEventListener("click", e => {
-    if (open && !panel.contains(e.target) && !nav.contains(e.target)) setOpen(false);
-    if (hudOpen && hudEl && hudBtn && !hudEl.contains(e.target) && !hudBtn.contains(e.target)) setHudOpen(false);
+    if (open && !panel.contains(e.target) && !nav.contains(e.target) && (!mobBar || !mobBar.contains(e.target))) setOpen(false);
+    if (hudOpen && hudEl && !hudEl.contains(e.target) && !hudBtns.some(btn => btn.contains(e.target))) setHudOpen(false);
   });
   document.addEventListener("keydown", e => {
     const tag = e.target && e.target.tagName;
@@ -250,6 +389,7 @@
       if (open) { setOpen(false); return; }
       if (hudOpen) { setHudOpen(false); return; }
       if (ctrlOpen) { setCtrlOpen(false); return; }
+      if (immersive) { setImmersive(false); return; }
     }
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (e.key === "/" && !open) { e.preventDefault(); setOpen(true); }
