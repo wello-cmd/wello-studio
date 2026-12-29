@@ -1,10 +1,10 @@
 const FEATURED = [
-  { id:"genta", wash:"rgba(255,40,0,0.18)", title:"Genta", summary:"Local-first AI orchestration platform with multi-model routing and RAG.", year:"2026", img:"assets/work-genta.jpg?v=20261228w2", alt:"Genta AI orchestration display showing RAG document ingestion routing to four models", role:"Founder and lead developer", details:["Modular multi-model API routing, dynamic selection, and privacy-first BYOK hosting.","Integrated RAG pipelines, LLM chaining, and an ROI Mirror quantifying AI impact.","1st Place at GIU SharkTech (May 2026), pitched to VPs from e&, Orange Egypt, and Ibnsina Pharma."], live:null, lab:"lab/rag-constellation.html" },
-  { id:"superpay", wash:"rgba(255,40,0,0.22)", title:"SuperPay by e&", summary:"Product internship plus a live scroll-driven 3D payment terminal showcase.", year:"2026", img:"assets/work-superpay.jpg?v=20261228w2", alt:"Live screenshot of the SuperPay by e& 3D POS terminal web showcase", role:"Product development intern", details:["Selected by the VP of Products following a 1st-place pitch for the e& Fintech Accelerator.","Contributed to user research, feature scoping, and product decisions on a national payments platform.","Built the live public 3D showcase featuring a Draco-compressed GLB POS terminal, EN/AR switch, and dark/light modes."], live:"https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" },
-  { id:"mawareth", wash:"rgba(220,160,120,0.16)", title:"Mawareth", summary:"Legal-tech platform turning Egyptian inheritance law into executable workflows.", year:"2026", img:"assets/work-mawareth.jpg?v=20261228w2", alt:"Tablet displaying estate division pie chart and inheritance tree beside house key and escrow shield", role:"Founder and product lead", details:["Structured legal rules into auditable, step-by-step decision workflows.","Modeled revenue tiers: 2.5% dual-side commission, buyer premium, lawyer take-rate, and B2B SaaS.","1st Place and Best Entrepreneur Project at GIU First Poster Conference; CBE FinYology 2026 submission."], live:null, lab:"lab/liquid-arch.html" },
-  { id:"kiddo", wash:"rgba(255,140,80,0.16)", title:"Kiddo Arabia", summary:"Live bilingual FMCG storefront featuring 17 products, mascots, and mini-games.", year:"2025–2026", img:"assets/work-kiddo.jpg?v=20261228w2", alt:"Live screenshot of kiddo-kid.com showing mascots Pops, King, and Loopy with all 17 breakfast products", role:"Web developer and marketing", details:["Launched EN/AR storefront for 17 breakfast products stocked at Carrefour, Spinneys, Talabat, and Breadfast.","Includes character worlds (Pops, King, Loopy), mini-games, coloring books, and recipes.","Paired with social media campaigns and AI-assisted promotional video production."], live:"https://kiddo-kid.com/" },
-  { id:"s2c", wash:"rgba(132,158,128,0.18)", title:"S2C Food Group", summary:"Bilingual corporate site uniting Nouna, Kiddo, and 4U across MENA.", year:"2026", img:"assets/work-s2c.jpg?v=20261228w2", alt:"Live screenshot of s2cfood.com displaying Nouna jam, 4U juice, and Kiddo cereal products", role:"Web developer", details:["Clean HTML, CSS, and JavaScript with tabbed brand exploration and self-hosted typography.","Implemented Schema.org JSON-LD (Organization, WebSite, FAQ) and hreflang EN/AR SEO.","Live over HTTPS with zero console errors."], live:"https://s2cfood.com/" },
-  { id:"taskeen", wash:"rgba(210,214,222,0.14)", title:"Taskeen HR", summary:"Full-stack HR operations SaaS replacing manual commission and attendance sheets.", year:"2026", img:"assets/work-taskeen.jpg?v=20261228w2", alt:"Taskeen HR laptop dashboard displaying attendance calendar, team roles, and commission chart", role:"Full-stack HR systems intern", details:["Owned end-to-end delivery from scoping and relational schema design to pre-deployment SaaS.","Automated commissions, attendance logs, and Admin/Agent role-based access control."], live:null }
+  { id:"genta", wash:"rgba(255,40,0,0.18)", title:"Genta", summary:"Local-first AI orchestration platform with multi-model routing and RAG.", year:"2026", img:"assets/work-genta.webp", alt:"Genta AI orchestration display showing RAG document ingestion routing to four models", role:"Founder and lead developer", details:["Modular multi-model API routing, dynamic selection, and privacy-first BYOK hosting.","Integrated RAG pipelines, LLM chaining, and an ROI Mirror quantifying AI impact.","1st Place at GIU SharkTech (May 2026), pitched to VPs from e&, Orange Egypt, and Ibnsina Pharma."], live:null, lab:"lab/rag-constellation.html" },
+  { id:"superpay", wash:"rgba(255,40,0,0.22)", title:"SuperPay by e&", summary:"Product internship plus a live scroll-driven 3D payment terminal showcase.", year:"2026", img:"assets/work-superpay.webp", alt:"Live screenshot of the SuperPay by e& 3D POS terminal web showcase", role:"Product development intern", details:["Selected by the VP of Products following a 1st-place pitch for the e& Fintech Accelerator.","Contributed to user research, feature scoping, and product decisions on a national payments platform.","Built the live public 3D showcase featuring a Draco-compressed GLB POS terminal, EN/AR switch, and dark/light modes."], live:"https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" },
+  { id:"mawareth", wash:"rgba(220,160,120,0.16)", title:"Mawareth", summary:"Legal-tech platform turning Egyptian inheritance law into executable workflows.", year:"2026", img:"assets/work-mawareth.webp", alt:"Tablet displaying estate division pie chart and inheritance tree beside house key and escrow shield", role:"Founder and product lead", details:["Structured legal rules into auditable, step-by-step decision workflows.","Modeled revenue tiers: 2.5% dual-side commission, buyer premium, lawyer take-rate, and B2B SaaS.","1st Place and Best Entrepreneur Project at GIU First Poster Conference; CBE FinYology 2026 submission."], live:null, lab:"lab/liquid-arch.html" },
+  { id:"kiddo", wash:"rgba(255,140,80,0.16)", title:"Kiddo Arabia", summary:"Live bilingual FMCG storefront featuring 17 products, mascots, and mini-games.", year:"2025–2026", img:"assets/work-kiddo.webp", alt:"Live screenshot of kiddo-kid.com showing mascots Pops, King, and Loopy with all 17 breakfast products", role:"Web developer and marketing", details:["Launched EN/AR storefront for 17 breakfast products stocked at Carrefour, Spinneys, Talabat, and Breadfast.","Includes character worlds (Pops, King, Loopy), mini-games, coloring books, and recipes.","Paired with social media campaigns and AI-assisted promotional video production."], live:"https://kiddo-kid.com/" },
+  { id:"s2c", wash:"rgba(132,158,128,0.18)", title:"S2C Food Group", summary:"Bilingual corporate site uniting Nouna, Kiddo, and 4U across MENA.", year:"2026", img:"assets/work-s2c.webp", alt:"Live screenshot of s2cfood.com displaying Nouna jam, 4U juice, and Kiddo cereal products", role:"Web developer", details:["Clean HTML, CSS, and JavaScript with tabbed brand exploration and self-hosted typography.","Implemented Schema.org JSON-LD (Organization, WebSite, FAQ) and hreflang EN/AR SEO.","Live over HTTPS with zero console errors."], live:"https://s2cfood.com/" },
+  { id:"taskeen", wash:"rgba(210,214,222,0.14)", title:"Taskeen HR", summary:"Full-stack HR operations SaaS replacing manual commission and attendance sheets.", year:"2026", img:"assets/work-taskeen.webp", alt:"Taskeen HR laptop dashboard displaying attendance calendar, team roles, and commission chart", role:"Full-stack HR systems intern", details:["Owned end-to-end delivery from scoping and relational schema design to pre-deployment SaaS.","Automated commissions, attendance logs, and Admin/Agent role-based access control."], live:null }
 ];
 
 const ARCHIVE = [
@@ -63,18 +63,61 @@ const ARCHIVE = [
   const helmetBtn = document.getElementById("lightToggle");
   if (!sec || !canvas || !ctx) return;
 
-  // Preload all 80 razor-sharp 1920x1080 clamshell helmet morph frames
+  // Progressive batched loader for all 80 WebP clamshell helmet morph frames!
+  // Frame 0 loads immediately; frames 1..79 stream gently in batches of 4 once idle or on first scroll.
   const TOTAL = 80;
-  const frames = new Array(TOTAL);
+  const frames = new Array(TOTAL).fill(null);
+  const started = new Uint8Array(TOTAL);
   let loaded = 0;
-  for (let i = 0; i < TOTAL; i++) {
+  let inFlight = 0;
+  let queueStarted = false;
+
+  function loadFrame(i, onDone) {
+    if (i < 0 || i >= TOTAL || started[i]) { if (onDone) onDone(); return; }
+    started[i] = 1;
+    inFlight++;
     const im = new Image();
-    im.src = `assets/morph-frames/f_${String(i + 1).padStart(3, "0")}.jpg?v=4`;
-    im.onload = () => {
+    im.decoding = "async";
+    im.src = `assets/morph-frames/f_${String(i + 1).padStart(3, "0")}.webp`;
+    const finish = () => {
+      inFlight--;
       loaded++;
-      if (i === 0) drawFrame(0);
+      if (i === 0 || Math.abs(i - curFrame) <= 2) drawFrame(curFrame);
+      if (onDone) onDone();
+      pumpQueue();
     };
+    im.onload = finish;
+    im.onerror = finish;
     frames[i] = im;
+  }
+
+  function pumpQueue() {
+    if (!queueStarted) return;
+    while (inFlight < 4) {
+      let next = -1;
+      // Prioritize frames closest to the user's current scroll position so scrubbing never stalls
+      const pivot = Math.max(0, Math.min(TOTAL - 1, Math.round(curFrame)));
+      for (let d = 0; d < TOTAL; d++) {
+        if (pivot + d < TOTAL && !started[pivot + d]) { next = pivot + d; break; }
+        if (pivot - d >= 0 && !started[pivot - d]) { next = pivot - d; break; }
+      }
+      if (next === -1) break;
+      loadFrame(next);
+    }
+  }
+
+  function startFrameStreaming() {
+    if (queueStarted) return;
+    queueStarted = true;
+    pumpQueue();
+  }
+
+  loadFrame(0, () => drawFrame(0));
+  addEventListener("scroll", () => { if (scrollY > 12) startFrameStreaming(); }, { passive: true });
+  if ("requestIdleCallback" in window) {
+    requestIdleCallback(() => setTimeout(startFrameStreaming, 900), { timeout: 2200 });
+  } else {
+    setTimeout(startFrameStreaming, 1400);
   }
 
   let lastDrawn = -1;
@@ -100,10 +143,10 @@ const ARCHIVE = [
 
   // Full-screen interactive App List inside the tilted titanium phone (ALL 4 live builds clearly visible!)
   const APPS = [
-    { tag:"WebGL POS", title:"SuperPay 3D", img:"assets/work-superpay.jpg?v=20261228w2", url:"https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" },
-    { tag:"1st Place AI", title:"Genta AI", img:"assets/work-genta.jpg?v=20261228w2", id:"genta" },
-    { tag:"17 Products", title:"Kiddo Arabia", img:"assets/work-kiddo.jpg?v=20261228w2", url:"https://kiddo-kid.com/" },
-    { tag:"MENA Web", title:"S2C Food", img:"assets/work-s2c.jpg?v=20261228w2", url:"https://s2cfood.com/" }
+    { tag:"WebGL POS", title:"SuperPay 3D", img:"assets/work-superpay.webp", url:"https://superpay-showcase.mohammedwaleedfatthy.chatgpt.site/" },
+    { tag:"1st Place AI", title:"Genta AI", img:"assets/work-genta.webp", id:"genta" },
+    { tag:"17 Products", title:"Kiddo Arabia", img:"assets/work-kiddo.webp", url:"https://kiddo-kid.com/" },
+    { tag:"MENA Web", title:"S2C Food", img:"assets/work-s2c.webp", url:"https://s2cfood.com/" }
   ];
   const orbitWrap = document.getElementById("orbitCards");
   const ocards = [...document.querySelectorAll(".ocard")];
@@ -120,8 +163,8 @@ const ARCHIVE = [
         </div>
         <div class="ps-app-list">
           ${APPS.map((a, idx) => a.url
-            ? `<a class="ps-item${idx===0?" active":""}" data-p="${idx}" href="${a.url}" target="_blank" rel="noopener"><img src="${a.img}" alt="${a.title}" /><div class="ps-item-txt"><strong>${a.title}</strong><span>${a.tag}</span></div><em>&#8599;</em></a>`
-            : `<button type="button" class="ps-item" data-p="${idx}" data-phone-open="${a.id}"><img src="${a.img}" alt="${a.title}" /><div class="ps-item-txt"><strong>${a.title}</strong><span>${a.tag}</span></div><em>&#8594;</em></button>`
+            ? `<a class="ps-item${idx===0?" active":""}" data-p="${idx}" href="${a.url}" target="_blank" rel="noopener"><img src="${a.img}" alt="${a.title}" loading="lazy" decoding="async" /><div class="ps-item-txt"><strong>${a.title}</strong><span>${a.tag}</span></div><em>&#8599;</em></a>`
+            : `<button type="button" class="ps-item" data-p="${idx}" data-phone-open="${a.id}"><img src="${a.img}" alt="${a.title}" loading="lazy" decoding="async" /><div class="ps-item-txt"><strong>${a.title}</strong><span>${a.tag}</span></div><em>&#8594;</em></button>`
           ).join("")}
         </div>
         <a class="ps-cta" href="#work">Open portfolio</a>
@@ -467,7 +510,7 @@ const ARCHIVE = [
   wrap.innerHTML = FEATURED.map((p, i) => `
     <article class="we-item ${PATTERN[i % PATTERN.length]}">
       <button type="button" class="we-media" data-open="${p.id}" aria-label="Open ${p.title} case study">
-        <img src="${p.img}" alt="${p.alt}" loading="lazy" />
+        <img src="${p.img}" alt="${p.alt}" loading="lazy" decoding="async" />
       </button>
       <div class="we-meta">
         <div class="we-title-wrap">
@@ -515,14 +558,17 @@ addEventListener("keydown", e => { if (e.key === "Escape") backdrop.hidden = tru
 // ================= THEME, RAIL, INLINE EMAIL & VCF =================
 const themeBtn = document.getElementById("themeBtn");
 const HERO_ASSETS = {
-  dark:  { base: "assets/hero-ferrari.jpg?v=20261228g1",       mask: "assets/hero-mask-armored-backup.jpg?v=20261228a1" },
-  light: { base: "assets/hero-ferrari-light.jpg?v=20261228g1", mask: "assets/hero-mask-armored-light.jpg?v=20261228a1" }
+  dark:  { base: "assets/hero-ferrari.webp",       mask: "assets/hero-mask-armored-backup.webp" },
+  light: { base: "assets/hero-ferrari-light.webp", mask: "assets/hero-mask-armored-light.webp" }
 };
-// Preload both dark and light 2K studio pairs so Sun/Moon toggling is instant (0ms flash)
-Object.values(HERO_ASSETS).forEach(pair => {
-  const i1 = new Image(); i1.src = pair.base;
-  const i2 = new Image(); i2.src = pair.mask;
-});
+// Preload ONLY the alternate theme WebP pair once idle so initial paint stays tiny while theme toggle stays instant
+const preloadOtherTheme = () => {
+  const other = document.documentElement.classList.contains("theme-light") ? "dark" : "light";
+  const i1 = new Image(); i1.src = HERO_ASSETS[other].base;
+  const i2 = new Image(); i2.src = HERO_ASSETS[other].mask;
+};
+if ("requestIdleCallback" in window) requestIdleCallback(preloadOtherTheme, { timeout: 3000 });
+else setTimeout(preloadOtherTheme, 2200);
 function syncHeroThemeImages() {
   const mode = document.documentElement.classList.contains("theme-light") ? "light" : "dark";
   const b = document.getElementById("heroCrispBase");

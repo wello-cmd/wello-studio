@@ -937,8 +937,8 @@
       lab: makeBox("LAB"),
     };
 
-    const cursorM = makeCursor("m", "Mohammed", "#c82820", "assets/hero-ferrari-light.jpg");
-    const cursorG = makeCursor("g", "Guide", "#e8a828", "assets/g5-icon-3d.png?v=5");
+    const cursorM = makeCursor("m", "Mohammed", "#c82820", "assets/hero-ferrari-light.webp");
+    const cursorG = makeCursor("g", "Guide", "#e8a828", "assets/g5-icon-3d.webp?v=6");
 
     const portalRim = document.createElement("div");
     portalRim.className = "wbi-portal-rim";

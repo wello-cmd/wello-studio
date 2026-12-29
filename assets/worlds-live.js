@@ -3,12 +3,21 @@
 // - Builder 3D, Element Monk, Rubber Gear (Gear 5!) render ONE shared Three.js WebGL canvas each and blit
 //   straight onto their #labGrid bento card at 60fps with independent hover/cursor interaction!
 // - Aero Tunnel, Drift Circuit, Web Swing, Arc HUD, Log Pose render live interactive 3D-projected canvases on both!
-import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import {
-  rotateBoneWorld, findBone, attachFaceLife, _vX, _vY
-} from "./char-life.js?v=6";
+// Dynamic lazy import of Three.js + GLTFLoader + RoomEnvironment — ZERO CDN download on initial Hero load!
+let _threeDepsPromise = null;
+function loadThreeDeps() {
+  if (!_threeDepsPromise) {
+    _threeDepsPromise = Promise.all([
+      import("three"),
+      import("three/addons/loaders/GLTFLoader.js"),
+      import("three/addons/environments/RoomEnvironment.js"),
+      import("./char-life.js?v=6"),
+    ]).then(([THREE, { GLTFLoader }, { RoomEnvironment }, charLife]) => ({
+      THREE, GLTFLoader, RoomEnvironment, ...charLife
+    }));
+  }
+  return _threeDepsPromise;
+}
 
 function makePairState(ids, onEnter) {
   const slots = ids.map(id => {
@@ -51,10 +60,22 @@ function drawCover(dstCtx, srcCanvas, dw, dh) {
 }
 
 // ===== 1. WebGL Live Pair: Builder 3D, Element Monk, Rubber Gear (Gear 5!) =====
+// Lazy-initialized via IntersectionObserver (rootMargin: 550px) so initial Hero load downloads ZERO GLBs!
 function mountGLPair(primaryId, mirrorId, kind) {
   let faceLife = null;
   const pair = makePairState([primaryId, mirrorId], () => { if (faceLife) faceLife.triggerLaugh(1.25); });
   if (!pair.primary) return;
+  let started = false;
+  const io = new IntersectionObserver(entries => {
+    if (started || !entries.some(e => e.isIntersecting)) return;
+    started = true;
+    io.disconnect();
+    bootGL();
+  }, { rootMargin: "550px 0px" });
+  pair.slots.forEach(s => io.observe(s.host));
+
+  async function bootGL() {
+  const { THREE, GLTFLoader, RoomEnvironment, rotateBoneWorld, findBone, attachFaceLife, _vX, _vY } = await loadThreeDeps();
   const canvas = pair.primary.canvas;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "default" });
@@ -281,6 +302,7 @@ function mountGLPair(primaryId, mirrorId, kind) {
     if (!pair.anyInView()) return;
     renderFrame(dt);
   })(performance.now());
+  }
 }
 
 // ===== 2. Real-Time 3D-Projected Interactive World Pairs (#worldsGallery + #labGrid) =====
@@ -369,10 +391,15 @@ mount3DPair("wgLiveDrift", "labLiveDrift", (ctx, w, h, t, st) => {
   ctx.restore(); ctx.restore();
 });
 
-// Web Swing — photorealistic twilight skyline depth + curved swinging acrobat silhouette
+// Web Swing — photorealistic twilight skyline depth + curved swinging acrobat silhouette (lazy-loaded WebP!)
 const _swingBg = new Image();
-_swingBg.src = "assets/lab-swing-skyline.jpg";
+_swingBg.decoding = "async";
+let _swingBgRequested = false;
 mount3DPair("wgLiveSwing", "labLiveSwing", (ctx, w, h, t, st) => {
+  if (!_swingBgRequested) {
+    _swingBgRequested = true;
+    _swingBg.src = "assets/lab-swing-skyline.webp";
+  }
   if (_swingBg.complete && _swingBg.naturalWidth > 0) {
     const z = 1.06 + (st.hovered ? 0.08 : 0.03) * Math.sin(t * 0.7);
     const dw = w * z, dh = h * z;

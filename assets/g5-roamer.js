@@ -176,8 +176,8 @@
     dock.classList.toggle("sleeping", hidden);
     const handleHtml = `<button type="button" class="g5r-handle" id="g5rHandle" aria-label="${drawerOpen ? "Tuck guide tab" : "Pull out guide"}" aria-expanded="${drawerOpen}"><svg class="g5r-handle-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span class="g5r-handle-bar" aria-hidden="true"></span></button>`;
     const trayHtml = hidden
-      ? `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide preview" /></div><div class="g5r-tray-meta"><strong>Guide</strong><small>Pull to summon</small></div><button type="button" class="g5r-btn" id="g5rTog">Summon</button></div>`
-      : `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.png?v=5" alt="Guide active" /></div><button type="button" class="g5r-btn" id="g5rAsk">Ask</button><a class="g5r-btn sec" href="${ARENA_URL}">Arena &rarr;</a><button type="button" class="g5r-btn hide" id="g5rTog" title="Hide guide">&times;</button></div>`;
+      ? `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.webp?v=6" alt="Guide preview" loading="lazy" decoding="async" /></div><div class="g5r-tray-meta"><strong>Guide</strong><small>Pull to summon</small></div><button type="button" class="g5r-btn" id="g5rTog">Summon</button></div>`
+      : `<div class="g5r-tray"><div class="g5r-tray-pic"><img src="${ASSET_BASE}g5-icon-3d.webp?v=6" alt="Guide active" loading="lazy" decoding="async" /></div><button type="button" class="g5r-btn" id="g5rAsk">Ask</button><a class="g5r-btn sec" href="${ARENA_URL}">Arena &rarr;</a><button type="button" class="g5r-btn hide" id="g5rTog" title="Hide guide">&times;</button></div>`;
     dock.innerHTML = `${trayHtml}${handleHtml}`;
     const askBtn = dock.querySelector("#g5rAsk");
     if (askBtn) askBtn.onclick = e => { e.stopPropagation(); setDrawer(false); openCloud(); };

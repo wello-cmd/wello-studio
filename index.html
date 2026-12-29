@@ -27,7 +27,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229h51" />
+  <link rel="preload" as="image" href="assets/hero-ferrari.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="styles.css?v=20261229h52" />
   <script type="importmap">
     {
       "imports": {
@@ -106,7 +107,7 @@
   <div class="menu-drawer" id="menuDrawer" aria-hidden="true">
     <div class="menu-grid">
       <div class="menu-tiles">
-        <div class="mtile active" data-tile="home"><img src="assets/hero-ferrari.jpg" alt="Mohammed portrait" /></div>
+        <div class="mtile active" data-tile="home"><img src="assets/hero-ferrari.webp" alt="Mohammed portrait" loading="lazy" decoding="async" /></div>
         <div class="mtile mtile-live" data-tile="work"><canvas id="mtWork" width="320" height="320"></canvas><span>Work</span></div>
         <div class="mtile mtile-live" data-tile="lab"><canvas id="mtLab" width="320" height="320"></canvas><span>Lab</span></div>
         <div class="mtile mtile-live" data-tile="contact"><canvas id="mtContact" width="320" height="320"></canvas><span>Contact</span></div>
@@ -145,16 +146,16 @@
       <!-- Layer 1: Clean 2K Portrait + Bulletproof 1920x1080 Canvas Liquid Ribbon Helmet + 80-Frame Clamshell Morph -->
       <div class="portrait-rig" id="portraitRig">
         <canvas id="heroMorphCanvas" class="morph-canvas" width="1920" height="1080" aria-label="Mohammed Waleed Fatthy transforming into carbon racing helmet"></canvas>
-        <img src="assets/hero-ferrari.jpg?v=20261228g1" alt="Mohammed Waleed Fatthy in red Ferrari racing jacket" class="hero-crisp-2k" id="heroCrispBase" draggable="false" />
+        <img src="assets/hero-ferrari.webp" alt="Mohammed Waleed Fatthy in red Ferrari racing jacket" class="hero-crisp-2k" id="heroCrispBase" draggable="false" fetchpriority="high" decoding="sync" />
         <canvas id="helmetMaskCanvas" class="morph-canvas helmet-mask-canvas" width="1920" height="1080" aria-hidden="true"></canvas>
-        <img src="assets/hero-mask-armored-backup.jpg?v=20261228a1" alt="" class="helmet-src-preload" id="portraitXray" aria-hidden="true" draggable="false" />
+        <img src="assets/hero-mask-armored-backup.webp" alt="" class="helmet-src-preload" id="portraitXray" aria-hidden="true" draggable="false" loading="lazy" decoding="async" />
         <div class="portrait-vignette" aria-hidden="true"></div>
       </div>
 
       <!-- Layer 2: Cinematic Over-the-Shoulder Phone Reveal + Full-Screen Live App List (clean, zero floating chips!) -->
       <div class="cinema-phone-layer" id="cinemaPhoneLayer">
         <div class="phone-frame-box">
-          <img src="assets/hero-phone-ots.jpg?v=20261228g1" alt="Mohammed viewing his live shipped apps on a matte-black titanium smartphone" class="phone-hands-img" draggable="false" />
+          <img src="assets/hero-phone-ots.webp" alt="Mohammed viewing his live shipped apps on a matte-black titanium smartphone" class="phone-hands-img" draggable="false" loading="lazy" decoding="async" />
           <div class="phone-screen" id="phoneScreen" aria-live="polite"></div>
         </div>
 
@@ -234,8 +235,8 @@
   <!-- Scene A: Opposing Side-Profile Showdown (Scroll-Driven!) -->
   <section class="showdown-sec" id="showdown">
     <div class="showdown-sticky">
-      <img src="assets/hero-side-human.jpg" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" />
-      <img src="assets/hero-side-helmet.jpg" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" />
+      <img src="assets/hero-side-human.webp" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" loading="lazy" decoding="async" />
+      <img src="assets/hero-side-helmet.webp" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" loading="lazy" decoding="async" />
       <div class="sd-divider" id="sdDiv" aria-hidden="true"></div>
       <div class="sd-copy">
         <div class="sd-side left"><span>CODE</span><em>craft</em></div>
@@ -529,7 +530,7 @@
         </div>
 
         <div class="nf-portrait-peek" aria-hidden="true">
-          <img src="assets/hero-ferrari.jpg" alt="" />
+          <img src="assets/hero-ferrari.webp" alt="" loading="lazy" decoding="async" />
         </div>
       </div>
     </section>
@@ -555,10 +556,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/window-transition.js?v=m37"></script>
-  <script type="module" src="assets/worlds-live.js?v=9"></script>
-  <script src="app.js?v=20261229h51"></script>
-  <script src="assets/cursor-trail.js?v=2"></script>
-  <script src="assets/agentic-intro.js?v=1"></script>
+  <script src="assets/window-transition.js?v=m38"></script>
+  <script type="module" src="assets/worlds-live.js?v=10"></script>
+  <script src="app.js?v=20261229h53"></script>
+  <script src="assets/agentic-intro.js?v=2"></script>
 </body>
 </html>

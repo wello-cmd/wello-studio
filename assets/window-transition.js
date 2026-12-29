@@ -245,7 +245,7 @@
   if (!inFrame) {
     const srcBase = inLab ? "../assets/" : "assets/";
     const sc = document.createElement("script");
-    sc.src = `${srcBase}g5-roamer.js?v=m35`;
+    sc.src = `${srcBase}g5-roamer.js?v=m36`;
     sc.defer = true;
     document.head.appendChild(sc);
   }
