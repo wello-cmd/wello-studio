@@ -48,6 +48,8 @@ const ARCHIVE = [
   const ctx = canvas && canvas.getContext("2d");
   const crispBase = document.getElementById("heroCrispBase");
   const helmetWire = document.getElementById("heroHelmetWire");
+  const wireCanvas = document.getElementById("helmetWireCanvas");
+  const wvCtx = wireCanvas && wireCanvas.getContext("2d");
   const maskImg = document.getElementById("portraitXray");
   const maskCanvas = document.getElementById("helmetMaskCanvas");
   const mCtx = maskCanvas && maskCanvas.getContext("2d");
@@ -404,9 +406,50 @@ const ARCHIVE = [
       const cOp = Math.max(0, Math.min(1, 1 - (curProg - fadeStart) / fadeSpan));
       crispBase.style.opacity = cOp.toFixed(3);
       canvas.style.opacity = (1 - cOp).toFixed(3);
-      if (helmetWire) {
-        helmetWire.style.transform = tf;
-        helmetWire.style.opacity = fullHelmet ? "0" : (cOp * (isLightNow ? 0.42 : 0.34)).toFixed(3);
+      if (wireCanvas) {
+        // Gentle autonomous living figure-8 float & breathe (moves independently — zero mouse required!)
+        const ax = Math.sin(t * 0.85) * 9.0 + Math.sin(t * 1.55) * 2.5;
+        const ay = Math.cos(t * 1.05) * 7.5 - 2.5;
+        const arot = Math.sin(t * 0.68) * 1.35;
+        const asc = scale * (1.0 + Math.sin(t * 1.35) * 0.022);
+        wireCanvas.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0) rotate(${arot.toFixed(2)}deg) scale(${asc.toFixed(3)})`;
+        wireCanvas.style.opacity = fullHelmet ? "0" : cOp.toFixed(3);
+
+        // Animated holographic scan-wave sweeps flaring the helmet contours alive continuously!
+        if (wvCtx && helmetWire && helmetWire.complete && helmetWire.naturalWidth && cOp > 0.02 && !fullHelmet) {
+          const ww = wireCanvas.width, wh = wireCanvas.height;
+          wvCtx.globalCompositeOperation = "source-over";
+          wvCtx.clearRect(0, 0, ww, wh);
+          wvCtx.drawImage(helmetWire, 0, 0, ww, wh);
+
+          // Traveling vertical + diagonal luminance bands so the wireframe visibly breathes & sweeps on its own
+          wvCtx.globalCompositeOperation = "source-in";
+          const waveY = ((t * 0.30) % 1.0) * wh * 0.66;
+          const waveX = (0.5 + 0.30 * Math.sin(t * 0.82)) * ww;
+          const baseAlpha = isLightNow ? 0.34 : 0.30;
+          wvCtx.fillStyle = isLightNow
+            ? `rgba(27,30,36,${baseAlpha})`
+            : `rgba(245,244,240,${baseAlpha})`;
+          wvCtx.fillRect(0, 0, ww, wh);
+
+          // Layer vivid glowing scan pulses ON TOP of existing wireframe alpha (source-atop keeps base lines alive!)
+          wvCtx.globalCompositeOperation = "source-atop";
+          const g1 = wvCtx.createLinearGradient(0, waveY - 165, 0, waveY + 165);
+          g1.addColorStop(0, "rgba(200,40,32,0)");
+          g1.addColorStop(0.38, isLightNow ? "rgba(200,40,32,0.94)" : "rgba(255,96,76,0.96)");
+          g1.addColorStop(0.55, isLightNow ? "rgba(17,17,16,0.98)" : "rgba(255,255,255,1)");
+          g1.addColorStop(1, "rgba(200,40,32,0)");
+          wvCtx.fillStyle = g1;
+          wvCtx.fillRect(0, 0, ww, wh);
+
+          // Soft counter-sweeping radial energy glint
+          const g2 = wvCtx.createRadialGradient(waveX, wh * 0.25, 16, waveX, wh * 0.25, 290);
+          g2.addColorStop(0, isLightNow ? "rgba(215,38,30,0.92)" : "rgba(255,220,210,0.95)");
+          g2.addColorStop(1, "rgba(200,40,32,0)");
+          wvCtx.fillStyle = g2;
+          wvCtx.fillRect(0, 0, ww, wh);
+          wvCtx.globalCompositeOperation = "source-over";
+        }
       }
     }
     if (maskCanvas) maskCanvas.style.transform = tf;

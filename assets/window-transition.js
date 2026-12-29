@@ -35,11 +35,8 @@
     let backdrop = null;
     const prefetched = new Set();
 
-    // Hover-intent prefetch so clicking a Motion & Material or Worlds card stages near-instantly
-    document.addEventListener("pointerenter", e => {
-      const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-      if (!a) return;
-      const href = a.getAttribute("href");
+    // Intent prefetch (hover, touch, keyboard focus) so clicking ANY Lab or World card opens instantaneously
+    function prefetchDoc(href) {
       if (!href || !href.startsWith("lab/") || href.startsWith("http") || prefetched.has(href)) return;
       prefetched.add(href);
       const lk = document.createElement("link");
@@ -47,7 +44,54 @@
       lk.as = "document";
       lk.href = href;
       document.head.appendChild(lk);
-    }, true);
+    }
+    ["pointerenter", "touchstart", "focusin"].forEach(evName => {
+      document.addEventListener(evName, e => {
+        const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (a) prefetchDoc(a.getAttribute("href"));
+      }, { capture: true, passive: true });
+    });
+
+    // Post-load idle Lab bundle warmer (~850 KB raw / ~220 KB gzipped for ALL 31 Lab HTMLs + shared chrome; NEVER touches 45 MB GLBs!)
+    function startIdleBundlePreload() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && (conn.saveData || /(^|-)2g$/i.test(conn.effectiveType || ""))) return;
+
+      const core = [
+        "lab/lab.css?v=20261228n5",
+        "lab/lab-nav.js?v=20261228n4",
+        "assets/char-life.js?v=6",
+      ];
+      const pages = [];
+      document.querySelectorAll('a[href^="lab/"]').forEach(a => {
+        const h = a.getAttribute("href");
+        if (h && !h.startsWith("http") && !pages.includes(h) && !prefetched.has(h)) pages.push(h);
+      });
+      const queue = [...core, ...pages];
+      let idx = 0, active = 0;
+
+      const pump = () => {
+        if (document.documentElement.classList.contains("wt-under")) return;
+        while (active < 3 && idx < queue.length) {
+          const url = queue[idx++];
+          prefetched.add(url);
+          active++;
+          fetch(url, { priority: "low", credentials: "same-origin" })
+            .catch(() => {})
+            .finally(() => {
+              active--;
+              if (idx < queue.length) setTimeout(pump, 100);
+            });
+        }
+      };
+      pump();
+    }
+    const scheduleWarm = () => {
+      if ("requestIdleCallback" in window) requestIdleCallback(() => setTimeout(startIdleBundlePreload, 1800), { timeout: 4500 });
+      else setTimeout(startIdleBundlePreload, 2600);
+    };
+    if (document.readyState === "complete") scheduleWarm();
+    else addEventListener("load", scheduleWarm, { once: true });
 
     function getVisual(anchor) {
       const host = anchor.closest(".lab-card, .wg-item, .we-item") || anchor;

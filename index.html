@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/hero-ferrari-light.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=20261229h53" />
+  <link rel="stylesheet" href="styles.css?v=20261229h55" />
   <script type="importmap">
     {
       "imports": {
@@ -147,7 +147,8 @@
       <div class="portrait-rig" id="portraitRig">
         <canvas id="heroMorphCanvas" class="morph-canvas" width="1920" height="1080" aria-label="Mohammed Waleed Fatthy transforming into carbon racing helmet"></canvas>
         <img src="assets/hero-ferrari.webp" alt="Mohammed Waleed Fatthy in red Ferrari racing jacket" class="hero-crisp-2k" id="heroCrispBase" draggable="false" fetchpriority="high" decoding="sync" />
-        <img src="assets/hero-helmet-wire-dark.webp" alt="" class="hero-helmet-wire" id="heroHelmetWire" aria-hidden="true" draggable="false" />
+        <canvas id="helmetWireCanvas" class="morph-canvas hero-helmet-wire" width="1920" height="1080" aria-hidden="true"></canvas>
+        <img src="assets/hero-helmet-wire-dark.webp" alt="" class="helmet-src-preload" id="heroHelmetWire" aria-hidden="true" draggable="false" />
         <canvas id="helmetMaskCanvas" class="morph-canvas helmet-mask-canvas" width="1920" height="1080" aria-hidden="true"></canvas>
         <img src="assets/hero-mask-armored-backup.webp" alt="" class="helmet-src-preload" id="portraitXray" aria-hidden="true" draggable="false" loading="lazy" decoding="async" />
         <div class="portrait-vignette" aria-hidden="true"></div>
@@ -236,8 +237,8 @@
   <!-- Scene A: Opposing Side-Profile Showdown (Scroll-Driven!) -->
   <section class="showdown-sec" id="showdown">
     <div class="showdown-sticky">
-      <img src="assets/hero-side-human.webp" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" loading="lazy" decoding="async" />
-      <img src="assets/hero-side-helmet.webp" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" loading="lazy" decoding="async" />
+      <img src="assets/hero-side-human.webp" alt="Mohammed side profile" class="sd-img sd-left" id="sdLeft" draggable="false" decoding="async" />
+      <img src="assets/hero-side-helmet.webp" alt="Carbon racing helmet side profile" class="sd-img sd-right" id="sdRight" draggable="false" decoding="async" />
       <div class="sd-divider" id="sdDiv" aria-hidden="true"></div>
       <div class="sd-copy">
         <div class="sd-side left"><span>CODE</span><em>craft</em></div>
@@ -306,13 +307,15 @@
       </div>
 
       <div class="hobby-3d" id="hobbyStrip" aria-label="Off the clock 3D showcase">
-        <div class="h3d-list" role="tablist">
-          <button type="button" class="hs-word active" role="tab" aria-selected="true" data-note="Active training — timing, composure & grit." data-mode="boxing">Boxing</button>
-          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Court vision, spacing & fast reads." data-mode="basket">Basketball</button>
-          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Team rhythm & instinct under pressure." data-mode="football">Football</button>
-          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Aero precision & late-braking obsession." data-mode="moto">Motorsport</button>
-          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Physics loops, sound & tactile game feel." data-mode="games">Game Craft</button>
-          <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Led the GIU student group on campus." data-mode="lead">GIU Lead</button>
+        <div class="h3d-copy">
+          <div class="h3d-list" role="tablist">
+            <button type="button" class="hs-word active" role="tab" aria-selected="true" data-note="Active training — timing, composure & grit." data-mode="boxing">Boxing</button>
+            <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Court vision, spacing & fast reads." data-mode="basket">Basketball</button>
+            <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Team rhythm & instinct under pressure." data-mode="football">Football</button>
+            <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Aero precision & late-braking obsession." data-mode="moto">Motorsport</button>
+            <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Physics loops, sound & tactile game feel." data-mode="games">Game Craft</button>
+            <button type="button" class="hs-word" role="tab" aria-selected="false" data-note="Led the GIU student group on campus." data-mode="lead">GIU Lead</button>
+          </div>
           <p class="h3d-note" id="hsNote">Active training — timing, composure &amp; grit.</p>
         </div>
         <div class="h3d-stage">
@@ -558,9 +561,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
-  <script src="assets/window-transition.js?v=m38"></script>
+  <script src="assets/window-transition.js?v=m39"></script>
   <script type="module" src="assets/worlds-live.js?v=10"></script>
-  <script src="app.js?v=20261229h54"></script>
+  <script src="app.js?v=20261229h56"></script>
   <script src="assets/agentic-intro.js?v=2"></script>
 </body>
 </html>
