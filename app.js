@@ -260,8 +260,17 @@ const ARCHIVE = [
   addEventListener("scroll", readScroll, { passive: true });
   resizeCanvas(); readScroll();
 
+  let heroInView = true;
+  let lastWireAt = 0;
+  new IntersectionObserver(es => {
+    heroInView = es.some(e => e.isIntersecting);
+  }, { threshold: 0, rootMargin: "120px 0px" }).observe(sec);
+
   (function loop() {
-    const t = performance.now() * 0.001;
+    requestAnimationFrame(loop);
+    if (document.hidden || !heroInView || document.documentElement.classList.contains("wt-under")) return;
+    const nowPerf = performance.now();
+    const t = nowPerf * 0.001;
     // Ultra-silky weighted Lenis-like scroll inertia!
     curProg += (rawProg - curProg) * 0.062;
     smx += (mx - smx) * 0.075;
@@ -415,8 +424,9 @@ const ARCHIVE = [
         wireCanvas.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0) rotate(${arot.toFixed(2)}deg) scale(${asc.toFixed(3)})`;
         wireCanvas.style.opacity = fullHelmet ? "0" : cOp.toFixed(3);
 
-        // Animated holographic scan-wave sweeps flaring the helmet contours alive continuously!
-        if (wvCtx && helmetWire && helmetWire.complete && helmetWire.naturalWidth && cOp > 0.02 && !fullHelmet) {
+        // Animated holographic scan-wave sweeps flaring the helmet contours alive continuously (capped ~28fps to keep GPU cool!)
+        if (wvCtx && helmetWire && helmetWire.complete && helmetWire.naturalWidth && cOp > 0.02 && !fullHelmet && (nowPerf - lastWireAt >= 35)) {
+          lastWireAt = nowPerf;
           const ww = wireCanvas.width, wh = wireCanvas.height;
           wvCtx.globalCompositeOperation = "source-over";
           wvCtx.clearRect(0, 0, ww, wh);
@@ -511,8 +521,6 @@ const ARCHIVE = [
         showApp(Math.floor(appP * APPS.length));
       }
     }
-
-    requestAnimationFrame(loop);
   })();
 })();
 
@@ -723,14 +731,15 @@ document.getElementById("saveVcfBtn").onclick = () => {
     phishing: ["PySpark MLlib", "Big Data NLP", "Reproducible Spark classification pipeline"]
   };
   if (ap && archList) {
-    let apX = -400, apY = -400, apTX = -400, apTY = -400, apOn = false;
+    let apX = -400, apY = -400, apTX = -400, apTY = -400, apOn = false, apRaf = 0;
     const tickAp = () => {
+      apRaf = 0;
+      if (!apOn) return;
       apX += (apTX - apX) * 0.18;
       apY += (apTY - apY) * 0.18;
-      if (apOn) ap.style.transform = `translate3d(${apX.toFixed(1)}px, ${apY.toFixed(1)}px, 0) scale(1)`;
-      requestAnimationFrame(tickAp);
+      ap.style.transform = `translate3d(${apX.toFixed(1)}px, ${apY.toFixed(1)}px, 0) scale(1)`;
+      apRaf = requestAnimationFrame(tickAp);
     };
-    requestAnimationFrame(tickAp);
     const show = (row, cx, cy) => {
       const d = BADGES[row.dataset.open]; if (!d) return;
       ap.innerHTML = `<small>${d[0]}</small><strong>${d[1]}</strong><span>${d[2]}</span>`;
@@ -738,6 +747,7 @@ document.getElementById("saveVcfBtn").onclick = () => {
       apTY = Math.min(innerHeight - 110, Math.max(12, cy));
       if (!apOn) { apX = apTX; apY = apTY; apOn = true; }
       ap.classList.add("show");
+      if (!apRaf) apRaf = requestAnimationFrame(tickAp);
     };
     const hide = () => { apOn = false; ap.classList.remove("show"); };
     archList.querySelectorAll(".archive-row").forEach(row => {
@@ -756,26 +766,39 @@ document.getElementById("saveVcfBtn").onclick = () => {
 
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     const cur = document.getElementById("smartCursor");
-    let cx = -120, cy = -120, tx = -120, ty = -120, prevCx = -120, label = "";
+    let cx = -120, cy = -120, tx = -120, ty = -120, prevCx = -120, label = "", curRaf = 0;
     addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
-    (function loop() {
+    const tickCur = () => {
+      curRaf = 0;
+      if (!label) return;
       prevCx = cx;
       cx += (tx - cx) * 0.17; cy += (ty - cy) * 0.17;
       const tilt = Math.max(-7, Math.min(7, (cx - prevCx) * 0.65));
-      if (cur && label) cur.style.transform = `translate3d(${(cx + 14).toFixed(1)}px, ${(cy + 14).toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
-      requestAnimationFrame(loop);
-    })();
+      if (cur) cur.style.transform = `translate3d(${(cx + 14).toFixed(1)}px, ${(cy + 14).toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+      curRaf = requestAnimationFrame(tickCur);
+    };
+    const setLabel = txt => {
+      label = txt;
+      if (!cur) return;
+      if (txt) {
+        cur.textContent = txt;
+        cur.classList.add("show");
+        if (!curRaf) { cx = tx; cy = ty; prevCx = cx; curRaf = requestAnimationFrame(tickCur); }
+      } else {
+        cur.classList.remove("show");
+      }
+    };
     document.querySelectorAll(".we-media").forEach(el => {
-      el.addEventListener("mouseenter", () => { label = "View"; cur.textContent = "View"; cur.classList.add("show"); });
-      el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
+      el.addEventListener("mouseenter", () => setLabel("View"));
+      el.addEventListener("mouseleave", () => setLabel(""));
     });
     document.querySelectorAll(".wg-item").forEach(el => {
-      el.addEventListener("mouseenter", () => { label = "Open"; cur.textContent = "Open"; cur.classList.add("show"); });
-      el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
+      el.addEventListener("mouseenter", () => setLabel("Open"));
+      el.addEventListener("mouseleave", () => setLabel(""));
     });
     cards.forEach(el => {
-      el.addEventListener("mouseenter", () => { label = "Open"; cur.textContent = "Open"; cur.classList.add("show"); });
-      el.addEventListener("mouseleave", () => { label = ""; cur.classList.remove("show"); });
+      el.addEventListener("mouseenter", () => setLabel("Open"));
+      el.addEventListener("mouseleave", () => setLabel(""));
     });
     document.querySelectorAll(".work-card").forEach(card => {
       card.addEventListener("mousemove", e => {
@@ -836,7 +859,10 @@ document.getElementById("saveVcfBtn").onclick = () => {
     };
     const CUBE_V = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
     const CUBE_E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-    (function mtLoop() {
+    let mtRaf = 0;
+    const mtLoop = () => {
+      mtRaf = 0;
+      if (document.hidden || !document.body.classList.contains("menu-open")) return;
       mYaw += 0.015;
       const rx = 0.45 + mmy * 0.4, ry = mYaw + mmx * 0.7;
       // 1) WORK: Rotating 3D nested showcase cubes (silver + crimson)
@@ -884,8 +910,13 @@ document.getElementById("saveVcfBtn").onclick = () => {
       cx.beginPath(); cx.arc(mmx * 16, mmy * 12, pr, 0, Math.PI * 2); cx.stroke();
       cx.fillStyle = "#ff4d3d"; cx.beginPath(); cx.arc(mmx * 16, mmy * 12, 6, 0, Math.PI * 2); cx.fill();
       cx.restore();
-      requestAnimationFrame(mtLoop);
-    })();
+      mtRaf = requestAnimationFrame(mtLoop);
+    };
+    const wakeMenuLoop = () => {
+      if (document.body.classList.contains("menu-open") && !mtRaf) mtRaf = requestAnimationFrame(mtLoop);
+    };
+    new MutationObserver(wakeMenuLoop).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    wakeMenuLoop();
   }
 
   // Interactive 3D Off-the-Clock Interests Showcase (Boxing Glove, Basketball, Football, Motorsport, Game Core, Campus Constellation)
@@ -935,7 +966,10 @@ document.getElementById("saveVcfBtn").onclick = () => {
       return [Math.sin(phi) * Math.cos(th) * 96, Math.cos(phi) * 96, Math.sin(phi) * Math.sin(th) * 96];
     });
 
-    (function drawHobby3D() {
+    let hsInView = false, hsRaf = 0;
+    const drawHobby3D = () => {
+      hsRaf = 0;
+      if (document.hidden || !hsInView || document.documentElement.classList.contains("wt-under")) return;
       ht += 0.02; if (!drag) yaw += 0.012;
       const w = hsC.width, h = hsC.height;
       hctx.clearRect(0, 0, w, h);
@@ -1072,8 +1106,14 @@ document.getElementById("saveVcfBtn").onclick = () => {
           hctx.beginPath(); hctx.arc(p.x, p.y, 4.5 * p.s, 0, Math.PI * 2); hctx.fill();
         });
       }
-      requestAnimationFrame(drawHobby3D);
-    })();
+      hsRaf = requestAnimationFrame(drawHobby3D);
+    };
+    const wakeHobby = () => { if (hsInView && !document.hidden && !hsRaf) hsRaf = requestAnimationFrame(drawHobby3D); };
+    new IntersectionObserver(es => {
+      hsInView = es.some(e => e.isIntersecting);
+      wakeHobby();
+    }, { rootMargin: "120px 0px" }).observe(hsC);
+    document.addEventListener("visibilitychange", wakeHobby);
   }
 })();
 
@@ -1101,14 +1141,45 @@ document.getElementById("saveVcfBtn").onclick = () => {
     }, { passive: true });
   });
   const stepP = id => { const p = PTR[id]; p.smx += (p.mx - p.smx) * 0.14; p.smy += (p.my - p.smy) * 0.14; return p; };
-  let t = 0;
+  // Strict IntersectionObserver gating: ZERO lab canvas repaints when scrolled away or tab hidden!
+  const visibleCanvases = new Set();
+  const labSec = document.getElementById("lab");
+  let labInView = false, labRaf = 0;
+  const wakeLab = () => {
+    if (labInView && visibleCanvases.size > 0 && !document.hidden && !labRaf) labRaf = requestAnimationFrame(render);
+  };
+  if (labSec) {
+    new IntersectionObserver(es => {
+      labInView = es.some(e => e.isIntersecting);
+      wakeLab();
+    }, { rootMargin: "140px 0px" }).observe(labSec);
+  }
+  const cardObs = new IntersectionObserver(es => {
+    es.forEach(e => {
+      const id = e.target.id;
+      if (e.isIntersecting) visibleCanvases.add(id);
+      else visibleCanvases.delete(id);
+    });
+    wakeLab();
+  }, { rootMargin: "120px 0px" });
+  watchIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) cardObs.observe(el);
+  });
+  document.addEventListener("visibilitychange", wakeLab);
 
-  function render() {
-    t += 0.018;
+  let t = 0, lastLabDraw = 0;
 
-    // Worlds cards now render high-res cinematic photography inside the matte-obsidian bento grid.
-    // Remaining interactive shader & hardware canvases keep live loops below!
+  function render(nowMs) {
+    labRaf = 0;
+    if (document.hidden || !labInView || !visibleCanvases.size || document.documentElement.classList.contains("wt-under")) return;
+    // Smooth 30fps cap for background bento previews keeps GPU cool & quiet while staying lively
+    if (nowMs && nowMs - lastLabDraw < 32) { labRaf = requestAnimationFrame(render); return; }
+    lastLabDraw = nowMs || performance.now();
+    t += 0.032;
 
+    // Worlds cards render lazily in worlds-live.js; ONLY visible lab preview canvases repaint below!
+    if (visibleCanvases.has("thBots") && botX) {
     // 3D Bots (matte graphite + eyes track cursor!)
     const pBot = stepP("thBots");
     botX.fillStyle = "#111113"; botX.fillRect(0,0,480,360);
@@ -1124,7 +1195,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     const lk = pBot.hov ? pBot.smx*20 : Math.sin(t*1.1)*9, ly = pBot.hov ? pBot.smy*10 : 0, bh = Math.sin(t*0.9)>0.96?3:20;
     botX.fillStyle = "#fff"; botX.beginPath(); botX.roundRect(210+lk,158+bob+ly-bh/2,13,bh,6); botX.roundRect(257+lk,158+bob+ly-bh/2,13,bh,6); botX.fill();
     botX.fillStyle = hg; botX.beginPath(); botX.roundRect(198,212+bob,84,60,24); botX.fill();
+    }
 
+    if (visibleCanvases.has("thCard") && cardX) {
     // Foil Card (tilts & sweeps sheen toward cursor!)
     const pCrd = stepP("thCard");
     cardX.fillStyle = "#111113"; cardX.fillRect(0,0,480,360);
@@ -1139,7 +1212,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     cardX.fillStyle = "#f5f4f0"; cardX.font = '800 32px "Barlow Condensed",sans-serif'; cardX.fillText("MW", -104, -36);
     cardX.fillStyle = RED; cardX.font = 'italic 700 22px "Playfair Display",serif'; cardX.fillText("Waleed", -104, 46);
     cardX.restore();
+    }
 
+    if (visibleCanvases.has("thRotor") && rotX) {
     // Liquid Rotor (turbo spin on hover!)
     const pRot = stepP("thRotor");
     rotX.fillStyle = "#101012"; rotX.fillRect(0,0,480,360);
@@ -1152,7 +1227,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     rotX.fillStyle = "#141416"; rotX.beginPath(); rotX.arc(0,0,28,0,Math.PI*2); rotX.fill();
     rotX.strokeStyle = "rgba(255,255,255,0.28)"; rotX.lineWidth = 2; rotX.stroke();
     rotX.restore();
+    }
 
+    if (visibleCanvases.has("thCloth") && clothX) {
     // Cloth Poster (ripples toward pointer!)
     const pCl = stepP("thCloth");
     clothX.fillStyle = "#111113"; clothX.fillRect(0,0,480,360);
@@ -1166,7 +1243,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     clothX.fillStyle = "#111113"; clothX.font = '800 72px "Barlow Condensed",sans-serif'; clothX.textAlign = "center"; clothX.textBaseline = "middle";
     clothX.fillText("MWF", 240+Math.sin(clPh)*5+pCl.smx*8, 174+pCl.smy*6);
     clothX.fillStyle = RED; clothX.beginPath(); clothX.arc(316+pCl.smx*6, 232+pCl.smy*6, 11, 0, Math.PI*2); clothX.fill();
+    }
 
+    if (visibleCanvases.has("thDial") && dialX) {
     // Rotary Dial (tracks cursor angle directly!)
     const pDl = stepP("thDial");
     dialX.fillStyle = "#101012"; dialX.fillRect(0,0,480,360);
@@ -1175,7 +1254,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     const dg = dialX.createRadialGradient(220,160,8,240,180,88); dg.addColorStop(0,"#38383d"); dg.addColorStop(1,"#161618");
     dialX.fillStyle = dg; dialX.beginPath(); dialX.arc(240,180,84,0,Math.PI*2); dialX.fill();
     dialX.save(); dialX.translate(240,180); dialX.rotate(da); dialX.fillStyle = RED; dialX.beginPath(); dialX.roundRect(-3,-76,6,20,3); dialX.fill(); dialX.restore();
+    }
 
+    if (visibleCanvases.has("thToggle") && togX) {
     // Impossible Toggle (flips immediately on hover!)
     const pTg = stepP("thToggle");
     togX.fillStyle = "#111113"; togX.fillRect(0,0,480,360);
@@ -1184,7 +1265,9 @@ document.getElementById("saveVcfBtn").onclick = () => {
     togX.fillStyle = "#111"; togX.beginPath(); togX.arc(290,126-peek,3.5,0,Math.PI*2); togX.arc(310,126-peek,3.5,0,Math.PI*2); togX.fill();
     togX.fillStyle = on?RED:"#242428"; togX.beginPath(); togX.roundRect(130,134,220,92,46); togX.fill();
     togX.fillStyle = "#f5f4f0"; togX.beginPath(); togX.arc(on?304:176,180,35,0,Math.PI*2); togX.fill();
+    }
 
+    if (visibleCanvases.has("thStrings") && strX) {
     // Pluck Strings (strums straight toward pointer!)
     const pSt = stepP("thStrings");
     strX.fillStyle = "#111113"; strX.fillRect(0,0,480,360);
@@ -1196,72 +1279,96 @@ document.getElementById("saveVcfBtn").onclick = () => {
       strX.strokeStyle=i===2||pull>10?RED:"rgba(244,243,239,0.28)"; strX.lineWidth=i===2||pull>10?2.8:1.5;
       strX.beginPath(); strX.moveTo(60,sy); strX.quadraticCurveTo(240+pSt.smx*80,sy+bend,420,sy); strX.stroke();
     }
+    }
 
+    if (visibleCanvases.has("thKeys") && keyX) {
     // Tactile Keys (cursor highlights & presses matching key!)
     const pKy = stepP("thKeys");
     keyX.fillStyle = "#111113"; keyX.fillRect(0,0,480,360);
     const hovIdx = pKy.hov ? Math.min(2,Math.max(0,Math.floor((pKy.smy+1)*1.5)))*3 + Math.min(2,Math.max(0,Math.floor((pKy.smx+1)*1.5))) : Math.floor(t*1.4)%9;
     for (let i=0;i<9;i++){ const kx=128+(i%3)*78, ky=72+Math.floor(i/3)*74, down=i===hovIdx?6:0; keyX.fillStyle="#0a0a0b"; keyX.beginPath(); keyX.roundRect(kx,ky+8,66,62,13); keyX.fill(); keyX.fillStyle=i===hovIdx?RED:"#2a2a2e"; keyX.beginPath(); keyX.roundRect(kx,ky+down,66,60,13); keyX.fill(); }
+    }
 
+    if (visibleCanvases.has("thMascot") && masX) {
     // Companion Toys (all 5 toys track pointer!)
     const pMs = stepP("thMascot");
     masX.fillStyle = "#111113"; masX.fillRect(0,0,480,360);
     [[118,125,"#f4f3ef"],[240,120,"#e8a855"],[362,125,"#9b7df2"],[178,242,"#52c496"],[302,242,"#ef7b45"]].forEach(([x,y,c],i)=>{ const by=y+Math.sin(t*(pMs.hov?3.6:1.7)+i*1.1)*(pMs.hov?12:7); masX.fillStyle=c; masX.beginPath(); masX.ellipse(x,by,40,38,0,0,Math.PI*2); masX.fill(); const ex=pMs.hov?pMs.smx*11:Math.sin(t)*4, ey=pMs.hov?pMs.smy*7:0; masX.fillStyle="#111"; masX.beginPath(); masX.roundRect(x-12+ex,by-8+ey,7,15,3.5); masX.roundRect(x+5+ex,by-8+ey,7,15,3.5); masX.fill(); });
+    }
 
+    if (visibleCanvases.has("thBust") && buX) {
     // Nebula Orb (glow follows pointer!)
     const pOb = stepP("thBust");
     buX.fillStyle = "#101012"; buX.fillRect(0,0,480,360);
     const orbG = buX.createRadialGradient(215+(pOb.hov?pOb.smx*58:Math.sin(t)*18),145+(pOb.hov?pOb.smy*48:Math.cos(t)*10),12,240,180,108); orbG.addColorStop(0,"rgba(255,248,242,0.95)"); orbG.addColorStop(0.38,"rgba(218,74,62,0.58)"); orbG.addColorStop(0.75,"rgba(62,62,74,0.62)"); orbG.addColorStop(1,"rgba(16,16,18,0)");
     buX.fillStyle = orbG; buX.beginPath(); buX.arc(240,180,108+(pOb.hov?8:0),0,Math.PI*2); buX.fill();
     buX.strokeStyle = pOb.hov?"rgba(245,183,49,0.45)":"rgba(255,255,255,0.22)"; buX.lineWidth = 1.6; buX.beginPath(); buX.arc(240,180,96,0,Math.PI*2); buX.stroke();
+    }
 
+    if (visibleCanvases.has("thBrick") && brX) {
     // Brickify (ripple centered on pointer!)
     const pBr = stepP("thBrick");
     brX.fillStyle = "#111113"; brX.fillRect(0,0,480,360);
     for (let y=0;y<12;y++) for (let x=0;x<16;x++){ const d=pBr.hov?Math.hypot((x/15-0.5)*2-pBr.smx,(y/11-0.5)*2-pBr.smy):0; const w=pBr.hov?0.5+0.5*Math.sin(d*5-t*5.5):0.5+0.5*Math.sin(x*0.42+t*1.2)*Math.cos(y*0.42-t*0.8); brX.fillStyle=w>0.65?RED:w>0.35?"#f5f4f0":"#2a2a2e"; brX.fillRect(48+x*24+1,36+y*24+1,22,22); }
+    }
 
+    if (visibleCanvases.has("thPrompt") && prX) {
     // Type Poster (crimson sun follows pointer!)
     const pPr = stepP("thPrompt");
     prX.fillStyle = "#111113"; prX.fillRect(0,0,480,360);
     prX.fillStyle = "#f5f4f0"; prX.fillRect(92,34,296,292);
     prX.fillStyle = RED; prX.beginPath(); prX.arc(240+(pPr.hov?pPr.smx*58:Math.sin(t)*28),175+(pPr.hov?pPr.smy*40:0),pPr.hov?66:58,0,Math.PI*2); prX.fill();
     prX.fillStyle = "#111"; prX.fillRect(114,58,140,14); prX.font = '800 38px "Barlow Condensed",sans-serif'; prX.fillText("MWF",114,300);
+    }
 
+    if (visibleCanvases.has("thGlass") && glX) {
     // Liquid Glass OS (refracts cursor light!)
     const pGl = stepP("thGlass");
     glX.fillStyle = "#111113"; glX.fillRect(0,0,480,360);
     glX.strokeStyle = "rgba(255,255,255,0.1)"; for(let x=0;x<480;x+=36){glX.beginPath();glX.moveTo(x,0);glX.lineTo(x,360);glX.stroke();}
     glX.fillStyle = RED; glX.beginPath(); glX.arc(200+(pGl.hov?pGl.smx*92:Math.sin(t)*30),165+(pGl.hov?pGl.smy*55:0),72,0,Math.PI*2); glX.fill();
     glX.fillStyle = "rgba(255,255,255,0.14)"; glX.strokeStyle = pGl.hov?"rgba(245,183,49,0.52)":"rgba(255,255,255,0.32)"; glX.beginPath(); glX.roundRect(120+pGl.smx*10,98+pGl.smy*8,240,164,22); glX.fill(); glX.stroke();
+    }
 
+    if (visibleCanvases.has("thMorph") && moX) {
     // Morph 3D (rotates with cursor!)
     const pMo = stepP("thMorph");
     moX.fillStyle = "#111113"; moX.fillRect(0,0,480,360);
     const ry = t*(pMo.hov?1.6:0.6) + pMo.smx*2.2;
     for (let i=0;i<160;i++){ const a=(i/160)*Math.PI*2, r=74+28*Math.cos(3*a)+(pMo.hov?14:0), px=r*Math.cos(2*a), py=r*Math.sin(2*a)+pMo.smy*18, pz=42*Math.sin(3*a), x1=px*Math.cos(ry)-pz*Math.sin(ry), z1=px*Math.sin(ry)+pz*Math.cos(ry), k=320/(320+z1+120); moX.fillStyle=i%3===0?RED:"rgba(244,243,239,0.78)"; moX.fillRect(240+x1*k,180+py*k,3*k,3*k); }
+    }
 
+    if (visibleCanvases.has("thCaustics") && caX) {
     // Caustics (intensifies on hover!)
     const pCa = stepP("thCaustics");
     caX.fillStyle = "#111113"; caX.fillRect(0,0,480,360); caX.strokeStyle = pCa.hov?"rgba(255,110,55,0.72)":"rgba(255,60,30,0.42)"; caX.lineWidth = pCa.hov?2.4:2;
     for(let r=0;r<6;r++){ caX.beginPath(); for(let x=0;x<=480;x+=14){ const y=180+pCa.smy*24+Math.sin(x*0.02+t*(pCa.hov?2.8:1.4)+r*0.9)*46+Math.cos(x*0.032-t+pCa.smx*2+r*1.3)*28; x?caX.lineTo(x,y):caX.moveTo(x,y);} caX.stroke(); }
+    }
 
+    if (visibleCanvases.has("thRag") && rX) {
     // RAG (pulls hub toward cursor!)
     const pRg = stepP("thRag");
     rX.fillStyle = "#111113"; rX.fillRect(0,0,480,360);
     const ns=[[88,180],[195+pRg.smx*28,112+pRg.smy*20],[250,240],[342,126],[402,190]];
     [[0,1],[0,2],[1,3],[2,3],[3,4],[2,4]].forEach(([a,b],i)=>{ rX.strokeStyle=pRg.hov?"rgba(245,183,49,0.34)":"rgba(255,255,255,0.16)"; rX.lineWidth=1.5; rX.beginPath(); rX.moveTo(ns[a][0],ns[a][1]); rX.lineTo(ns[b][0],ns[b][1]); rX.stroke(); const p=(t*(pRg.hov?0.85:0.35)+i*0.22)%1; rX.fillStyle=RED; rX.beginPath(); rX.arc(ns[a][0]+(ns[b][0]-ns[a][0])*p,ns[a][1]+(ns[b][1]-ns[a][1])*p,pRg.hov?4.2:3.4,0,Math.PI*2); rX.fill(); });
     ns.forEach(([x,y],i)=>{ rX.fillStyle=i===1?RED:"#f5f4f0"; rX.beginPath(); rX.arc(x,y,i===1&&pRg.hov?9:7,0,Math.PI*2); rX.fill(); });
+    }
 
+    if (visibleCanvases.has("thShader") && sX) {
     // Nebula
     const pSh = stepP("thShader");
     sX.fillStyle = "#111113"; sX.fillRect(0,0,480,360);
     for(let k=0;k<10;k++){ sX.strokeStyle=`rgba(255,${pSh.hov?96:48},18,${0.10+k*0.045})`; sX.lineWidth=pSh.hov?1.8:1.4; sX.beginPath(); for(let x=0;x<=480;x+=12){ const y=180+pSh.smy*22+Math.sin(x*0.012+t*(pSh.hov?2.5:1)+pSh.smx*2+k*0.38)*(46+k*4)*Math.sin(x/480*Math.PI); x?sX.lineTo(x,y):sX.moveTo(x,y);} sX.stroke(); }
+    }
 
+    if (visibleCanvases.has("thLattice") && lX) {
     // Lattice
     const pLt = stepP("thLattice");
     lX.fillStyle = "#111113"; lX.fillRect(0,0,480,360);
     for(let l=0;l<4;l++){ lX.strokeStyle=l===0?RED:`rgba(244,243,239,${0.4-l*0.08})`; lX.lineWidth=pLt.hov?1.8:1.4; lX.beginPath(); for(let i=0;i<=16;i++){ const a=(i/16)*Math.PI*2+t*(l%2?-0.25:0.25)*(pLt.hov?2.4:1)+pLt.smx*0.8, r=(i%2?54:118)-l*14; i?lX.lineTo(240+Math.cos(a)*r,180+Math.sin(a)*r*0.88):lX.moveTo(240+Math.cos(a)*r,180+Math.sin(a)*r*0.88);} lX.stroke(); }
+    }
 
+    if (visibleCanvases.has("thPucks") && kX) {
     // Pucks (speed up & scatter from cursor!)
     const pPk = stepP("thPucks");
     kX.fillStyle = "#111113"; kX.fillRect(0,0,480,360);
@@ -1273,34 +1380,43 @@ document.getElementById("saveVcfBtn").onclick = () => {
       if(p.x<p.r+16||p.x>464-p.r) p.vx*=-1; if(p.y<p.r+16||p.y>344-p.r) p.vy*=-1;
       const gr=kX.createRadialGradient(p.x-p.r*0.3,p.y-p.r*0.3,4,p.x,p.y,p.r); gr.addColorStop(0,p.c); gr.addColorStop(1,"#1e1e20"); kX.fillStyle=gr; kX.beginPath(); kX.arc(p.x,p.y,p.r,0,Math.PI*2); kX.fill();
     });
+    }
 
+    if (visibleCanvases.has("thGame") && gaX) {
     // Runner (paddle tracks cursor!)
     const pGm = stepP("thGame");
     gaX.fillStyle = "#111113"; gaX.fillRect(0,0,480,360); gaX.strokeStyle="rgba(255,40,0,0.2)";
     for(let i=-5;i<=5;i++){ gaX.beginPath(); gaX.moveTo(240+i*20,120); gaX.lineTo(240+i*95,360); gaX.stroke(); }
     gaX.fillStyle=RED; gaX.beginPath(); gaX.arc(240+Math.sin(t*(pGm.hov?2.2:1.1))*105,165+Math.cos(t*1.4)*32,10,0,Math.PI*2); gaX.fill();
     gaX.fillStyle="#f5f4f0"; gaX.beginPath(); gaX.roundRect(240+(pGm.hov?pGm.smx*150:Math.sin(t*0.9)*90)-42,300,84,12,6); gaX.fill();
+    }
 
+    if (visibleCanvases.has("thLiquid") && liqX) {
     // Liquid
     const pLq = stepP("thLiquid");
     liqX.fillStyle = "#111113"; liqX.fillRect(0,0,480,360);
     const x1=185+(pLq.hov?pLq.smx*48:Math.sin(t*0.8)*44), x2=295-(pLq.hov?pLq.smx*48:Math.sin(t*0.8)*44);
     liqX.strokeStyle="rgba(255,40,0,0.5)"; liqX.lineWidth=Math.max(8,36-Math.abs(x2-x1)*0.14); liqX.beginPath(); liqX.moveTo(x1,180); liqX.lineTo(x2,180); liqX.stroke();
     [[x1,180,46,RED],[x2,180,52,"#f5f4f0"],[240,180+(pLq.hov?pLq.smy*52:Math.cos(t*1.1)*48),28,"#525256"]].forEach(([x,y,r,c])=>{ liqX.fillStyle=c; liqX.beginPath(); liqX.arc(x,y,r,0,Math.PI*2); liqX.fill(); });
+    }
 
+    if (visibleCanvases.has("thPlasma") && plX) {
     // Plasma (trails follow cursor!)
     const pPl = stepP("thPlasma");
     plX.fillStyle="rgba(17,17,19,0.22)"; plX.fillRect(0,0,480,360);
     for(let i=0;i<6;i++){ const px=pPl.hov?240+pPl.smx*150+Math.sin(t*3-i*0.4)*32:240+Math.sin(t-i*0.22)*125, py=pPl.hov?180+pPl.smy*110+Math.cos(t*2.6-i*0.4)*26:180+Math.sin(t*2-i*0.35)*62, rg=plX.createRadialGradient(px,py,2,px,py,64-i*6); rg.addColorStop(0,"rgba(255,70,35,0.48)"); rg.addColorStop(1,"rgba(17,17,19,0)"); plX.fillStyle=rg; plX.beginPath(); plX.arc(px,py,64-i*6,0,Math.PI*2); plX.fill(); }
+    }
 
+    if (visibleCanvases.has("thType") && tyX) {
     // Type (extrudes & tilts toward cursor!)
     const pTy = stepP("thType");
     tyX.fillStyle="#111113"; tyX.fillRect(0,0,480,360); tyX.font='800 96px "Barlow Condensed",sans-serif'; tyX.textAlign="center"; tyX.textBaseline="middle";
     [..."MW"].forEach((ch,i)=>{ const gx=194+i*92+pTy.smx*18, gy=180+Math.sin(t*1.5+i*1.1)*(pTy.hov?8:18)+pTy.smy*14; tyX.strokeStyle=pTy.hov?"rgba(245,183,49,0.68)":"rgba(255,40,0,0.45)"; tyX.lineWidth=2.2; tyX.strokeText(ch,gx+(pTy.hov?pTy.smx*18:10),gy+(pTy.hov?pTy.smy*14:10)); tyX.fillStyle="#f5f4f0"; tyX.fillText(ch,gx,gy); });
+    }
 
-    requestAnimationFrame(render);
+    labRaf = requestAnimationFrame(render);
   }
-  render();
+  wakeLab();
 })();
 
 // ================= FLOATING FROSTED HEADER ON SCROLL + ACTIVE QUICK-LINK =================
@@ -1347,7 +1463,10 @@ document.getElementById("saveVcfBtn").onclick = () => {
     mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     const mb = document.getElementById("modalBackdrop");
     if (mb) mo.observe(mb, { attributes: true, attributeFilter: ["hidden"] });
-    function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+    function raf(time) {
+      if (!document.hidden && !document.documentElement.classList.contains("wt-under")) lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
     requestAnimationFrame(raf);
   };
   if (typeof window.Lenis === "function") bootLenis();
