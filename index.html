@@ -27,8 +27,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="assets/hero-ferrari.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=20261229h52" />
+  <link rel="preload" as="image" href="assets/hero-ferrari-light.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="styles.css?v=20261229h53" />
   <script type="importmap">
     {
       "imports": {
@@ -147,6 +147,7 @@
       <div class="portrait-rig" id="portraitRig">
         <canvas id="heroMorphCanvas" class="morph-canvas" width="1920" height="1080" aria-label="Mohammed Waleed Fatthy transforming into carbon racing helmet"></canvas>
         <img src="assets/hero-ferrari.webp" alt="Mohammed Waleed Fatthy in red Ferrari racing jacket" class="hero-crisp-2k" id="heroCrispBase" draggable="false" fetchpriority="high" decoding="sync" />
+        <img src="assets/hero-helmet-wire-dark.webp" alt="" class="hero-helmet-wire" id="heroHelmetWire" aria-hidden="true" draggable="false" />
         <canvas id="helmetMaskCanvas" class="morph-canvas helmet-mask-canvas" width="1920" height="1080" aria-hidden="true"></canvas>
         <img src="assets/hero-mask-armored-backup.webp" alt="" class="helmet-src-preload" id="portraitXray" aria-hidden="true" draggable="false" loading="lazy" decoding="async" />
         <div class="portrait-vignette" aria-hidden="true"></div>
@@ -556,9 +557,10 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
   <script src="assets/window-transition.js?v=m38"></script>
   <script type="module" src="assets/worlds-live.js?v=10"></script>
-  <script src="app.js?v=20261229h53"></script>
+  <script src="app.js?v=20261229h54"></script>
   <script src="assets/agentic-intro.js?v=2"></script>
 </body>
 </html>

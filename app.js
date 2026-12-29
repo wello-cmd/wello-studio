@@ -47,6 +47,7 @@ const ARCHIVE = [
   const canvas = document.getElementById("heroMorphCanvas");
   const ctx = canvas && canvas.getContext("2d");
   const crispBase = document.getElementById("heroCrispBase");
+  const helmetWire = document.getElementById("heroHelmetWire");
   const maskImg = document.getElementById("portraitXray");
   const maskCanvas = document.getElementById("helmetMaskCanvas");
   const mCtx = maskCanvas && maskCanvas.getContext("2d");
@@ -321,11 +322,11 @@ const ARCHIVE = [
 
     if (scrollCue) scrollCue.style.opacity = Math.max(0, 1 - curProg * 28).toFixed(3);
 
-    // Tapered fluid ribbon brush revealing the carbon helmet along the cursor path (zero hard circle flash!)
+    // Crisp organic liquid-blob reveal of the 2.4K armored helmet along the cursor path (zero foggy blur, zero red trail!)
     if (mCtx && maskCanvas && maskImg && maskImg.complete && maskImg.naturalWidth) {
       const mw = maskCanvas.width, mh = maskCanvas.height;
       const nowMs = performance.now();
-      while (heroTrail.length && nowMs - heroTrail[0].t > 920) heroTrail.shift();
+      while (heroTrail.length && nowMs - heroTrail[0].t > 1050) heroTrail.shift();
       const allowPeek = curProg < 0.08;
       if (!allowPeek && !fullHelmet) {
         mCtx.clearRect(0, 0, mw, mh);
@@ -336,28 +337,46 @@ const ARCHIVE = [
         mCtx.clearRect(0, 0, mw, mh);
         mCtx.drawImage(maskImg, 0, 0, mw, mh);
       } else if (heroTrail.length >= 2) {
+        // Compute exact object-fit:cover + object-position:50% 8% mapping so cursor aligns pixel-perfectly to the helmet!
+        const r = rig.getBoundingClientRect();
+        const vr = r.width / Math.max(1, r.height);
+        const ir = mw / mh;
+        let sx = 0, sy = 0, sw = r.width, sh = r.height;
+        if (vr > ir) { sw = r.width; sh = r.width / ir; sx = 0; sy = (r.height - sh) * 0.08; }
+        else { sh = r.height; sw = r.height * ir; sx = (r.width - sw) * 0.5; sy = 0; }
+        const toCX = fx => ((fx * r.width - sx) / sw) * mw;
+        const toCY = fy => ((fy * r.height - sy) / sh) * mh;
+
         maskCanvas.style.opacity = "1";
         mCtx.globalCompositeOperation = "source-over";
         mCtx.clearRect(0, 0, mw, mh);
-        mCtx.save();
-        mCtx.lineCap = "round";
-        mCtx.lineJoin = "round";
-        mCtx.shadowColor = "rgba(255,255,255,0.95)";
-        mCtx.shadowBlur = 42;
-        for (let i = 1; i < heroTrail.length; i++) {
-          const a = heroTrail[i - 1], b = heroTrail[i];
-          const age = Math.min(1, (nowMs - b.t) / 920);
+        mCtx.fillStyle = "#fff";
+        // Crisp fused metaball/organic blob trail along real pointer sweep (wobbling lobes, razor-clean liquid edge!)
+        for (let i = 0; i < heroTrail.length; i++) {
+          const p = heroTrail[i];
+          const age = Math.min(1, (nowMs - p.t) / 1050);
           const life = 1 - age;
-          const posT = i / (heroTrail.length - 1);
-          const w = (22 + posT * 124) * (0.28 + life * 0.72);
-          mCtx.strokeStyle = `rgba(255,255,255,${(life * life * 0.92).toFixed(3)})`;
-          mCtx.lineWidth = w;
+          const easeLife = life * life * (3 - 2 * life);
+          const posT = i / Math.max(1, heroTrail.length - 1);
+          const cx = toCX(p.x);
+          const cy = toCY(p.y);
+          const rad = (54 + posT * 112) * easeLife;
+          if (rad < 6) continue;
+          const wob = 1 + 0.14 * Math.sin(t * 3.8 + i * 0.9);
           mCtx.beginPath();
-          mCtx.moveTo(a.x * mw, a.y * mh);
-          mCtx.lineTo(b.x * mw, b.y * mh);
-          mCtx.stroke();
+          mCtx.ellipse(cx, cy, rad * wob, rad * (0.86 + 0.14 * Math.cos(t * 3.2 + i * 0.7)), Math.sin(i * 0.5 + t * 0.8) * 0.45, 0, Math.PI * 2);
+          mCtx.fill();
+          if (i > 0) {
+            const pr = heroTrail[i - 1];
+            mCtx.strokeStyle = "#fff";
+            mCtx.lineCap = "round";
+            mCtx.lineWidth = rad * 1.48;
+            mCtx.beginPath();
+            mCtx.moveTo(toCX(pr.x), toCY(pr.y));
+            mCtx.lineTo(cx, cy);
+            mCtx.stroke();
+          }
         }
-        mCtx.restore();
         mCtx.globalCompositeOperation = "source-in";
         mCtx.drawImage(maskImg, 0, 0, mw, mh);
         mCtx.globalCompositeOperation = "source-over";
@@ -367,24 +386,28 @@ const ARCHIVE = [
       }
     }
 
-    // Gentle living 3D camera breathing (even without touching the mouse!) + pointer parallax
+    // Razor-sharp 1:1 resting portrait (zero bilinear rotate blur!) with gentle parallax drift on hover & clean zoom on scroll
     const zoomOut = Math.max(0, (curProg - 0.52) / 0.22);
-    const scale = 1.02 + Math.sin(t * 0.85) * 0.011 + morphP * 0.07 + zoomOut * 0.18;
-    const rx = (-smy * 2.8 + Math.cos(t * 0.58) * 0.85).toFixed(2);
-    const ry = (smx * 3.8 + Math.sin(t * 0.48) * 1.15).toFixed(2);
-    const driftX = (-smx * 12 + Math.sin(t * 0.42) * 4.5).toFixed(1);
-    const driftY = (-smy * 8 + Math.cos(t * 0.52) * 3.2).toFixed(1);
-    const tf = `perspective(1200px) translate3d(${driftX}px, ${driftY}px, 0) rotateX(${rx}deg) rotateY(${ry}deg) scale(${scale.toFixed(3)})`;
+    const scale = 1.0 + morphP * 0.065 + zoomOut * 0.16;
+    const driftX = (-smx * 9).toFixed(1);
+    const driftY = (-smy * 6).toFixed(1);
+    const tf = (Math.abs(smx) < 0.008 && Math.abs(smy) < 0.008 && scale < 1.002)
+      ? "none"
+      : `translate3d(${driftX}px, ${driftY}px, 0) scale(${scale.toFixed(3)})`;
     canvas.style.transform = tf;
     if (crispBase) {
       crispBase.style.transform = tf;
-      // Show ONLY the razor-sharp 2K JPG while resting at top; zero double-exposure ghosting!
+      // Show ONLY the razor-sharp 2.4K WebP while resting at top; zero double-exposure ghosting!
       const isLightNow = document.documentElement.classList.contains("theme-light");
       const fadeStart = isLightNow ? 0.025 : 0.03;
       const fadeSpan = isLightNow ? 0.09 : 0.04;
       const cOp = Math.max(0, Math.min(1, 1 - (curProg - fadeStart) / fadeSpan));
       crispBase.style.opacity = cOp.toFixed(3);
       canvas.style.opacity = (1 - cOp).toFixed(3);
+      if (helmetWire) {
+        helmetWire.style.transform = tf;
+        helmetWire.style.opacity = fullHelmet ? "0" : (cOp * (isLightNow ? 0.42 : 0.34)).toFixed(3);
+      }
     }
     if (maskCanvas) maskCanvas.style.transform = tf;
     rig.style.opacity = Math.max(0, 1 - zoomOut * 1.15).toFixed(3);
@@ -558,14 +581,15 @@ addEventListener("keydown", e => { if (e.key === "Escape") backdrop.hidden = tru
 // ================= THEME, RAIL, INLINE EMAIL & VCF =================
 const themeBtn = document.getElementById("themeBtn");
 const HERO_ASSETS = {
-  dark:  { base: "assets/hero-ferrari.webp",       mask: "assets/hero-mask-armored-backup.webp" },
-  light: { base: "assets/hero-ferrari-light.webp", mask: "assets/hero-mask-armored-light.webp" }
+  dark:  { base: "assets/hero-ferrari.webp",       mask: "assets/hero-mask-armored-backup.webp", wire: "assets/hero-helmet-wire-dark.webp" },
+  light: { base: "assets/hero-ferrari-light.webp", mask: "assets/hero-mask-armored-light.webp",  wire: "assets/hero-helmet-wire-light.webp" }
 };
 // Preload ONLY the alternate theme WebP pair once idle so initial paint stays tiny while theme toggle stays instant
 const preloadOtherTheme = () => {
   const other = document.documentElement.classList.contains("theme-light") ? "dark" : "light";
   const i1 = new Image(); i1.src = HERO_ASSETS[other].base;
   const i2 = new Image(); i2.src = HERO_ASSETS[other].mask;
+  const i3 = new Image(); i3.src = HERO_ASSETS[other].wire;
 };
 if ("requestIdleCallback" in window) requestIdleCallback(preloadOtherTheme, { timeout: 3000 });
 else setTimeout(preloadOtherTheme, 2200);
@@ -573,8 +597,10 @@ function syncHeroThemeImages() {
   const mode = document.documentElement.classList.contains("theme-light") ? "light" : "dark";
   const b = document.getElementById("heroCrispBase");
   const m = document.getElementById("portraitXray");
+  const w = document.getElementById("heroHelmetWire");
   if (b) b.src = HERO_ASSETS[mode].base;
   if (m) m.src = HERO_ASSETS[mode].mask;
+  if (w) w.src = HERO_ASSETS[mode].wire;
 }
 try { if (localStorage.getItem("mw_theme_v2") === "light") document.documentElement.classList.add("theme-light"); } catch (e) {}
 syncHeroThemeImages();
@@ -1254,6 +1280,37 @@ document.getElementById("saveVcfBtn").onclick = () => {
   sync();
 })();
 
+// ================= LIGHTWEIGHT LENIS INERTIA SMOOTH SCROLL (auto-pauses inside portals/modals/menu) =================
+(function initSmoothScroll() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const bootLenis = () => {
+    if (typeof window.Lenis !== "function") return;
+    const lenis = new window.Lenis({
+      lerp: 0.09,
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.0,
+    });
+    window.__lenis = lenis;
+    const syncPause = () => {
+      const locked = document.documentElement.classList.contains("wt-under")
+        || document.body.classList.contains("menu-open")
+        || !document.getElementById("modalBackdrop")?.hidden;
+      if (locked) lenis.stop(); else lenis.start();
+    };
+    const mo = new MutationObserver(syncPause);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    const mb = document.getElementById("modalBackdrop");
+    if (mb) mo.observe(mb, { attributes: true, attributeFilter: ["hidden"] });
+    function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+  };
+  if (typeof window.Lenis === "function") bootLenis();
+  else addEventListener("load", bootLenis, { once: true });
+})();
+
 // ================= CLEAN ADDRESS BAR (drop ugly #work / #lab / #worlds hashtags on wello.studio) =================
 (function cleanHashUrl() {
   document.addEventListener("click", e => {
@@ -1264,7 +1321,8 @@ document.getElementById("saveVcfBtn").onclick = () => {
     const target = document.querySelector(h);
     if (!target) return;
     e.preventDefault();
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.__lenis) window.__lenis.scrollTo(target, { duration: 1.05 });
+    else target.scrollIntoView({ behavior: "smooth", block: "start" });
     try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
   });
   if (location.hash) {
